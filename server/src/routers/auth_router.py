@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 
 from src.services.auth_service import get_auth_service, AuthService

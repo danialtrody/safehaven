@@ -1,6 +1,4 @@
 from fastapi import Depends, HTTPException, status, Request
-
-
 from sqlalchemy.ext.asyncio import AsyncSession
 import jwt
 import os
@@ -9,8 +7,7 @@ from typing import AsyncGenerator
 
 from src.database import async_session_maker
 from src.repositories.user_repository import UserRepository
-from src.models.user_model import User, UserRole
-
+from src.models.user_model import UserRole
 
 
 JWT_SECRET = os.getenv("JWT_SECRET", "supersecret")
@@ -83,7 +80,11 @@ async def get_current_user(
 def require_role(required_role: UserRole):
     """Returns a dependency that blocks the request if the current user does not have the required role."""
 
-    async def role_checker(user: User = Depends(get_current_user)):
+    async def role_checker(
+        session: AsyncSession = Depends(get_session),
+        repo: UserRepository = Depends(UserRepository),
+        user_id: UUID = Depends(get_current_user)):
+        user = await repo.get_by_id(session, user_id)
         if user.role != required_role:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"

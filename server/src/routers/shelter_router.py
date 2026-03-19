@@ -1,11 +1,8 @@
 from uuid import UUID
-
 from fastapi import APIRouter, Depends, HTTPException, status
-
 from src.services.shelter_service import ShelterService, get_shelter_service
 from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO
-from src.models.user_model import User, UserRole
-from src.dependencies.auth import get_current_user, require_role
+from src.dependencies.auth import get_current_user
 from src.exceptions import PermissionDeniedException
 
 router = APIRouter(prefix="/shelters", tags=["Shelters"])

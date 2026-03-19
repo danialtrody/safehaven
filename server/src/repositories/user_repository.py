@@ -3,6 +3,7 @@ from sqlalchemy import select, update
 from .base_repository import BaseRepository
 from src.models.user_model import User
 import uuid
+from functools import lru_cache
 
 
 class UserRepository(BaseRepository[User]):
@@ -27,3 +28,8 @@ class UserRepository(BaseRepository[User]):
 
     async def set_block_status(self, session: AsyncSession, user_id: uuid.UUID, is_blocked: bool) -> User | None:
         return await self.update(session, user_id, {"is_blocked": is_blocked})
+
+
+@lru_cache
+def get_user_repository() -> UserRepository:
+    return UserRepository()

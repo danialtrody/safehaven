@@ -35,7 +35,7 @@ class BlockUserRequestDTO(BaseModel):
 class BlockUserResponseDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    user_id: uuid.UUID
+    id: uuid.UUID
     full_name: str
     phone_number: str
     role: str

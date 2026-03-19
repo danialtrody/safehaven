@@ -1,7 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-import uuid
 from functools import lru_cache
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -9,8 +8,8 @@ from passlib.context import CryptContext
 import jwt
 from dotenv import load_dotenv
 
-from src.repositories.user_repository import UserRepository
-from src.repositories.shelter_repository import ShelterRepository
+from src.repositories.user_repository import UserRepository, get_user_repository
+from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.models.shelter_model import Shelter
 from src.dto.auth_dto import (
     RegisterRequestDTO,
@@ -28,6 +27,9 @@ from src.exceptions import (
     InvalidRegistrationDataException,
 )
 from src.mappers.user_mapper import user_to_dict
+
+
+
 
 load_dotenv()
 
@@ -152,14 +154,14 @@ class AuthService:
 # ------------------------------
 # Factory function
 # ------------------------------
-@lru_cache
-def get_user_repository() -> UserRepository:
-    return UserRepository()
+# @lru_cache
+# def get_user_repository() -> UserRepository:
+#     return UserRepository()
 
 
-@lru_cache
-def get_shelter_repository() -> ShelterRepository:
-    return ShelterRepository()
+# @lru_cache
+# def get_shelter_repository() -> ShelterRepository:
+#     return ShelterRepository()
 
 
 @lru_cache

@@ -3,7 +3,7 @@ from uuid import UUID
 from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.repositories.shelter_repository import ShelterRepository
+from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.models.shelter_model import Shelter
 from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO
 from src.database import async_session_maker
@@ -45,9 +45,9 @@ class ShelterService:
 # ------------------------------
 # Factory Function
 # ------------------------------
-@lru_cache
-def get_shelter_repository() -> ShelterRepository:
-    return ShelterRepository()
+# @lru_cache
+# def get_shelter_repository() -> ShelterRepository:
+#     return ShelterRepository()
 
 
 @lru_cache

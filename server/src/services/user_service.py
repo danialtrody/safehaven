@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from passlib.context import CryptContext
 from sqlalchemy.exc import IntegrityError
 
-from src.repositories.user_repository import UserRepository
+from src.repositories.user_repository import UserRepository, get_user_repository
 from src.dto.user_dto import (
     UpdateProfileRequestDTO,
     UpdateProfileResponseDTO,
@@ -67,9 +67,9 @@ class UserService:
 # ------------------------------
 # Factory Function
 # ------------------------------
-@lru_cache
-def get_user_repository() -> UserRepository:
-    return UserRepository()
+# @lru_cache
+# def get_user_repository() -> UserRepository:
+#     return UserRepository()
 
 
 @lru_cache

@@ -8,7 +8,7 @@ from src.dto.user_dto import (
     BlockUserRequestDTO,
     BlockUserResponseDTO,
 )
-from src.models.user_model import UserRole, User
+from src.models.user_model import UserRole
 from src.dependencies.auth import get_current_user, require_role
 from src.exceptions import (
     PermissionDeniedException,
