@@ -4,10 +4,11 @@ from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
-from src.models.shelter_model import Shelter
-from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO
+from src.models.shelter_model import Shelter, ShelterStatus
+from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.database import async_session_maker
 from src.mappers.user_mapper import shelter_to_dict
+from src.exceptions import ShelterNotFoundException
 
 
 class ShelterService:
@@ -40,16 +41,29 @@ class ShelterService:
                 created = await self.repo.create(session, shelter)
                 return ShelterResponseDTO.model_validate(shelter_to_dict(created))
 
+    async def get_shelters(
+        self,
+        city: Optional[str] = None,
+        status: Optional[ShelterStatus] = None,
+        wheelchair: Optional[bool] = None,
+    ) -> SheltersListResponseDTO:
+        async with self.session_maker() as session:
+            shelters = await self.repo.get_all_shelters(session, city=city, status=status, wheelchair=wheelchair)
+            return SheltersListResponseDTO(
+                shelters=[ShelterResponseDTO.model_validate(shelter_to_dict(shelter)) for shelter in shelters]
+            )
+
+    async def get_shelter_by_id(self, shelter_id: UUID) -> ShelterResponseDTO:
+        async with self.session_maker() as session:
+            shelter = await self.repo.get_shelter_by_id(session, shelter_id)
+            if shelter is None:
+                raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+            return ShelterResponseDTO.model_validate(shelter_to_dict(shelter))
 
 
 # ------------------------------
 # Factory Function
 # ------------------------------
-# @lru_cache
-# def get_shelter_repository() -> ShelterRepository:
-#     return ShelterRepository()
-
-
 @lru_cache
 def get_shelter_service() -> ShelterService:
     return ShelterService(repo=get_shelter_repository())

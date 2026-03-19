@@ -21,3 +21,8 @@ class PermissionDeniedException(Exception):
 class InvalidRegistrationDataException(Exception):
     """Raised when registration payload does not match the selected role."""
     pass
+
+
+class ShelterNotFoundException(Exception):
+    """Raised when a shelter is not found."""
+    pass

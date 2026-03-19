@@ -1,11 +1,40 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.services.shelter_service import ShelterService, get_shelter_service
-from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO
+from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
+from src.models.shelter_model import ShelterStatus
 from src.dependencies.auth import get_current_user
-from src.exceptions import PermissionDeniedException
+from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
 router = APIRouter(prefix="/shelters", tags=["Shelters"])
+
+
+# ------------------------------
+# GET /shelters — Public
+# ------------------------------
+@router.get("", response_model=SheltersListResponseDTO)
+async def get_shelters(
+    city: Optional[str] = Query(default=None),
+    status: Optional[ShelterStatus] = Query(default=None),
+    wheelchair: Optional[bool] = Query(default=None),
+    service: ShelterService = Depends(get_shelter_service),
+):
+    return await service.get_shelters(city=city, status=status, wheelchair=wheelchair)
+
+
+# ------------------------------
+# GET /shelters/:shelter_id — Public
+# ------------------------------
+@router.get("/{shelter_id}", response_model=ShelterResponseDTO)
+async def get_shelter(
+    shelter_id: UUID,
+    service: ShelterService = Depends(get_shelter_service),
+):
+    try:
+        return await service.get_shelter_by_id(shelter_id)
+    except ShelterNotFoundException as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
 
 
 # ------------------------------

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional
+from typing import Optional, List
 from src.models.shelter_model import ShelterStatus
 import uuid
 
@@ -44,3 +44,10 @@ class ShelterResponseDTO(BaseModel):
     contact_phone: str
     pet_friendly: bool
     opening_hours: Optional[str] = None
+
+
+# ------------------------------
+# Shelters List Response
+# ------------------------------
+class SheltersListResponseDTO(BaseModel):
+    shelters: List[ShelterResponseDTO]
