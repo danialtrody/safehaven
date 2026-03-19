@@ -110,3 +110,92 @@ async def test_create_shelter_repo_failure(shelter_service, mock_repo, mock_user
     with raises(Exception) as exc:
         await shelter_service.create_shelter(valid_shelter_dto, manager_id)
     assert str(exc.value) == "DB error"
+
+
+# ------------------------------
+# get_shelters
+# ------------------------------
+async def test_get_shelters_returns_list(shelter_service, mock_repo):
+    shelter_id = uuid4()
+    mock_repo.get_all_shelters.return_value = [
+        Shelter(
+            id=shelter_id,
+            name="Shelter A",
+            street="Main St",
+            city="Haifa",
+            zip_code="12345",
+            latitude=32.0,
+            longitude=34.0,
+            max_capacity=10,
+            status="OPEN",
+            is_wheelchair_accessible=True,
+            contact_phone="+1234567890",
+            pet_friendly=False,
+            opening_hours="9-5",
+            manager_id=str(uuid4()),
+        )
+    ]
+
+    result = await shelter_service.get_shelters()
+
+    assert len(result.shelters) == 1
+    assert result.shelters[0].name == "Shelter A"
+    mock_repo.get_all_shelters.assert_awaited_once()
+
+
+async def test_get_shelters_empty(shelter_service, mock_repo):
+    mock_repo.get_all_shelters.return_value = []
+
+    result = await shelter_service.get_shelters()
+
+    assert result.shelters == []
+
+
+async def test_get_shelters_passes_filters(shelter_service, mock_repo):
+    mock_repo.get_all_shelters.return_value = []
+
+    await shelter_service.get_shelters(city="TLV", status="OPEN", wheelchair=True)
+
+    mock_repo.get_all_shelters.assert_awaited_once_with(
+        mock_repo.get_all_shelters.call_args[0][0],
+        city="TLV",
+        status="OPEN",
+        wheelchair=True,
+    )
+
+
+# ------------------------------
+# get_shelter_by_id
+# ------------------------------
+async def test_get_shelter_by_id_success(shelter_service, mock_repo):
+    shelter_id = uuid4()
+    mock_repo.get_shelter_by_id.return_value = Shelter(
+        id=shelter_id,
+        name="Found Shelter",
+        street="Side St",
+        city="Jerusalem",
+        zip_code="91000",
+        latitude=31.7,
+        longitude=35.2,
+        max_capacity=50,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+9720501234567",
+        pet_friendly=True,
+        opening_hours="24/7",
+        manager_id=str(uuid4()),
+    )
+
+    result = await shelter_service.get_shelter_by_id(shelter_id)
+
+    assert isinstance(result, ShelterResponseDTO)
+    assert result.name == "Found Shelter"
+
+
+async def test_get_shelter_by_id_not_found(shelter_service, mock_repo):
+    from src.exceptions import ShelterNotFoundException
+
+    mock_repo.get_shelter_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await shelter_service.get_shelter_by_id(uuid4())

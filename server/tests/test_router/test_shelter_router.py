@@ -100,3 +100,76 @@ def test_create_shelter_no_auth_returns_401(client_no_auth):
     response = client_no_auth.post("/shelters", json=_shelter_payload)
 
     assert response.status_code == 401
+
+
+# ------------------------------
+# GET /shelters
+# ------------------------------
+def test_get_shelters_success(client, mock_service):
+    from src.dto.shelter_dto import SheltersListResponseDTO
+
+    mock_service.get_shelters.return_value = SheltersListResponseDTO(
+        shelters=[_shelter_response]
+    )
+
+    response = client.get("/shelters")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "shelters" in data
+    assert len(data["shelters"]) == 1
+    assert data["shelters"][0]["name"] == "Test Shelter"
+    mock_service.get_shelters.assert_awaited_once()
+
+
+def test_get_shelters_empty(client, mock_service):
+    from src.dto.shelter_dto import SheltersListResponseDTO
+
+    mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[])
+
+    response = client.get("/shelters")
+
+    assert response.status_code == 200
+    assert response.json()["shelters"] == []
+
+
+def test_get_shelters_with_filters(client, mock_service):
+    from src.dto.shelter_dto import SheltersListResponseDTO
+
+    mock_service.get_shelters.return_value = SheltersListResponseDTO(
+        shelters=[_shelter_response]
+    )
+
+    response = client.get("/shelters?city=Haifa&status=OPEN&wheelchair=true")
+
+    assert response.status_code == 200
+    mock_service.get_shelters.assert_awaited_once_with(
+        city="Haifa", status=ShelterStatus.OPEN, wheelchair=True
+    )
+
+
+# ------------------------------
+# GET /shelters/{id}
+# ------------------------------
+def test_get_shelter_by_id_success(client, mock_service):
+    mock_service.get_shelter_by_id.return_value = _shelter_response
+
+    response = client.get(f"/shelters/{_shelter_id}")
+
+    assert response.status_code == 200
+    assert response.json()["id"] == str(_shelter_id)
+    assert response.json()["name"] == "Test Shelter"
+    mock_service.get_shelter_by_id.assert_awaited_once_with(_shelter_id)
+
+
+def test_get_shelter_by_id_not_found_returns_404(client, mock_service):
+    from src.exceptions import ShelterNotFoundException
+
+    mock_service.get_shelter_by_id.side_effect = ShelterNotFoundException(
+        "Shelter not found."
+    )
+
+    response = client.get(f"/shelters/{_shelter_id}")
+
+    assert response.status_code == 404
+    assert "not found" in response.json()["detail"].lower()
