@@ -119,7 +119,7 @@ class AuthService:
                     await self._create_manager_shelter(
                         session=session,
                         manager=created_user,
-                        shelter_data=data.shelter,  # validated above for MANAGER role
+                        shelter_data=data.shelter,
                     )
 
             return RegisterResponseDTO.model_validate(user_to_dict(created_user))
@@ -150,7 +150,7 @@ class AuthService:
             token = jwt.encode(payload, self.jwt_secret, algorithm=self.jwt_algorithm)
 
             user_dict = user_to_dict(user)
-            # user_dict["token"] = token
+            
 
             return LoginResponseDTO.model_validate(user_dict), token
 
