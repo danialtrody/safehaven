@@ -10,7 +10,9 @@ from src.repositories.user_repository import UserRepository
 from src.models.user_model import UserRole
 
 
-JWT_SECRET = os.getenv("JWT_SECRET", "supersecret")
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET environment variable is not set.")
 JWT_ALGORITHM = "HS256"
 
 

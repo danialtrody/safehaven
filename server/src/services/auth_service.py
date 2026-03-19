@@ -49,7 +49,10 @@ class AuthService:
         self.shelter_repo = shelter_repo or ShelterRepository()
         self.session_maker = session_maker or async_session_maker
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-        self.jwt_secret = jwt_secret or os.getenv("JWT_SECRET", "supersecret")
+        resolved_secret = jwt_secret or os.getenv("JWT_SECRET")
+        if not resolved_secret:
+            raise RuntimeError("JWT_SECRET environment variable is not set.")
+        self.jwt_secret = resolved_secret
         self.jwt_algorithm = jwt_algorithm
         self.jwt_expire_minutes = jwt_expire_minutes
 
