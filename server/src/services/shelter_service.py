@@ -1,31 +1,12 @@
 from typing import Optional
+from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository
 from src.models.shelter_model import Shelter
-from src.models.user_model import User
-from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO, AddressDTO
+from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO
 from src.database import async_session_maker
-
-
-def shelter_to_dict(shelter: Shelter) -> dict:
-    return {
-        "id": str(shelter.id),
-        "name": shelter.name,
-        "address": {
-            "street": shelter.street,
-            "city": shelter.city,
-            "zip_code": shelter.zip_code,
-        },
-        "latitude": shelter.latitude,
-        "longitude": shelter.longitude,
-        "max_capacity": shelter.max_capacity,
-        "status": shelter.status,
-        "is_wheelchair_accessible": shelter.is_wheelchair_accessible,
-        "contact_phone": shelter.contact_phone,
-        "pet_friendly": shelter.pet_friendly,
-        "opening_hours": shelter.opening_hours,
-    }
+from src.mappers.user_mapper import shelter_to_dict
 
 
 class ShelterService:
@@ -37,7 +18,7 @@ class ShelterService:
         self.repo = repo or ShelterRepository()
         self.session_maker = session_maker or async_session_maker
 
-    async def create_shelter(self, data: CreateShelterRequestDTO, manager: User) -> ShelterResponseDTO:
+    async def create_shelter(self, data: CreateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
                 shelter = Shelter(
@@ -53,7 +34,7 @@ class ShelterService:
                     contact_phone=data.contact_phone,
                     pet_friendly=data.pet_friendly,
                     opening_hours=data.opening_hours,
-                    manager_id=str(manager.id),
+                    manager_id=str(manager_id),
                 )
                 created = await self.repo.create(session, shelter)
                 return ShelterResponseDTO.model_validate(shelter_to_dict(created))

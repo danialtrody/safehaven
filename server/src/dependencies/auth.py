@@ -1,5 +1,4 @@
 ﻿from fastapi import Depends, HTTPException, status, Request, Cookie
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 import jwt
 import os
@@ -10,8 +9,7 @@ from src.database import async_session_maker
 from src.repositories.user_repository import UserRepository
 from src.models.user_model import User, UserRole
 
-# Use Authorization: Bearer <token>
-security = HTTPBearer(auto_error=False)
+
 
 JWT_SECRET = os.getenv("JWT_SECRET", "supersecret")
 JWT_ALGORITHM = "HS256"
@@ -33,7 +31,7 @@ async def get_current_user(
     request: Request,
     session: AsyncSession = Depends(get_session),
     repo: UserRepository = Depends(UserRepository),
-) -> User:
+) -> UUID:
     """Decodes the JWT token from the request header and returns the authenticated user."""
     token = request.cookies.get("access_token")
     if not token:
@@ -65,7 +63,7 @@ async def get_current_user(
                 status_code=status.HTTP_403_FORBIDDEN, detail="User is blocked"
             )
 
-        return user
+        return user.id
 
     except jwt.ExpiredSignatureError:
         raise HTTPException(

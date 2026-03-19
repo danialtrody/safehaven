@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 
 from src.services.auth_service import get_auth_service, AuthService
@@ -63,8 +65,7 @@ async def login(
 # ------------------------------
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
-    current_user: User = Depends(get_current_user),
-    service: AuthService = Depends(get_auth_service),
-):
-    await service.logout(current_user.id)
+    response: Response):
+    
+    response.delete_cookie(key="access_token")
     return {"success": True}

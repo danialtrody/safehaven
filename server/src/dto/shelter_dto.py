@@ -1,16 +1,15 @@
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 from src.models.shelter_model import ShelterStatus
-
+import uuid
 
 # ------------------------------
 # Nested address DTO
 # ------------------------------
 class AddressDTO(BaseModel):
-    street: str
-    city: str
-    zip_code: str
-
+    street: str = Field(..., min_length=2, max_length=100)
+    city: str = Field(..., min_length=2, max_length=50)
+    zip_code: str = Field(..., pattern=r"^\d{5,10}$")
 
 # ------------------------------
 # Create Shelter Request
@@ -23,7 +22,7 @@ class CreateShelterRequestDTO(BaseModel):
     max_capacity: int = Field(..., gt=0)
     status: ShelterStatus
     is_wheelchair_accessible: bool
-    contact_phone: str = Field(..., min_length=5, max_length=20)
+    contact_phone: str = Field(..., min_length=5, max_length=20, pattern=r"^\+?[0-9]{9,15}$")
     pet_friendly: bool
     opening_hours: Optional[str] = None
 
@@ -34,7 +33,7 @@ class CreateShelterRequestDTO(BaseModel):
 class ShelterResponseDTO(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: str
+    id: uuid.UUID
     name: str
     address: AddressDTO
     latitude: float

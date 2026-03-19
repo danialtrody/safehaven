@@ -1,13 +1,13 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
-
+import uuid
 
 # ------------------------------
 # Update Profile Request
 # ------------------------------
 class UpdateProfileRequestDTO(BaseModel):
     full_name: Optional[str] = Field(None, min_length=2, max_length=50)
-    phone_number: Optional[str] = Field(None, min_length=3, max_length=20)
+    phone_number: Optional[str] = Field(None, min_length=3, max_length=20, pattern=r"^\+?[0-9]{9,15}$")
     password: Optional[str] = Field(None, min_length=8, max_length=128)
 
 
@@ -15,7 +15,9 @@ class UpdateProfileRequestDTO(BaseModel):
 # Update Profile Response
 # ------------------------------
 class UpdateProfileResponseDTO(BaseModel):
-    id: str
+    model_config = ConfigDict(from_attributes=True)
+    
+    id: uuid.UUID
     full_name: str
     phone_number: str
 
@@ -31,7 +33,9 @@ class BlockUserRequestDTO(BaseModel):
 # Block / Unblock User Response
 # ------------------------------
 class BlockUserResponseDTO(BaseModel):
-    user_id: str
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: uuid.UUID
     full_name: str
     phone_number: str
     role: str

@@ -12,21 +12,12 @@ from src.dto.user_dto import (
     BlockUserRequestDTO,
     BlockUserResponseDTO,
 )
-from src.models.user_model import User
+
 from src.database import async_session_maker
-from src.exceptions import UserNotFoundException, UserAlreadyExistsException
+from src.exceptions import  PermissionDeniedException
+from src.mappers.user_mapper import user_to_dict
 
 
-def user_to_dict(user: User) -> dict:
-    return {
-        "id": str(user.id),
-        "user_id": str(user.id),
-        "full_name": user.full_name,
-        "phone_number": user.phone_number,
-        "role": getattr(user.role, "value", None),
-        "no_show_count": user.no_show_count,
-        "is_blocked": user.is_blocked,
-    }
 
 
 class UserService:
@@ -54,9 +45,9 @@ class UserService:
                 try:
                     user = await self.repo.update_profile(session, user_id, update_data)
                 except IntegrityError:
-                    raise UserAlreadyExistsException("Phone number already exists")
+                    raise PermissionDeniedException("Access denied")
                 if not user:
-                    raise UserNotFoundException("User not found")
+                    raise PermissionDeniedException("Access denied")
                 return UpdateProfileResponseDTO.model_validate(user_to_dict(user))
 
     async def set_block_status(
@@ -68,7 +59,7 @@ class UserService:
                     session, user_id, data.is_blocked
                 )
                 if not user:
-                    raise UserNotFoundException("User not found")
+                    raise PermissionDeniedException("Access denied")
                 return BlockUserResponseDTO.model_validate(user_to_dict(user))
 
 

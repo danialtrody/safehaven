@@ -26,19 +26,9 @@ from src.exceptions import (
     UserBlockedException,
     InvalidRegistrationDataException,
 )
+from src.mappers.user_mapper import user_to_dict
 
 load_dotenv()
-
-
-def user_to_dict(user: User) -> dict:
-    return {
-        "id": user.id,
-        "full_name": user.full_name,
-        "phone_number": user.phone_number,
-        "role": user.role,
-        "is_blocked": user.is_blocked,
-        "no_show_count": user.no_show_count,
-    }
 
 
 class AuthService:
@@ -157,16 +147,6 @@ class AuthService:
             # user_dict["token"] = token
 
             return LoginResponseDTO.model_validate(user_dict), token
-
-    # ------------------------------
-    # Logout
-    # ------------------------------
-    async def logout(self, user_id: uuid.UUID) -> bool:
-        """
-        Logout placeholder – Stateless JWT
-        """
-        return True
-
 
 # ------------------------------
 # Factory function

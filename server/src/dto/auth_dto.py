@@ -8,8 +8,8 @@ from src.dto.shelter_dto import CreateShelterRequestDTO
 # Register Request
 # ------------------------------
 class RegisterRequestDTO(BaseModel):
-    full_name: str = Field(..., min_length=2, max_length=50)
-    phone_number: str = Field(...)
+    full_name: str = Field(..., min_length=2, max_length=50, pattern=r"^[a-zA-Z\u0590-\u05FF\s]+$")
+    phone_number: str = Field(..., min_length=9, max_length=15, pattern=r"^\+?[0-9]{9,15}$")
     password: str = Field(..., min_length=8, max_length=128)
     role: UserRole
     shelter: CreateShelterRequestDTO | None = None
@@ -19,7 +19,7 @@ class RegisterRequestDTO(BaseModel):
 # Login Request
 # ------------------------------
 class LoginRequestDTO(BaseModel):
-    phone_number: str = Field(...)
+    phone_number: str = Field(..., pattern=r"^\+?[0-9]{9,15}$")
     password: str = Field(...)
 
 
