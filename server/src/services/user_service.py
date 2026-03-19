@@ -3,6 +3,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from passlib.context import CryptContext
+from sqlalchemy.exc import IntegrityError
 
 from src.repositories.user_repository import UserRepository
 from src.dto.user_dto import (
@@ -52,7 +53,7 @@ class UserService:
 
                 try:
                     user = await self.repo.update_profile(session, user_id, update_data)
-                except UserAlreadyExistsException:
+                except IntegrityError:
                     raise UserAlreadyExistsException("Phone number already exists")
                 if not user:
                     raise UserNotFoundException("User not found")
