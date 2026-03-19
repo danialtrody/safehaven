@@ -18,7 +18,6 @@ router = APIRouter(prefix="/shelters", tags=["Shelters"])
 async def create_shelter(
     data: CreateShelterRequestDTO,
     current_user_id: UUID = Depends(get_current_user),
-    _: bool = Depends(require_role(UserRole.MANAGER)),
     service: ShelterService = Depends(get_shelter_service),
 ):
     try:

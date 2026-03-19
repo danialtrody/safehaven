@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 import uuid
+from functools import lru_cache
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from passlib.context import CryptContext
@@ -151,9 +152,20 @@ class AuthService:
 # ------------------------------
 # Factory function
 # ------------------------------
+@lru_cache
+def get_user_repository() -> UserRepository:
+    return UserRepository()
+
+
+@lru_cache
+def get_shelter_repository() -> ShelterRepository:
+    return ShelterRepository()
+
+
+@lru_cache
 def get_auth_service() -> AuthService:
     return AuthService(
-        repo=UserRepository(),
-        shelter_repo=ShelterRepository(),
+        repo=get_user_repository(),
+        shelter_repo=get_shelter_repository(),
         jwt_secret=os.getenv("JWT_SECRET"),
     )

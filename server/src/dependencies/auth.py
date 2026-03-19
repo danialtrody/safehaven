@@ -1,9 +1,11 @@
-﻿from fastapi import Depends, HTTPException, status, Request, Cookie
+from fastapi import Depends, HTTPException, status, Request
+
+
 from sqlalchemy.ext.asyncio import AsyncSession
 import jwt
 import os
 from uuid import UUID
-from typing import Optional, AsyncGenerator
+from typing import AsyncGenerator
 
 from src.database import async_session_maker
 from src.repositories.user_repository import UserRepository
@@ -86,6 +88,6 @@ def require_role(required_role: UserRole):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"
             )
-        return True
+        return user
 
     return role_checker
