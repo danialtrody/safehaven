@@ -15,8 +15,7 @@ router = APIRouter(prefix="/shelters", tags=["Shelters"])
 @router.post("", response_model=ShelterResponseDTO, status_code=status.HTTP_201_CREATED)
 async def create_shelter(
     data: CreateShelterRequestDTO,
-    current_user: User = Depends(get_current_user),
-    _: bool = Depends(require_role(UserRole.MANAGER)),
+    current_user: User = Depends(require_role(UserRole.MANAGER)),
     service: ShelterService = Depends(get_shelter_service),
 ):
     try:

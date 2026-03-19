@@ -9,7 +9,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 # ------------------------------
 class BaseEntity:
     """Provides every model with a UUID primary key and automatic created_at / updated_at timestamps."""
-    # __abstract__ = True
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

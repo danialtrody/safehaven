@@ -39,7 +39,7 @@ async def update_self(
 
 
 # ------------------------------
-# Update Personal Profile (self)
+# Block Or Unblock a specific User
 # ------------------------------
 @router.patch("/{user_id}/block", response_model=BlockUserResponseDTO)
 async def block_user(

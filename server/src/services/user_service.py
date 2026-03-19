@@ -1,5 +1,6 @@
 from typing import Optional
 import uuid
+from functools import lru_cache
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from passlib.context import CryptContext
@@ -75,5 +76,11 @@ class UserService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
+def get_user_repository() -> UserRepository:
+    return UserRepository()
+
+
+@lru_cache
 def get_user_service() -> UserService:
-    return UserService(repo=UserRepository())
+    return UserService(repo=get_user_repository())

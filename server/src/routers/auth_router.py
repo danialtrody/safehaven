@@ -42,7 +42,7 @@ async def register(
 @router.post("/login", response_model=LoginResponseDTO)
 async def login(
     data: LoginRequestDTO,
-    coockie_response: Response,
+    cookie_response: Response,
     service: AuthService = Depends(get_auth_service),
 ):
     try:
@@ -52,7 +52,7 @@ async def login(
     except UserBlockedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 
-    coockie_response.set_cookie(
+    cookie_response.set_cookie(
         key="access_token", value=token, httponly=True, secure=True, samesite="lax"
     )
     return response

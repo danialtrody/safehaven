@@ -1,4 +1,5 @@
 from typing import Optional
+from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository
@@ -63,5 +64,11 @@ class ShelterService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
+def get_shelter_repository() -> ShelterRepository:
+    return ShelterRepository()
+
+
+@lru_cache
 def get_shelter_service() -> ShelterService:
-    return ShelterService()
+    return ShelterService(repo=get_shelter_repository())
