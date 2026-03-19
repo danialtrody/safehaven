@@ -7,7 +7,7 @@ from src.repositories.shelter_repository import ShelterRepository, get_shelter_r
 from src.models.shelter_model import Shelter
 from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO
 from src.database import async_session_maker
-from src.mappers.user_mapper import shelter_to_dict
+from src.mappers.shelter_mapper import shelter_to_dict
 
 
 class ShelterService:
@@ -45,11 +45,6 @@ class ShelterService:
 # ------------------------------
 # Factory Function
 # ------------------------------
-# @lru_cache
-# def get_shelter_repository() -> ShelterRepository:
-#     return ShelterRepository()
-
-
 @lru_cache
 def get_shelter_service() -> ShelterService:
     return ShelterService(repo=get_shelter_repository())

@@ -154,16 +154,6 @@ class AuthService:
 # ------------------------------
 # Factory function
 # ------------------------------
-# @lru_cache
-# def get_user_repository() -> UserRepository:
-#     return UserRepository()
-
-
-# @lru_cache
-# def get_shelter_repository() -> ShelterRepository:
-#     return ShelterRepository()
-
-
 @lru_cache
 def get_auth_service() -> AuthService:
     return AuthService(
