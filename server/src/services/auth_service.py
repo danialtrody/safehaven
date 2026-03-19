@@ -49,7 +49,10 @@ class AuthService:
         self.shelter_repo = shelter_repo or ShelterRepository()
         self.session_maker = session_maker or async_session_maker
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-        self.jwt_secret = jwt_secret or os.getenv("JWT_SECRET", "supersecret")
+        resolved_secret = jwt_secret or os.getenv("JWT_SECRET")
+        if not resolved_secret:
+            raise RuntimeError("JWT_SECRET environment variable is not set.")
+        self.jwt_secret = resolved_secret
         self.jwt_algorithm = jwt_algorithm
         self.jwt_expire_minutes = jwt_expire_minutes
 
@@ -116,7 +119,7 @@ class AuthService:
                     await self._create_manager_shelter(
                         session=session,
                         manager=created_user,
-                        shelter_data=data.shelter,  # validated above for MANAGER role
+                        shelter_data=data.shelter,
                     )
 
             return RegisterResponseDTO.model_validate(user_to_dict(created_user))
@@ -147,23 +150,13 @@ class AuthService:
             token = jwt.encode(payload, self.jwt_secret, algorithm=self.jwt_algorithm)
 
             user_dict = user_to_dict(user)
-            # user_dict["token"] = token
+            
 
             return LoginResponseDTO.model_validate(user_dict), token
 
 # ------------------------------
 # Factory function
 # ------------------------------
-# @lru_cache
-# def get_user_repository() -> UserRepository:
-#     return UserRepository()
-
-
-# @lru_cache
-# def get_shelter_repository() -> ShelterRepository:
-#     return ShelterRepository()
-
-
 @lru_cache
 def get_auth_service() -> AuthService:
     return AuthService(
