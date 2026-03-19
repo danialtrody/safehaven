@@ -10,19 +10,21 @@ from dotenv import load_dotenv
 
 from src.repositories.user_repository import UserRepository
 from src.repositories.shelter_repository import ShelterRepository
-from src.models.shelter_model import Shelter, ShelterStatus
+from src.models.shelter_model import Shelter
 from src.dto.auth_dto import (
     RegisterRequestDTO,
     RegisterResponseDTO,
     LoginRequestDTO,
     LoginResponseDTO,
 )
+from src.dto.shelter_dto import CreateShelterRequestDTO
 from src.models.user_model import User, UserRole
 from src.database import async_session_maker
 from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,
     UserBlockedException,
+    InvalidRegistrationDataException,
 )
 
 load_dotenv()
@@ -58,7 +60,43 @@ class AuthService:
         self.jwt_algorithm = jwt_algorithm
         self.jwt_expire_minutes = jwt_expire_minutes
 
+    @staticmethod
+    def _validate_register_payload(data: RegisterRequestDTO) -> None:
+        if data.role == UserRole.MANAGER and data.shelter is None:
+            raise InvalidRegistrationDataException(
+                "Shelter data is required when role is MANAGER"
+            )
+        if data.role == UserRole.CITIZEN and data.shelter is not None:
+            raise InvalidRegistrationDataException(
+                "Shelter data is not allowed when role is CITIZEN"
+            )
+
+    async def _create_manager_shelter(
+        self,
+        session: AsyncSession,
+        manager: User,
+        shelter_data: CreateShelterRequestDTO,
+    ) -> Shelter:
+        shelter = Shelter(
+            name=shelter_data.name,
+            street=shelter_data.address.street,
+            city=shelter_data.address.city,
+            zip_code=shelter_data.address.zip_code,
+            latitude=shelter_data.latitude,
+            longitude=shelter_data.longitude,
+            max_capacity=shelter_data.max_capacity,
+            status=shelter_data.status,
+            is_wheelchair_accessible=shelter_data.is_wheelchair_accessible,
+            contact_phone=shelter_data.contact_phone,
+            pet_friendly=shelter_data.pet_friendly,
+            opening_hours=shelter_data.opening_hours,
+            manager_id=str(manager.id),
+        )
+        return await self.shelter_repo.create(session, shelter)
+
     async def register(self, data: RegisterRequestDTO) -> RegisterResponseDTO:
+        self._validate_register_payload(data)
+
         async with self.session_maker() as session:
             async with session.begin():
                 existing_user = await self.repo.get_by_phone_number(
@@ -82,22 +120,11 @@ class AuthService:
                 # If the user is a MANAGER — auto-create a shelter
                 # --------------------------------------------------
                 if data.role == UserRole.MANAGER:
-                    shelter = Shelter(
-                        name=f"{data.full_name}'s Shelter",
-                        street="TBD",
-                        city="TBD",
-                        zip_code="00000",
-                        latitude=0.0,
-                        longitude=0.0,
-                        max_capacity=100,
-                        status=ShelterStatus.OPEN,
-                        is_wheelchair_accessible=False,
-                        contact_phone=data.phone_number,
-                        pet_friendly=False,
-                        opening_hours=None,
-                        manager_id=str(created_user.id),
+                    await self._create_manager_shelter(
+                        session=session,
+                        manager=created_user,
+                        shelter_data=data.shelter,  # validated above for MANAGER role
                     )
-                    await self.shelter_repo.create(session, shelter)
 
             return RegisterResponseDTO.model_validate(user_to_dict(created_user))
 

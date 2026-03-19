@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
 import uuid
 from src.models.user_model import UserRole
+from src.dto.shelter_dto import CreateShelterRequestDTO
 
 
 # ------------------------------
@@ -11,6 +12,7 @@ class RegisterRequestDTO(BaseModel):
     phone_number: str = Field(...)
     password: str = Field(..., min_length=8, max_length=128)
     role: UserRole
+    shelter: CreateShelterRequestDTO | None = None
 
 
 # ------------------------------

@@ -13,6 +13,7 @@ from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,
     UserBlockedException,
+    InvalidRegistrationDataException,
 )
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -30,6 +31,8 @@ async def register(
     try:
         return await service.register(data)
     except UserAlreadyExistsException as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+    except InvalidRegistrationDataException as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
 
 

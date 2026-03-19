@@ -16,3 +16,8 @@ class UserBlockedException(Exception):
 class PermissionDeniedException(Exception):
     """Raised when a user tries to perform an action without sufficient permissions."""
     pass
+
+
+class InvalidRegistrationDataException(Exception):
+    """Raised when registration payload does not match the selected role."""
+    pass
