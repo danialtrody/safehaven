@@ -1,0 +1,48 @@
+from pydantic import BaseModel, Field, ConfigDict
+import uuid
+from src.models.user_model import UserRole
+
+
+# ------------------------------
+# Register Request
+# ------------------------------
+class RegisterRequestDTO(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=50)
+    phone_number: str = Field(...)
+    password: str = Field(..., min_length=8, max_length=128)
+    role: UserRole
+
+
+# ------------------------------
+# Login Request
+# ------------------------------
+class LoginRequestDTO(BaseModel):
+    phone_number: str = Field(...)
+    password: str = Field(...)
+
+
+# ------------------------------
+# Register Response
+# ------------------------------
+class RegisterResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    phone_number: str
+    role: UserRole
+    no_show_count: int = 0
+
+
+# ------------------------------
+# Login Response
+# ------------------------------
+class LoginResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    phone_number: str
+    role: UserRole
+    is_blocked: bool
+    no_show_count: int

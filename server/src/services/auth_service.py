@@ -1,0 +1,152 @@
+import os
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+import uuid
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from passlib.context import CryptContext
+import jwt
+from dotenv import load_dotenv
+
+from src.repositories.user_repository import UserRepository
+from src.repositories.shelter_repository import ShelterRepository
+from src.models.shelter_model import Shelter, ShelterStatus
+from src.dto.auth_dto import (
+    RegisterRequestDTO,
+    RegisterResponseDTO,
+    LoginRequestDTO,
+    LoginResponseDTO,
+)
+from src.models.user_model import User, UserRole
+from src.database import async_session_maker
+from src.exceptions import (
+    UserAlreadyExistsException,
+    UserNotFoundException,
+    UserBlockedException,
+)
+
+load_dotenv()
+
+
+def user_to_dict(user: User) -> dict:
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "phone_number": user.phone_number,
+        "role": user.role,
+        "is_blocked": user.is_blocked,
+        "no_show_count": user.no_show_count,
+    }
+
+
+class AuthService:
+
+    def __init__(
+        self,
+        repo: Optional[UserRepository] = None,
+        shelter_repo: Optional[ShelterRepository] = None,
+        session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
+        jwt_secret: Optional[str] = None,
+        jwt_algorithm: str = "HS256",
+        jwt_expire_minutes: int = 60,
+    ) -> None:
+        self.repo = repo or UserRepository()
+        self.shelter_repo = shelter_repo or ShelterRepository()
+        self.session_maker = session_maker or async_session_maker
+        self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+        self.jwt_secret = jwt_secret or os.getenv("JWT_SECRET", "supersecret")
+        self.jwt_algorithm = jwt_algorithm
+        self.jwt_expire_minutes = jwt_expire_minutes
+
+    async def register(self, data: RegisterRequestDTO) -> RegisterResponseDTO:
+        async with self.session_maker() as session:
+            async with session.begin():
+                existing_user = await self.repo.get_by_phone_number(
+                    session, data.phone_number
+                )
+                if existing_user:
+                    raise UserAlreadyExistsException(
+                        f"User with phone {data.phone_number} already exists"
+                    )
+
+                hashed_password = self.pwd_context.hash(data.password)
+                user = User(
+                    full_name=data.full_name,
+                    phone_number=data.phone_number,
+                    password_hash=hashed_password,
+                    role=data.role,
+                )
+                created_user = await self.repo.create(session, user)
+
+                # --------------------------------------------------
+                # If the user is a MANAGER — auto-create a shelter
+                # --------------------------------------------------
+                if data.role == UserRole.MANAGER:
+                    shelter = Shelter(
+                        name=f"{data.full_name}'s Shelter",
+                        street="TBD",
+                        city="TBD",
+                        zip_code="00000",
+                        latitude=0.0,
+                        longitude=0.0,
+                        max_capacity=100,
+                        status=ShelterStatus.OPEN,
+                        is_wheelchair_accessible=False,
+                        contact_phone=data.phone_number,
+                        pet_friendly=False,
+                        opening_hours=None,
+                        manager_id=str(created_user.id),
+                    )
+                    await self.shelter_repo.create(session, shelter)
+
+            return RegisterResponseDTO.model_validate(user_to_dict(created_user))
+
+    # ------------------------------
+    # Login
+    # ------------------------------
+    async def login(self, data: LoginRequestDTO) -> tuple[LoginResponseDTO, str]:
+        async with self.session_maker() as session:
+            user = await self.repo.get_by_phone_number(session, data.phone_number)
+            if not user:
+                raise UserNotFoundException("Invalid credentials")
+
+            if not self.pwd_context.verify(data.password, user.password_hash):
+                raise UserNotFoundException("Invalid credentials")
+
+            if user.is_blocked:
+                raise UserBlockedException("User is blocked")
+
+            expire = datetime.now(timezone.utc) + timedelta(
+                minutes=self.jwt_expire_minutes
+            )
+            payload = {
+                "sub": str(user.id),
+                "role": user.role.value,
+                "exp": int(expire.timestamp()),
+            }
+            token = jwt.encode(payload, self.jwt_secret, algorithm=self.jwt_algorithm)
+
+            user_dict = user_to_dict(user)
+            # user_dict["token"] = token
+
+            return LoginResponseDTO.model_validate(user_dict), token
+
+    # ------------------------------
+    # Logout
+    # ------------------------------
+    async def logout(self, user_id: uuid.UUID) -> bool:
+        """
+        Logout placeholder – Stateless JWT
+        """
+        return True
+
+
+# ------------------------------
+# Factory function
+# ------------------------------
+def get_auth_service() -> AuthService:
+    return AuthService(
+        repo=UserRepository(),
+        shelter_repo=ShelterRepository(),
+        jwt_secret=os.getenv("JWT_SECRET"),
+    )
