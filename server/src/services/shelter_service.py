@@ -5,12 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.repositories.user_repository import UserRepository, get_user_repository
-from src.models.shelter_model import Shelter
+from src.models.shelter_model import Shelter, ShelterStatus
 from src.models.user_model import UserRole
-from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO
+from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.database import async_session_maker
 from src.mappers.shelter_mapper import shelter_to_dict
-from src.exceptions import PermissionDeniedException
+from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
 
 class ShelterService:
