@@ -16,15 +16,15 @@ router = APIRouter(prefix="/shelters", tags=["Shelters"])
 @router.get("", response_model=SheltersListResponseDTO)
 async def get_shelters(
     city: Optional[str] = Query(default=None),
-    status: Optional[ShelterStatus] = Query(default=None),
+    shelter_status: Optional[ShelterStatus] = Query(default=None, alias="status"),
     wheelchair: Optional[bool] = Query(default=None),
     service: ShelterService = Depends(get_shelter_service),
 ):
-    return await service.get_shelters(city=city, status=status, wheelchair=wheelchair)
+    return await service.get_shelters(city=city, status=shelter_status, wheelchair=wheelchair)
 
 
 # ------------------------------
-# GET /shelters/:shelter_id — Public
+# GET /shelters/{shelter_id} — Public
 # ------------------------------
 @router.get("/{shelter_id}", response_model=ShelterResponseDTO)
 async def get_shelter(
