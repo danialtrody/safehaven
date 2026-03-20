@@ -9,7 +9,6 @@ from src.models.shelter_model import Shelter, ShelterStatus
 from src.models.user_model import UserRole
 from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.database import async_session_maker
-from src.mappers.shelter_mapper import shelter_to_dict
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
 
@@ -46,7 +45,8 @@ class ShelterService:
                     manager_id=str(manager_id),
                 )
                 created = await self.repo.create(session, shelter)
-                return ShelterResponseDTO.model_validate(shelter_to_dict(created))
+
+                return ShelterResponseDTO.model_validate((created))
 
     async def get_shelters(
         self,
@@ -57,7 +57,7 @@ class ShelterService:
         async with self.session_maker() as session:
             shelters = await self.repo.get_all_shelters(session, city=city, status=status, wheelchair=wheelchair)
             return SheltersListResponseDTO(
-                shelters=[ShelterResponseDTO.model_validate(shelter_to_dict(shelter)) for shelter in shelters]
+                shelters=[ShelterResponseDTO.model_validate((shelter)) for shelter in shelters]
             )
 
     async def get_shelter_by_id(self, shelter_id: UUID) -> ShelterResponseDTO:
@@ -65,7 +65,8 @@ class ShelterService:
             shelter = await self.repo.get_shelter_by_id(session, shelter_id)
             if shelter is None:
                 raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
-            return ShelterResponseDTO.model_validate(shelter_to_dict(shelter))
+            return ShelterResponseDTO.model_validate((shelter))
+
 
 
 # ------------------------------

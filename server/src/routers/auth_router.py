@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Body, Depends, HTTPException, status, Response
 
 from src.services.auth_service import get_auth_service, AuthService
 from src.dto.auth_dto import (
@@ -7,8 +7,6 @@ from src.dto.auth_dto import (
     LoginRequestDTO,
     LoginResponseDTO,
 )
-from src.models.user_model import User
-from src.dependencies.auth import get_current_user
 from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,

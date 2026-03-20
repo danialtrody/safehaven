@@ -5,8 +5,6 @@ from src.services.shelter_service import ShelterService
 from src.models.shelter_model import Shelter
 from src.models.user_model import User, UserRole
 from src.dto.shelter_dto import CreateShelterRequestDTO, AddressDTO, ShelterResponseDTO
-from src.mappers.shelter_mapper import shelter_to_dict
-
 pytestmark = pytest.mark.asyncio
 
 # ------------------------------

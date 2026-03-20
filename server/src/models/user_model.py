@@ -1,8 +1,13 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
 from sqlalchemy import String, Boolean, Enum, Integer
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models.base import BaseEntity
 from src.database import Base
 import enum
+
+if TYPE_CHECKING:
+    from src.models.shelter_model import Shelter
 
 
 # ------------------------------
@@ -25,3 +30,5 @@ class User(Base, BaseEntity):
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False)
     no_show_count: Mapped[int] = mapped_column(Integer, default=0)
     is_blocked: Mapped[bool] = mapped_column(Boolean, default=False)
+    
+    shelters: Mapped[list["Shelter"]] = relationship("Shelter", back_populates="manager")
