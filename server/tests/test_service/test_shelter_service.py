@@ -197,3 +197,128 @@ async def test_get_shelter_by_id_not_found(shelter_service, mock_repo):
 
     with pytest.raises(ShelterNotFoundException):
         await shelter_service.get_shelter_by_id(uuid4())
+
+
+# ------------------------------
+# update_shelter
+# ------------------------------
+async def test_update_shelter_success(shelter_service, mock_repo, mock_user_repo):
+    from src.dto.shelter_dto import UpdateShelterRequestDTO
+
+    shelter_id = uuid4()
+    manager_id = uuid4()
+
+    existing_shelter = Shelter(
+        id=shelter_id,
+        name="Old Name",
+        street="Main St",
+        city="Haifa",
+        zip_code="12345",
+        latitude=32.0,
+        longitude=34.0,
+        max_capacity=10,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+1234567890",
+        pet_friendly=False,
+        opening_hours="9-5",
+        manager_id=str(manager_id),
+    )
+    updated_shelter = Shelter(
+        id=shelter_id,
+        name="New Name",
+        street="Main St",
+        city="Haifa",
+        zip_code="12345",
+        latitude=32.0,
+        longitude=34.0,
+        max_capacity=10,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+1234567890",
+        pet_friendly=False,
+        opening_hours="9-5",
+        manager_id=str(manager_id),
+    )
+
+    mock_repo.get_by_id.return_value = existing_shelter
+    mock_repo.update.return_value = updated_shelter
+
+    dto = UpdateShelterRequestDTO(name="New Name")
+    result = await shelter_service.update_shelter(shelter_id, dto, manager_id)
+
+    assert isinstance(result, ShelterResponseDTO)
+    assert result.name == "New Name"
+    mock_repo.update.assert_awaited_once_with(ANY, shelter_id, {"name": "New Name"})
+
+
+async def test_update_shelter_not_found(shelter_service, mock_repo):
+    from src.exceptions import ShelterNotFoundException
+    from src.dto.shelter_dto import UpdateShelterRequestDTO
+
+    mock_repo.get_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await shelter_service.update_shelter(uuid4(), UpdateShelterRequestDTO(status="OPEN"), uuid4())
+
+
+async def test_update_shelter_permission_denied(shelter_service, mock_repo, mock_user_repo):
+    from src.exceptions import PermissionDeniedException
+    from src.dto.shelter_dto import UpdateShelterRequestDTO
+
+    mock_user_repo.get_by_id.return_value = User(
+        id=uuid4(),
+        full_name="Citizen",
+        phone_number="+1234567890",
+        password_hash="hash",
+        role=UserRole.CITIZEN,
+        no_show_count=0,
+    )
+
+    with pytest.raises(PermissionDeniedException):
+        await shelter_service.update_shelter(uuid4(), UpdateShelterRequestDTO(status="OPEN"), uuid4())
+
+
+async def test_update_shelter_address_flattened(shelter_service, mock_repo, mock_user_repo):
+    from src.dto.shelter_dto import UpdateShelterRequestDTO, UpdateAddressDTO
+
+    shelter_id = uuid4()
+    manager_id = uuid4()
+
+    mock_repo.get_by_id.return_value = Shelter(
+        id=shelter_id,
+        name="Shelter",
+        street="Old St",
+        city="Old City",
+        zip_code="12345",
+        latitude=0.0,
+        longitude=0.0,
+        max_capacity=10,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+1234567890",
+        pet_friendly=False,
+        manager_id=str(manager_id),
+    )
+    mock_repo.update.return_value = Shelter(
+        id=shelter_id,
+        name="Shelter",
+        street="New St",
+        city="New City",
+        zip_code="12345",
+        latitude=0.0,
+        longitude=0.0,
+        max_capacity=10,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+1234567890",
+        pet_friendly=False,
+        manager_id=str(manager_id),
+    )
+
+    dto = UpdateShelterRequestDTO(address=UpdateAddressDTO(street="New St", city="New City"))
+    await shelter_service.update_shelter(shelter_id, dto, manager_id)
+
+    mock_repo.update.assert_awaited_once_with(
+        ANY, shelter_id, {"street": "New St", "city": "New City"}
+    )

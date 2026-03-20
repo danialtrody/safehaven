@@ -173,3 +173,60 @@ def test_get_shelter_by_id_not_found_returns_404(client, mock_service):
 
     assert response.status_code == 404
     assert "not found" in response.json()["detail"].lower()
+
+
+# ------------------------------
+# PATCH /shelters/{id}
+# ------------------------------
+_update_payload = {"name": "Updated Shelter", "status": "CLOSED"}
+
+_updated_response = ShelterResponseDTO(
+    id=_shelter_id,
+    name="Updated Shelter",
+    address={"street": "Main St", "city": "Haifa", "zip_code": "12345"},
+    latitude=32.0,
+    longitude=34.0,
+    max_capacity=20,
+    status=ShelterStatus.CLOSED,
+    is_wheelchair_accessible=True,
+    contact_phone="+1234567890",
+    pet_friendly=False,
+    opening_hours="8-20",
+)
+
+
+def test_update_shelter_success(client, mock_service):
+    mock_service.update_shelter.return_value = _updated_response
+
+    response = client.patch(f"/shelters/{_shelter_id}", json=_update_payload)
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Updated Shelter"
+    assert response.json()["status"] == "CLOSED"
+    mock_service.update_shelter.assert_awaited_once()
+
+
+def test_update_shelter_not_found_returns_404(client, mock_service):
+    mock_service.update_shelter.side_effect = ShelterNotFoundException("Shelter not found.")
+
+    response = client.patch(f"/shelters/{_shelter_id}", json=_update_payload)
+
+    assert response.status_code == 404
+    assert "not found" in response.json()["detail"].lower()
+
+
+def test_update_shelter_permission_denied_returns_403(client, mock_service):
+    mock_service.update_shelter.side_effect = PermissionDeniedException(
+        "Only managers can update shelters."
+    )
+
+    response = client.patch(f"/shelters/{_shelter_id}", json=_update_payload)
+
+    assert response.status_code == 403
+    assert "managers" in response.json()["detail"]
+
+
+def test_update_shelter_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.patch(f"/shelters/{_shelter_id}", json=_update_payload)
+
+    assert response.status_code == 401
