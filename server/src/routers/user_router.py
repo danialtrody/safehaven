@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Body
+from fastapi import APIRouter, Depends, HTTPException, status
 from uuid import UUID
 
 from src.services.user_service import get_user_service, UserService
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/users", tags=["Users"])
 # ------------------------------
 @router.patch("/self", response_model=UpdateProfileResponseDTO)
 async def update_self(
-    data: UpdateProfileRequestDTO = Body(...),
+    data: UpdateProfileRequestDTO,
     current_user_id: UUID = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ):
@@ -38,7 +38,7 @@ async def update_self(
 @router.patch("/{user_id}/block", response_model=BlockUserResponseDTO)
 async def block_user(
     user_id: UUID,
-    data: BlockUserRequestDTO = Body(...),
+    data: BlockUserRequestDTO,
     _: None = Depends(require_role(UserRole.MANAGER)),
     service: UserService = Depends(get_user_service),
 ):
