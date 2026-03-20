@@ -16,6 +16,8 @@ class ShelterRepository(BaseRepository[Shelter]):
         city: Optional[str] = None,
         status: Optional[ShelterStatus] = None,
         wheelchair: Optional[bool] = None,
+        page: int = 1,
+        limit: int = 20,
     ) -> list[Shelter]:
         query = select(Shelter)
         if city is not None:
@@ -24,6 +26,9 @@ class ShelterRepository(BaseRepository[Shelter]):
             query = query.where(Shelter.status == status)
         if wheelchair is not None:
             query = query.where(Shelter.is_wheelchair_accessible == wheelchair)
+
+        offset = (page - 1) * limit
+        query = query.offset(offset).limit(limit)
         result = await session.execute(query)
         return result.scalars().all()
 
