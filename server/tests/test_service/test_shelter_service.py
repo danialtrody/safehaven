@@ -159,6 +159,8 @@ async def test_get_shelters_passes_filters(shelter_service, mock_repo):
         city="TLV",
         status="OPEN",
         wheelchair=True,
+        page=1,
+        limit=20,
     )
 
 
@@ -322,3 +324,60 @@ async def test_update_shelter_address_flattened(shelter_service, mock_repo, mock
     mock_repo.update.assert_awaited_once_with(
         ANY, shelter_id, {"street": "New St", "city": "New City"}
     )
+
+
+async def test_update_shelter_empty_body_returns_unchanged(shelter_service, mock_repo, mock_user_repo):
+    from src.dto.shelter_dto import UpdateShelterRequestDTO
+
+    shelter_id = uuid4()
+    manager_id = uuid4()
+
+    existing_shelter = Shelter(
+        id=shelter_id,
+        name="Unchanged",
+        street="Main St",
+        city="Haifa",
+        zip_code="12345",
+        latitude=0.0,
+        longitude=0.0,
+        max_capacity=10,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+1234567890",
+        pet_friendly=False,
+        manager_id=str(manager_id),
+    )
+    mock_repo.get_by_id.return_value = existing_shelter
+
+    result = await shelter_service.update_shelter(shelter_id, UpdateShelterRequestDTO(), manager_id)
+
+    mock_repo.update.assert_not_awaited()
+    assert result.name == "Unchanged"
+
+
+async def test_update_shelter_wrong_manager_raises_permission_denied(shelter_service, mock_repo, mock_user_repo):
+    from src.exceptions import PermissionDeniedException
+    from src.dto.shelter_dto import UpdateShelterRequestDTO
+
+    shelter_id = uuid4()
+    manager_id = uuid4()
+    different_manager_id = uuid4()
+
+    mock_repo.get_by_id.return_value = Shelter(
+        id=shelter_id,
+        name="Shelter",
+        street="Main St",
+        city="Haifa",
+        zip_code="12345",
+        latitude=0.0,
+        longitude=0.0,
+        max_capacity=10,
+        status="OPEN",
+        is_wheelchair_accessible=False,
+        contact_phone="+1234567890",
+        pet_friendly=False,
+        manager_id=str(different_manager_id),
+    )
+
+    with pytest.raises(PermissionDeniedException):
+        await shelter_service.update_shelter(shelter_id, UpdateShelterRequestDTO(name="Hack"), manager_id)
