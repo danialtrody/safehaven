@@ -53,11 +53,17 @@ class ShelterService:
         city: Optional[str] = None,
         status: Optional[ShelterStatus] = None,
         wheelchair: Optional[bool] = None,
+        page: int = 1,
+        limit: int = 20,
     ) -> SheltersListResponseDTO:
         async with self.session_maker() as session:
-            shelters = await self.repo.get_all_shelters(session, city=city, status=status, wheelchair=wheelchair)
+            shelters = await self.repo.get_all_shelters(
+                session, city=city, status=status, wheelchair=wheelchair, page=page, limit=limit
+            )
             return SheltersListResponseDTO(
-                shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters]
+                shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters],
+                page=page,
+                limit=limit,
             )
 
     async def update_shelter(self, shelter_id: UUID, data: UpdateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
@@ -71,11 +77,17 @@ class ShelterService:
                 if shelter is None:
                     raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
 
-                payload = data.model_dump(exclude_none=True)
+                if shelter.manager_id != str(manager_id):
+                    raise PermissionDeniedException("You can only update shelters you manage.")
+
+                payload = data.model_dump(exclude_unset=True)
                 if "address" in payload:
                     update_data = {**payload.pop("address"), **payload}
                 else:
                     update_data = payload
+
+                if not update_data:
+                    return ShelterResponseDTO.model_validate(shelter)
 
                 updated = await self.repo.update(session, shelter_id, update_data)
                 return ShelterResponseDTO.model_validate(updated)
