@@ -19,8 +19,8 @@ class AddressDTO(BaseModel):
 class CreateShelterRequestDTO(BaseModel):
     name: str = Field(..., min_length=2, max_length=100)
     address: AddressDTO
-    latitude: float
-    longitude: float
+    latitude: float = Field(..., ge=-90, le=90)
+    longitude: float = Field(..., ge=-180, le=180)
     max_capacity: int = Field(..., gt=0)
     status: ShelterStatus
     is_wheelchair_accessible: bool
