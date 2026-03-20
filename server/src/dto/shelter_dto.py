@@ -7,6 +7,8 @@ import uuid
 # Nested address DTO
 # ------------------------------
 class AddressDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     street: str = Field(..., min_length=2, max_length=100)
     city: str = Field(..., min_length=2, max_length=50)
     zip_code: str = Field(..., pattern=r"^\d{5,10}$")
