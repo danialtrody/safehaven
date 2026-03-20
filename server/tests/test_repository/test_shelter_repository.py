@@ -130,7 +130,7 @@ async def test_get_shelter_by_id_found(repo, mock_session):
     result.scalar_one_or_none.return_value = shelter
     mock_session.execute.return_value = result
 
-    found = await repo.get_shelter_by_id(mock_session, shelter.id)
+    found = await repo.get_by_id(mock_session, shelter.id)
 
     assert found is shelter
     mock_session.execute.assert_awaited_once()
@@ -141,6 +141,6 @@ async def test_get_shelter_by_id_not_found(repo, mock_session):
     result.scalar_one_or_none.return_value = None
     mock_session.execute.return_value = result
 
-    found = await repo.get_shelter_by_id(mock_session, uuid.uuid4())
+    found = await repo.get_by_id(mock_session, uuid.uuid4())
 
     assert found is None

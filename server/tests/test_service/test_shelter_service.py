@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, ANY
 from uuid import uuid4
 from src.services.shelter_service import ShelterService
 from src.models.shelter_model import Shelter
@@ -155,7 +155,7 @@ async def test_get_shelters_passes_filters(shelter_service, mock_repo):
     await shelter_service.get_shelters(city="TLV", status="OPEN", wheelchair=True)
 
     mock_repo.get_all_shelters.assert_awaited_once_with(
-        mock_repo.get_all_shelters.call_args[0][0],
+        ANY,
         city="TLV",
         status="OPEN",
         wheelchair=True,
@@ -167,7 +167,7 @@ async def test_get_shelters_passes_filters(shelter_service, mock_repo):
 # ------------------------------
 async def test_get_shelter_by_id_success(shelter_service, mock_repo):
     shelter_id = uuid4()
-    mock_repo.get_shelter_by_id.return_value = Shelter(
+    mock_repo.get_by_id.return_value = Shelter(
         id=shelter_id,
         name="Found Shelter",
         street="Side St",
@@ -193,7 +193,7 @@ async def test_get_shelter_by_id_success(shelter_service, mock_repo):
 async def test_get_shelter_by_id_not_found(shelter_service, mock_repo):
     from src.exceptions import ShelterNotFoundException
 
-    mock_repo.get_shelter_by_id.return_value = None
+    mock_repo.get_by_id.return_value = None
 
     with pytest.raises(ShelterNotFoundException):
         await shelter_service.get_shelter_by_id(uuid4())

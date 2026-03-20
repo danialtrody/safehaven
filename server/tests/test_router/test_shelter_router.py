@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 from src.app import app
 from src.services.shelter_service import get_shelter_service
 from src.dependencies.auth import get_current_user
-from src.dto.shelter_dto import ShelterResponseDTO
+from src.dto.shelter_dto import ShelterResponseDTO, SheltersListResponseDTO
 from src.models.shelter_model import ShelterStatus
-from src.exceptions import PermissionDeniedException
+from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
 # ------------------------------
 # Shared dummy data
@@ -106,8 +106,6 @@ def test_create_shelter_no_auth_returns_401(client_no_auth):
 # GET /shelters
 # ------------------------------
 def test_get_shelters_success(client, mock_service):
-    from src.dto.shelter_dto import SheltersListResponseDTO
-
     mock_service.get_shelters.return_value = SheltersListResponseDTO(
         shelters=[_shelter_response]
     )
@@ -123,8 +121,6 @@ def test_get_shelters_success(client, mock_service):
 
 
 def test_get_shelters_empty(client, mock_service):
-    from src.dto.shelter_dto import SheltersListResponseDTO
-
     mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[])
 
     response = client.get("/shelters")
@@ -134,8 +130,6 @@ def test_get_shelters_empty(client, mock_service):
 
 
 def test_get_shelters_with_filters(client, mock_service):
-    from src.dto.shelter_dto import SheltersListResponseDTO
-
     mock_service.get_shelters.return_value = SheltersListResponseDTO(
         shelters=[_shelter_response]
     )
@@ -162,9 +156,15 @@ def test_get_shelter_by_id_success(client, mock_service):
     mock_service.get_shelter_by_id.assert_awaited_once_with(_shelter_id)
 
 
-def test_get_shelter_by_id_not_found_returns_404(client, mock_service):
-    from src.exceptions import ShelterNotFoundException
+def test_get_shelters_no_auth_returns_200(client_no_auth, mock_service):
+    mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[])
 
+    response = client_no_auth.get("/shelters")
+
+    assert response.status_code == 200
+
+
+def test_get_shelter_by_id_not_found_returns_404(client, mock_service):
     mock_service.get_shelter_by_id.side_effect = ShelterNotFoundException(
         "Shelter not found."
     )
