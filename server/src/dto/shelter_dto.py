@@ -53,6 +53,8 @@ class ShelterResponseDTO(BaseModel):
 # ------------------------------
 class SheltersListResponseDTO(BaseModel):
     shelters: List[ShelterResponseDTO]
+    page: int
+    limit: int
 
 
 # ------------------------------
