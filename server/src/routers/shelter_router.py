@@ -18,9 +18,11 @@ async def get_shelters(
     city: Optional[str] = Query(default=None),
     shelter_status: Optional[ShelterStatus] = Query(default=None, alias="status"),
     wheelchair: Optional[bool] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
     service: ShelterService = Depends(get_shelter_service),
 ):
-    return await service.get_shelters(city=city, status=shelter_status, wheelchair=wheelchair)
+    return await service.get_shelters(city=city, status=shelter_status, wheelchair=wheelchair, page=page, limit=limit)
 
 
 # ------------------------------
