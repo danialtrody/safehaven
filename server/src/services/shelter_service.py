@@ -7,7 +7,7 @@ from src.repositories.shelter_repository import ShelterRepository, get_shelter_r
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.shelter_model import Shelter, ShelterStatus
 from src.models.user_model import UserRole
-from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
+from src.dto.shelter_dto import CreateShelterRequestDTO, UpdateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.database import async_session_maker
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
@@ -59,6 +59,26 @@ class ShelterService:
             return SheltersListResponseDTO(
                 shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters]
             )
+
+    async def update_shelter(self, shelter_id: UUID, data: UpdateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
+        async with self.session_maker() as session:
+            async with session.begin():
+                user = await self.user_repo.get_by_id(session, manager_id)
+                if user is None or user.role != UserRole.MANAGER:
+                    raise PermissionDeniedException("Only managers can update shelters.")
+
+                shelter = await self.repo.get_by_id(session, shelter_id)
+                if shelter is None:
+                    raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+
+                payload = data.model_dump(exclude_none=True)
+                if "address" in payload:
+                    update_data = {**payload.pop("address"), **payload}
+                else:
+                    update_data = payload
+
+                updated = await self.repo.update(session, shelter_id, update_data)
+                return ShelterResponseDTO.model_validate(updated)
 
     async def get_shelter_by_id(self, shelter_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
