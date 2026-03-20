@@ -53,3 +53,25 @@ class ShelterResponseDTO(BaseModel):
 # ------------------------------
 class SheltersListResponseDTO(BaseModel):
     shelters: List[ShelterResponseDTO]
+
+
+# ------------------------------
+# Update Shelter Request
+# ------------------------------
+class UpdateAddressDTO(BaseModel):
+    street: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    city: Optional[str] = Field(default=None, min_length=2, max_length=50)
+    zip_code: Optional[str] = Field(default=None, pattern=r"^\d{5,10}$")
+
+
+class UpdateShelterRequestDTO(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    address: Optional[UpdateAddressDTO] = None
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+    max_capacity: Optional[int] = Field(default=None, gt=0)
+    status: Optional[ShelterStatus] = None
+    is_wheelchair_accessible: Optional[bool] = None
+    contact_phone: Optional[str] = Field(default=None, min_length=5, max_length=20, pattern=r"^\+?[0-9]{9,15}$")
+    pet_friendly: Optional[bool] = None
+    opening_hours: Optional[str] = None
