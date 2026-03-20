@@ -57,15 +57,15 @@ class ShelterService:
         async with self.session_maker() as session:
             shelters = await self.repo.get_all_shelters(session, city=city, status=status, wheelchair=wheelchair)
             return SheltersListResponseDTO(
-                shelters=[ShelterResponseDTO.model_validate((shelter)) for shelter in shelters]
+                shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters]
             )
 
     async def get_shelter_by_id(self, shelter_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
-            shelter = await self.repo.get_shelter_by_id(session, shelter_id)
+            shelter = await self.repo.get_by_id(session, shelter_id)
             if shelter is None:
                 raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
-            return ShelterResponseDTO.model_validate((shelter))
+            return ShelterResponseDTO.model_validate(shelter)
 
 
 
