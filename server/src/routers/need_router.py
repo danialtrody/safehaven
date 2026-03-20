@@ -20,8 +20,6 @@ async def create_need(
     service: NeedService = Depends(get_need_service),
 ):
     try:
-        # If working with category_id:
-        # data.category_id = "uuid-value"
         return await service.create_need(shelter_id, current_user_id, data)
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))

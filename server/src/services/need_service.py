@@ -37,16 +37,15 @@ class NeedService:
                 shelter = await self.shelter_repo.get_by_id(session, shelter_id)
                 if shelter is None:
                     raise PermissionDeniedException("Shelter not found.")
-
-                # If working with category_id:
+                # TODO: when Category table/repository is ready, validate category existence:
                 # category = await self.category_repo.get_by_id(session, data.category_id)
                 # if category is None:
                 #     raise PermissionDeniedException("Category not found.")
+
                 need = Need(
                     title=data.title,
                     description=data.description,
-                    category=data.category,
-                    # category_id=data.category_id,
+                    category_id=str(data.category_id),
                     quantity_needed=data.quantity_needed,
                     current_quantity=data.current_quantity,
                     priority=data.priority,

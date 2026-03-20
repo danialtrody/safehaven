@@ -53,8 +53,7 @@ def need_service(mock_need_repo, mock_user_repo, mock_shelter_repo):
 valid_need_dto = CreateNeedRequestDTO(
     title="Water bottles",
     description="Bottled water for shelter residents",
-    category="FOOD",
-    # category_id=str(uuid4()),
+    category_id=uuid4(),
     quantity_needed=50,
     current_quantity=0,
     priority="NORMAL",
@@ -87,7 +86,7 @@ async def test_create_need_success(need_service, mock_need_repo, mock_user_repo,
         id=str(uuid4()),
         title=valid_need_dto.title,
         description=valid_need_dto.description,
-        category=valid_need_dto.category,
+        category_id=str(valid_need_dto.category_id),
         quantity_needed=valid_need_dto.quantity_needed,
         quantity_pledged=0,
         current_quantity=valid_need_dto.current_quantity,
@@ -103,7 +102,7 @@ async def test_create_need_success(need_service, mock_need_repo, mock_user_repo,
 
     assert isinstance(response, NeedResponseDTO)
     assert response.title == valid_need_dto.title
-    assert response.category == valid_need_dto.category
+    assert response.category_id == valid_need_dto.category_id
 
 
 async def test_create_need_not_manager(need_service, mock_user_repo, mock_shelter_repo):
@@ -164,7 +163,7 @@ async def test_create_need_invalid_priority():
         CreateNeedRequestDTO(
             title="Water bottles",
             description="Bottled water for shelter residents",
-            category="FOOD",
+            category_id=uuid4(),
             quantity_needed=50,
             current_quantity=0,
             priority="X",

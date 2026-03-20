@@ -19,8 +19,7 @@ _need_id = uuid.uuid4()
 _need_payload = {
     "title": "Water bottles",
     "description": "Bottled water for shelter residents",
-    "category": "FOOD",
-    # "category_id": str(uuid.uuid4()),
+    "category_id": str(uuid.uuid4()),
     "quantity_needed": 50,
     "current_quantity": 0,
     "priority": "NORMAL",
@@ -30,7 +29,7 @@ _need_response = NeedResponseDTO(
     id=_need_id,
     title="Water bottles",
     description="Bottled water for shelter residents",
-    category="FOOD",
+    category_id=uuid.uuid4(),
     quantity_needed=50,
     quantity_pledged=0,
     current_quantity=0,
@@ -75,7 +74,7 @@ def test_create_need_success(client, mock_service):
 
     assert response.status_code == 201
     assert response.json()["title"] == "Water bottles"
-    assert response.json()["category"] == "FOOD"
+    assert response.json()["category_id"] == str(_need_response.category_id)
     mock_service.create_need.assert_awaited_once()
 
 
