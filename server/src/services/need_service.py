@@ -11,7 +11,6 @@ from src.models.need_model import Need
 from src.models.user_model import UserRole
 from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO
 from src.database import async_session_maker
-from src.mappers.need_mapper import need_to_dict
 from src.exceptions import PermissionDeniedException
 
 
@@ -52,7 +51,7 @@ class NeedService:
                     shelter_id=str(shelter_id),
                 )
                 created = await self.repo.create(session, need)
-                return NeedResponseDTO.model_validate(need_to_dict(created))
+                return NeedResponseDTO.model_validate(created)
 
 
 # ------------------------------

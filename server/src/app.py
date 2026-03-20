@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from src.routers import auth_router, user_router, shelter_router, need_router
+from src.routers import auth_router, user_router, shelter_router, need_router, category_router
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="SafeHaven API")
@@ -20,6 +20,7 @@ app.include_router(auth_router.router)
 app.include_router(user_router.router)
 app.include_router(shelter_router.router)
 app.include_router(need_router.router)
+app.include_router(category_router.router)
 
 
 # ------------------------------

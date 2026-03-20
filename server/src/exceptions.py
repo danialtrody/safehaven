@@ -21,3 +21,8 @@ class PermissionDeniedException(Exception):
 class InvalidRegistrationDataException(Exception):
     """Raised when registration payload does not match the selected role."""
     pass
+
+
+class CategoryAlreadyExistsException(Exception):
+    """Raised when trying to create a category with a name that already exists."""
+    pass
