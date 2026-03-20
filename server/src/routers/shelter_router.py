@@ -2,7 +2,7 @@ from uuid import UUID
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.services.shelter_service import ShelterService, get_shelter_service
-from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
+from src.dto.shelter_dto import CreateShelterRequestDTO, UpdateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.models.shelter_model import ShelterStatus
 from src.dependencies.auth import get_current_user
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
@@ -50,3 +50,21 @@ async def create_shelter(
         return await service.create_shelter(data, current_user_id)
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+
+
+# ------------------------------
+# PATCH /shelters/{shelter_id} — MANAGER only
+# ------------------------------
+@router.patch("/{shelter_id}", response_model=ShelterResponseDTO)
+async def update_shelter(
+    shelter_id: UUID,
+    data: UpdateShelterRequestDTO,
+    current_user_id: UUID = Depends(get_current_user),
+    service: ShelterService = Depends(get_shelter_service),
+):
+    try:
+        return await service.update_shelter(shelter_id, data, current_user_id)
+    except PermissionDeniedException as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+    except ShelterNotFoundException as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
