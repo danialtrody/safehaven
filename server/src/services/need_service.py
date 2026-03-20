@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.repositories.need_repository import NeedRepository, get_need_repository
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
+from src.repositories.category_repository import CategoryRepository, get_category_repository
 from src.models.need_model import Need
 from src.models.user_model import UserRole
 from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO
@@ -20,11 +21,13 @@ class NeedService:
         repo: Optional[NeedRepository] = None,
         user_repo: Optional[UserRepository] = None,
         shelter_repo: Optional[ShelterRepository] = None,
+        category_repo: Optional[CategoryRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
     ):
         self.repo = repo or NeedRepository()
         self.user_repo = user_repo or UserRepository()
         self.shelter_repo = shelter_repo or ShelterRepository()
+        self.category_repo = category_repo or CategoryRepository()
         self.session_maker = session_maker or async_session_maker
 
     async def create_need(self, shelter_id: UUID, manager_id: UUID, data: CreateNeedRequestDTO) -> NeedResponseDTO:
@@ -36,10 +39,13 @@ class NeedService:
                 shelter = await self.shelter_repo.get_by_id(session, shelter_id)
                 if shelter is None:
                     raise PermissionDeniedException("Shelter not found.")
-                # TODO: when Category table/repository is ready, validate category existence:
-                # category = await self.category_repo.get_by_id(session, data.category_id)
-                # if category is None:
-                #     raise PermissionDeniedException("Category not found.")
+                if shelter.manager_id != str(manager_id):
+                    raise PermissionDeniedException(
+                        "You can only add needs to shelters you manage."
+                    )
+                category = await self.category_repo.get_by_id(session, data.category_id)
+                if category is None:
+                    raise PermissionDeniedException("Category not found.")
 
                 need = Need(
                     title=data.title,
@@ -63,4 +69,5 @@ def get_need_service() -> NeedService:
         repo=get_need_repository(),
         user_repo=get_user_repository(),
         shelter_repo=get_shelter_repository(),
+        category_repo=get_category_repository(),
     )
