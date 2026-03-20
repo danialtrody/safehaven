@@ -15,10 +15,7 @@ from src.dto.user_dto import (
 )
 
 from src.database import async_session_maker
-from src.exceptions import  PermissionDeniedException
-from src.mappers.user_mapper import user_to_dict
-
-
+from src.exceptions import PermissionDeniedException
 
 
 class UserService:
@@ -49,7 +46,7 @@ class UserService:
                     raise PermissionDeniedException("Access denied")
                 if not user:
                     raise PermissionDeniedException("Access denied")
-                return UpdateProfileResponseDTO.model_validate(user_to_dict(user))
+                return UpdateProfileResponseDTO.model_validate(user)
 
     async def set_block_status(
         self, user_id: uuid.UUID, data: BlockUserRequestDTO
@@ -61,7 +58,7 @@ class UserService:
                 )
                 if not user:
                     raise PermissionDeniedException("Access denied")
-                return BlockUserResponseDTO.model_validate(user_to_dict(user))
+                return BlockUserResponseDTO.model_validate(user)
 
 
 # ------------------------------
