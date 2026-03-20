@@ -26,9 +26,6 @@ from src.exceptions import (
     UserBlockedException,
     InvalidRegistrationDataException,
 )
-from src.mappers.user_mapper import user_to_dict
-
-
 
 
 load_dotenv()
@@ -122,7 +119,7 @@ class AuthService:
                         shelter_data=data.shelter,
                     )
 
-            return RegisterResponseDTO.model_validate(user_to_dict(created_user))
+            return RegisterResponseDTO.model_validate(created_user)
 
     # ------------------------------
     # Login
@@ -149,10 +146,7 @@ class AuthService:
             }
             token = jwt.encode(payload, self.jwt_secret, algorithm=self.jwt_algorithm)
 
-            user_dict = user_to_dict(user)
-            
-
-            return LoginResponseDTO.model_validate(user_dict), token
+            return LoginResponseDTO.model_validate(user), token
 
 # ------------------------------
 # Factory function

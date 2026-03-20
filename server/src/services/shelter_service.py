@@ -7,9 +7,8 @@ from src.repositories.shelter_repository import ShelterRepository, get_shelter_r
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.shelter_model import Shelter
 from src.models.user_model import UserRole
-from src.dto.shelter_dto  import CreateShelterRequestDTO, ShelterResponseDTO
+from src.dto.shelter_dto import CreateShelterRequestDTO, ShelterResponseDTO
 from src.database import async_session_maker
-from src.mappers.shelter_mapper import shelter_to_dict
 from src.exceptions import PermissionDeniedException
 
 
@@ -46,8 +45,7 @@ class ShelterService:
                     manager_id=str(manager_id),
                 )
                 created = await self.repo.create(session, shelter)
-                return ShelterResponseDTO.model_validate(shelter_to_dict(created))
-
+                return ShelterResponseDTO.model_validate(created)
 
 
 # ------------------------------
