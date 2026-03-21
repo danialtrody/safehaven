@@ -26,6 +26,12 @@ class InvalidRegistrationDataException(Exception):
 
 class CategoryAlreadyExistsException(Exception):
     """Raised when trying to create a category with a name that already exists."""
+    pass
+
+
+class CategoryNotFoundException(Exception):
+    """Raised when a category is not found."""
+    pass
 
 class ShelterNotFoundException(Exception):
     """Raised when a shelter is not found."""
