@@ -1,67 +1,55 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import type { LoginResponse } from '../types';
 
-import type { RegisterPayload, User } from "../types/auth/types";
-import { fakeLogin, fakeRegister } from "../services/authService";
-
-type AuthContextType = {
-  user: User | null;
-  login: (payload: { phone: string; password: string }) => Promise<void>;
-  register: (payload: RegisterPayload) => Promise<User>;
+interface AuthContextValue {
+  user: LoginResponse | null;
+  login: (user: LoginResponse) => void;
   logout: () => void;
-  isAuthenticated: boolean;
-};
-const AuthContext = createContext<AuthContextType | null>(null);
+  isLoggedIn: boolean;
+  isManager: boolean;
+}
 
-export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-  useEffect(() => {
-    const stored = localStorage.getItem("user");
-    if (stored) setUser(JSON.parse(stored));
-  }, []);
+const STORAGE_KEY = 'auth_user';
 
-const login = async (payload: { phone: string; password: string }) => {
+function loadUser(): LoginResponse | null {
   try {
-    const user = await fakeLogin(payload.phone, payload.password);
-    localStorage.setItem("user", JSON.stringify(user));
-    setUser(user);
-  } catch (err) {
-    console.error(err);
-    throw err;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
   }
-};
+}
 
-const register = async (payload: RegisterPayload): Promise<User> => {
-  const user = await fakeRegister(payload);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<LoginResponse | null>(loadUser);
 
-  localStorage.setItem("user", JSON.stringify(user));
-  setUser(user);
-
-  return user; 
-};;
+  const login = (userData: LoginResponse) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
+    setUser(userData);
+  };
 
   const logout = () => {
-    localStorage.removeItem("user");
+    localStorage.removeItem(STORAGE_KEY);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        login,
-        register,
-        logout,
-        isAuthenticated: !!user,
-      }}
-    >
+    <AuthContext.Provider value={{
+      user,
+      login,
+      logout,
+      isLoggedIn: user !== null,
+      isManager: user?.role === 'MANAGER',
+    }}>
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = () => {
+export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
   return ctx;
-};
+}

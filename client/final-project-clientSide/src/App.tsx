@@ -1,81 +1,44 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import { LoginPage } from "./pages/LoginPage";
-import { RegisterPage } from "./pages/RegisterPage";
-import { MyShelterPage } from "./pages/MyShelterPage";
-import { ProfilePage } from "./pages/ProfilePage";
-import { AuthProvider } from "./context/AuthContext";
-import { AllShelters } from "./pages/SheltersPage";
-import { useAuth } from "./context/AuthContext";
-import AppBar from "@mui/material/AppBar";
-import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import Box from "@mui/material/Box";
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import Header from './components/Header';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ShelterRequestPage from './pages/ShelterRequestPage';
+import DashboardPage from './pages/DashboardPage';
+import type { ReactNode } from 'react';
 
-const HeaderNav = () => {
-  const { isAuthenticated, logout, user } = useAuth();
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { isLoggedIn } = useAuth();
+  return isLoggedIn ? <>{children}</> : <Navigate to="/login" replace />;
+}
 
+function GuestOnly({ children }: { children: ReactNode }) {
+  const { isLoggedIn } = useAuth();
+  return isLoggedIn ? <Navigate to="/dashboard" replace /> : <>{children}</>;
+}
+
+function AppRoutes() {
   return (
-    <AppBar position="static">
-      <Toolbar sx={{ gap: 1 }}>
-        <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 700 }}>
-          SafeHaven
-        </Typography>
-        <Button color="inherit" component={Link} to="/">
-          All Shelters
-        </Button>
-        {!isAuthenticated ? (
-          <>
-            <Button color="inherit" component={Link} to="/login">
-              Login
-            </Button>
-            <Button
-              variant="outlined"
-              color="inherit"
-              component={Link}
-              to="/register"
-            >
-              Register
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button color="inherit" component={Link} to="/profile">
-              Profile
-            </Button>
-            {user?.role === "MANAGER" && (
-              <Button color="inherit" component={Link} to="/my-shelter">
-                My Shelter
-              </Button>
-            )}
-            <Button variant="outlined" color="inherit" onClick={logout}>
-              Logout
-            </Button>
-          </>
-        )}
-      </Toolbar>
-    </AppBar>
+    <>
+      <Header />
+      <Routes>
+        <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+        <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+        <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
+        <Route path="/shelter/new" element={<RequireAuth><ShelterRequestPage /></RequireAuth>} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </>
   );
-};
+}
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-          <HeaderNav />
-          <Box sx={{ flex: 1, maxWidth: 1200, width: "100%", mx: "auto", px: 2, py: 3 }}>
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/my-shelter" element={<MyShelterPage />} />
-              <Route path="/profile" element={<ProfilePage />} />
-              <Route path="/" element={<AllShelters />} />
-            </Routes>
-          </Box>
-        </Box>
-      </BrowserRouter>
-    </AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 

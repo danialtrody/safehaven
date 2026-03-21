@@ -1,0 +1,43 @@
+import { Box, Typography, Paper, Chip, Alert } from '@mui/material';
+import { HomeWork, Person, CheckCircleOutline } from '@mui/icons-material';
+import { useAuth } from '../context/AuthContext';
+
+export default function DashboardPage() {
+  const { user, isManager } = useAuth();
+
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'center', py: 6, px: 2 }}>
+      <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 480, borderRadius: 2, textAlign: 'center' }}>
+
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, mb: 3 }}>
+          <Box sx={{ bgcolor: isManager ? 'warning.main' : 'primary.main', borderRadius: '50%', p: 1.5, display: 'flex' }}>
+            {isManager ? <HomeWork sx={{ color: 'white' }} /> : <Person sx={{ color: 'white' }} />}
+          </Box>
+          <Typography variant="h5" fontWeight={700}>
+            Welcome, {user?.full_name}
+          </Typography>
+          <Chip
+            label={user?.role}
+            color={isManager ? 'warning' : 'primary'}
+            size="small"
+          />
+        </Box>
+
+        {isManager ? (
+          <Alert
+            severity="success"
+            icon={<CheckCircleOutline />}
+            sx={{ textAlign: 'left' }}
+          >
+            Your shelter is registered and active. You can manage it from the admin panel.
+          </Alert>
+        ) : (
+          <Typography color="text.secondary">
+            You are registered as a citizen. You can browse and request shelters.
+          </Typography>
+        )}
+
+      </Paper>
+    </Box>
+  );
+}
