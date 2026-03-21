@@ -2,7 +2,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from src.repositories.base_repository import BaseRepository
 from src.models.category_model import Category
-from functools import lru_cache
 
 
 class CategoryRepository(BaseRepository[Category]):
@@ -14,6 +13,5 @@ class CategoryRepository(BaseRepository[Category]):
         return result.scalar_one_or_none()
 
 
-@lru_cache
 def get_category_repository() -> CategoryRepository:
     return CategoryRepository()
