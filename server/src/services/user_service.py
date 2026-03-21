@@ -11,10 +11,14 @@ from src.dto.user_dto import (
     UpdateProfileResponseDTO,
     BlockUserRequestDTO,
     BlockUserResponseDTO,
+    RecordNoShowResponseDTO,
 )
 
 from src.database import async_session_maker
-from src.exceptions import PermissionDeniedException
+from src.exceptions import PermissionDeniedException, UserNotFoundException
+from src.models.user_model import UserRole
+
+_NO_SHOW_BLOCK_THRESHOLD = 3
 
 
 class UserService:
@@ -52,12 +56,34 @@ class UserService:
     ) -> BlockUserResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                user = await self.repo.set_block_status(
-                    session, user_id, data.is_blocked
-                )
+                update_data: dict = {"is_blocked": data.is_blocked}
+                if not data.is_blocked:
+                    update_data["no_show_count"] = 0
+                user = await self.repo.set_block_status(session, user_id, update_data)
                 if not user:
-                    raise PermissionDeniedException("Access denied")
+                    raise UserNotFoundException("User not found")
                 return BlockUserResponseDTO.model_validate(user)
+
+
+    async def record_no_show(self, user_id: uuid.UUID) -> RecordNoShowResponseDTO:
+        async with self.session_maker() as session:
+            async with session.begin():
+                user = await self.repo.get_by_id(session, user_id)
+                if not user:
+                    raise UserNotFoundException(f"User {user_id} not found")
+                if user.role != UserRole.CITIZEN:
+                    raise PermissionDeniedException("No-show can only be recorded for citizens")
+                if user.is_blocked:
+                    raise PermissionDeniedException("Cannot record no-show for an already blocked user")
+
+                user = await self.repo.increment_no_show_count(session, user_id)
+                if not user:
+                    raise UserNotFoundException(f"User {user_id} not found")
+
+                if user.no_show_count >= _NO_SHOW_BLOCK_THRESHOLD:
+                    user = await self.repo.set_block_status(session, user_id, {"is_blocked": True})
+
+                return RecordNoShowResponseDTO.model_validate(user)
 
 
 # ------------------------------

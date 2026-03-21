@@ -9,7 +9,7 @@ from src.repositories.category_repository import CategoryRepository, get_categor
 from src.models.need_model import Need
 from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO
 from src.database import async_session_maker
-from src.exceptions import PermissionDeniedException
+from src.exceptions import PermissionDeniedException, CategoryNotFoundException
 
 
 class NeedService:
@@ -37,7 +37,7 @@ class NeedService:
                     )
                 category = await self.category_repo.get_by_id(session, data.category_id)
                 if category is None:
-                    raise PermissionDeniedException("Category not found.")
+                    raise CategoryNotFoundException("Category not found.")
 
                 need = Need(
                     title=data.title,

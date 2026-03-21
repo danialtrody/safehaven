@@ -41,3 +41,16 @@ class BlockUserResponseDTO(BaseModel):
     role: str
     no_show_count: int
     is_blocked: bool
+
+
+# ------------------------------
+# Record No Show Response
+# ------------------------------
+class RecordNoShowResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    full_name: str
+    phone_number: str
+    no_show_count: int
+    is_blocked: bool

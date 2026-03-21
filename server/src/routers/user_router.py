@@ -7,11 +7,13 @@ from src.dto.user_dto import (
     UpdateProfileResponseDTO,
     BlockUserRequestDTO,
     BlockUserResponseDTO,
+    RecordNoShowResponseDTO,
 )
 from src.models.user_model import User, UserRole
 from src.dependencies.auth import get_current_user, require_role
 from src.exceptions import (
     PermissionDeniedException,
+    UserNotFoundException,
 )
 
 router = APIRouter(prefix="/users", tags=["Users"])
@@ -46,5 +48,24 @@ async def block_user(
 
     try:
         return await service.set_block_status(user_id, data)
+    except UserNotFoundException:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    except PermissionDeniedException as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+
+
+# ------------------------------
+# Record No Show for a Citizen (Manager only)
+# ------------------------------
+@router.patch("/{user_id}/no-show", response_model=RecordNoShowResponseDTO)
+async def record_no_show(
+    user_id: UUID,
+    _: User = Depends(_require_manager),
+    service: UserService = Depends(get_user_service),
+):
+    try:
+        return await service.record_no_show(user_id)
+    except UserNotFoundException:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
