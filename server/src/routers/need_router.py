@@ -3,10 +3,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from src.services.need_service import NeedService, get_need_service
 from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO
-from src.dependencies.auth import get_current_user
+from src.dependencies.auth import require_role
+from src.models.user_model import User, UserRole
 from src.exceptions import PermissionDeniedException
 
 router = APIRouter(prefix="/shelters/{shelter_id}/needs", tags=["Needs"])
+_require_manager = require_role(UserRole.MANAGER)
 
 
 # ------------------------------
@@ -16,10 +18,10 @@ router = APIRouter(prefix="/shelters/{shelter_id}/needs", tags=["Needs"])
 async def create_need(
     shelter_id: UUID,
     data: CreateNeedRequestDTO,
-    current_user_id: UUID = Depends(get_current_user),
+    current_user: User = Depends(_require_manager),
     service: NeedService = Depends(get_need_service),
 ):
     try:
-        return await service.create_need(shelter_id, current_user_id, data)
+        return await service.create_need(shelter_id, UUID(current_user.id), data)
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
