@@ -8,13 +8,14 @@ from src.dto.user_dto import (
     BlockUserRequestDTO,
     BlockUserResponseDTO,
 )
-from src.models.user_model import UserRole
+from src.models.user_model import User, UserRole
 from src.dependencies.auth import get_current_user, require_role
 from src.exceptions import (
     PermissionDeniedException,
 )
 
 router = APIRouter(prefix="/users", tags=["Users"])
+_require_manager = require_role(UserRole.MANAGER)
 
 
 # ------------------------------
@@ -39,7 +40,7 @@ async def update_self(
 async def block_user(
     user_id: UUID,
     data: BlockUserRequestDTO,
-    _: None = Depends(require_role(UserRole.MANAGER)),
+    _: User = Depends(_require_manager),
     service: UserService = Depends(get_user_service),
 ):
 
