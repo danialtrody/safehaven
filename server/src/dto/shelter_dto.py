@@ -26,7 +26,7 @@ class CreateShelterRequestDTO(BaseModel):
     is_wheelchair_accessible: bool
     contact_phone: str = Field(..., min_length=5, max_length=20, pattern=r"^\+?[0-9]{9,15}$")
     pet_friendly: bool
-    opening_hours: Optional[str] = None
+    opening_hours: Optional[str] = Field(default=None, max_length=100)
 
 
 # ------------------------------
@@ -76,4 +76,4 @@ class UpdateShelterRequestDTO(BaseModel):
     is_wheelchair_accessible: Optional[bool] = None
     contact_phone: Optional[str] = Field(default=None, min_length=5, max_length=20, pattern=r"^\+?[0-9]{9,15}$")
     pet_friendly: Optional[bool] = None
-    opening_hours: Optional[str] = None
+    opening_hours: Optional[str] = Field(default=None, max_length=100)

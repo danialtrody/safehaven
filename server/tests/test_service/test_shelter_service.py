@@ -3,7 +3,6 @@ from unittest.mock import AsyncMock, ANY
 from uuid import uuid4
 from src.services.shelter_service import ShelterService
 from src.models.shelter_model import Shelter
-from src.models.user_model import User, UserRole
 from src.dto.shelter_dto import CreateShelterRequestDTO, AddressDTO, ShelterResponseDTO
 pytestmark = pytest.mark.asyncio
 
@@ -15,21 +14,8 @@ def mock_repo():
     return AsyncMock()
 
 @pytest.fixture
-def mock_user_repo():
-    repo = AsyncMock()
-    repo.get_by_id.return_value = User(
-        id=uuid4(),
-        full_name="Manager",
-        phone_number="+1234567890",
-        password_hash="hash",
-        role=UserRole.MANAGER,
-        no_show_count=0,
-    )
-    return repo
-
-@pytest.fixture
-def shelter_service(mock_repo, mock_user_repo):
-    return ShelterService(repo=mock_repo, user_repo=mock_user_repo)
+def shelter_service(mock_repo):
+    return ShelterService(repo=mock_repo)
 
 # ------------------------------
 # Valid DTO
@@ -51,7 +37,7 @@ valid_shelter_dto = CreateShelterRequestDTO(
 # ------------------------------
 # Tests
 # ------------------------------
-async def test_create_shelter_success(shelter_service, mock_repo, mock_user_repo):
+async def test_create_shelter_success(shelter_service, mock_repo):
     manager_id = uuid4()
     created_shelter = Shelter(
         id=uuid4(),
@@ -71,7 +57,6 @@ async def test_create_shelter_success(shelter_service, mock_repo, mock_user_repo
     )
     mock_repo.create.return_value = created_shelter
     shelter_service.repo = mock_repo
-    shelter_service.user_repo = mock_user_repo
 
     response = await shelter_service.create_shelter(valid_shelter_dto, manager_id)
 
@@ -98,11 +83,10 @@ async def test_create_shelter_invalid_phone(shelter_service):
             opening_hours="9-5"
         )
 
-async def test_create_shelter_repo_failure(shelter_service, mock_repo, mock_user_repo):
+async def test_create_shelter_repo_failure(shelter_service, mock_repo):
     manager_id = uuid4()
     mock_repo.create.side_effect = Exception("DB error")
     shelter_service.repo = mock_repo
-    shelter_service.user_repo = mock_user_repo
 
     from pytest import raises
     with raises(Exception) as exc:
@@ -204,7 +188,7 @@ async def test_get_shelter_by_id_not_found(shelter_service, mock_repo):
 # ------------------------------
 # update_shelter
 # ------------------------------
-async def test_update_shelter_success(shelter_service, mock_repo, mock_user_repo):
+async def test_update_shelter_success(shelter_service, mock_repo):
     from src.dto.shelter_dto import UpdateShelterRequestDTO
 
     shelter_id = uuid4()
@@ -264,24 +248,8 @@ async def test_update_shelter_not_found(shelter_service, mock_repo):
         await shelter_service.update_shelter(uuid4(), UpdateShelterRequestDTO(status="OPEN"), uuid4())
 
 
-async def test_update_shelter_permission_denied(shelter_service, mock_repo, mock_user_repo):
-    from src.exceptions import PermissionDeniedException
-    from src.dto.shelter_dto import UpdateShelterRequestDTO
 
-    mock_user_repo.get_by_id.return_value = User(
-        id=uuid4(),
-        full_name="Citizen",
-        phone_number="+1234567890",
-        password_hash="hash",
-        role=UserRole.CITIZEN,
-        no_show_count=0,
-    )
-
-    with pytest.raises(PermissionDeniedException):
-        await shelter_service.update_shelter(uuid4(), UpdateShelterRequestDTO(status="OPEN"), uuid4())
-
-
-async def test_update_shelter_address_flattened(shelter_service, mock_repo, mock_user_repo):
+async def test_update_shelter_address_flattened(shelter_service, mock_repo):
     from src.dto.shelter_dto import UpdateShelterRequestDTO, UpdateAddressDTO
 
     shelter_id = uuid4()
@@ -326,7 +294,7 @@ async def test_update_shelter_address_flattened(shelter_service, mock_repo, mock
     )
 
 
-async def test_update_shelter_empty_body_returns_unchanged(shelter_service, mock_repo, mock_user_repo):
+async def test_update_shelter_empty_body_returns_unchanged(shelter_service, mock_repo):
     from src.dto.shelter_dto import UpdateShelterRequestDTO
 
     shelter_id = uuid4()
@@ -355,7 +323,7 @@ async def test_update_shelter_empty_body_returns_unchanged(shelter_service, mock
     assert result.name == "Unchanged"
 
 
-async def test_update_shelter_wrong_manager_raises_permission_denied(shelter_service, mock_repo, mock_user_repo):
+async def test_update_shelter_wrong_manager_raises_permission_denied(shelter_service, mock_repo):
     from src.exceptions import PermissionDeniedException
     from src.dto.shelter_dto import UpdateShelterRequestDTO
 

@@ -1,12 +1,9 @@
 from typing import Optional
 from uuid import UUID
-from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
-from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.shelter_model import Shelter, ShelterStatus
-from src.models.user_model import UserRole
 from src.dto.shelter_dto import CreateShelterRequestDTO, UpdateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.database import async_session_maker
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
@@ -16,19 +13,14 @@ class ShelterService:
     def __init__(
         self,
         repo: Optional[ShelterRepository] = None,
-        user_repo: Optional[UserRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
     ):
         self.repo = repo or ShelterRepository()
-        self.user_repo = user_repo or UserRepository()
         self.session_maker = session_maker or async_session_maker
 
     async def create_shelter(self, data: CreateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                user = await self.user_repo.get_by_id(session, manager_id)
-                if user is None or user.role != UserRole.MANAGER:
-                    raise PermissionDeniedException("Only managers can create shelters.")
                 shelter = Shelter(
                     name=data.name,
                     street=data.address.street,
@@ -46,7 +38,7 @@ class ShelterService:
                 )
                 created = await self.repo.create(session, shelter)
 
-                return ShelterResponseDTO.model_validate((created))
+                return ShelterResponseDTO.model_validate(created)
 
     async def get_shelters(
         self,
@@ -69,10 +61,6 @@ class ShelterService:
     async def update_shelter(self, shelter_id: UUID, data: UpdateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                user = await self.user_repo.get_by_id(session, manager_id)
-                if user is None or user.role != UserRole.MANAGER:
-                    raise PermissionDeniedException("Only managers can update shelters.")
-
                 shelter = await self.repo.get_by_id(session, shelter_id)
                 if shelter is None:
                     raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
@@ -100,11 +88,8 @@ class ShelterService:
             return ShelterResponseDTO.model_validate(shelter)
 
 
-
 # ------------------------------
 # Factory Function
 # ------------------------------
-@lru_cache
 def get_shelter_service() -> ShelterService:
-    return ShelterService(repo=get_shelter_repository(), user_repo=get_user_repository())
-
+    return ShelterService(repo=get_shelter_repository())

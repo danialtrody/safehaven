@@ -4,10 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.services.shelter_service import ShelterService, get_shelter_service
 from src.dto.shelter_dto import CreateShelterRequestDTO, UpdateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
 from src.models.shelter_model import ShelterStatus
-from src.dependencies.auth import get_current_user
+from src.dependencies.auth import require_role
+from src.models.user_model import User, UserRole
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
+
 router = APIRouter(prefix="/shelters", tags=["Shelters"])
+_require_manager = require_role(UserRole.MANAGER)
 
 
 # ------------------------------
@@ -45,13 +48,10 @@ async def get_shelter(
 @router.post("", response_model=ShelterResponseDTO, status_code=status.HTTP_201_CREATED)
 async def create_shelter(
     data: CreateShelterRequestDTO,
-    current_user_id: UUID = Depends(get_current_user),
+    current_user: User = Depends(_require_manager),
     service: ShelterService = Depends(get_shelter_service),
 ):
-    try:
-        return await service.create_shelter(data, current_user_id)
-    except PermissionDeniedException as error:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+    return await service.create_shelter(data, UUID(current_user.id))
 
 
 # ------------------------------
@@ -61,11 +61,11 @@ async def create_shelter(
 async def update_shelter(
     shelter_id: UUID,
     data: UpdateShelterRequestDTO,
-    current_user_id: UUID = Depends(get_current_user),
+    current_user: User = Depends(_require_manager),
     service: ShelterService = Depends(get_shelter_service),
 ):
     try:
-        return await service.update_shelter(shelter_id, data, current_user_id)
+        return await service.update_shelter(shelter_id, data, UUID(current_user.id))
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
     except ShelterNotFoundException as error:

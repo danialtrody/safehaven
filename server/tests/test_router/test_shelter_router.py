@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.shelter_service import get_shelter_service
-from src.dependencies.auth import get_current_user
+from src.routers.shelter_router import _require_manager
+from src.models.user_model import User, UserRole
 from src.dto.shelter_dto import ShelterResponseDTO, SheltersListResponseDTO
 from src.models.shelter_model import ShelterStatus
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
@@ -52,11 +53,22 @@ def mock_service():
     return AsyncMock()
 
 
+_mock_manager = User(
+    id=str(_user_id),
+    full_name="Manager",
+    phone_number="+1234567890",
+    password_hash="hash",
+    role=UserRole.MANAGER,
+    no_show_count=0,
+    is_blocked=False,
+)
+
+
 @pytest.fixture
 def client(mock_service):
     """Authenticated client with mocked shelter service."""
     app.dependency_overrides[get_shelter_service] = lambda: mock_service
-    app.dependency_overrides[get_current_user] = lambda: _user_id
+    app.dependency_overrides[_require_manager] = lambda: _mock_manager
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -84,16 +96,6 @@ def test_create_shelter_success(client, mock_service):
     assert response.json()["status"] == "OPEN"
     mock_service.create_shelter.assert_awaited_once()
 
-
-def test_create_shelter_permission_denied_returns_403(client, mock_service):
-    mock_service.create_shelter.side_effect = PermissionDeniedException(
-        "Only managers can create shelters."
-    )
-
-    response = client.post("/shelters", json=_shelter_payload)
-
-    assert response.status_code == 403
-    assert "managers" in response.json()["detail"]
 
 
 def test_create_shelter_no_auth_returns_401(client_no_auth):

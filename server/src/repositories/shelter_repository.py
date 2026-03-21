@@ -3,7 +3,6 @@ from sqlalchemy import select
 from .base_repository import BaseRepository
 from src.models.shelter_model import Shelter, ShelterStatus
 from typing import Optional
-from functools import lru_cache
 
 
 class ShelterRepository(BaseRepository[Shelter]):
@@ -33,6 +32,5 @@ class ShelterRepository(BaseRepository[Shelter]):
         return result.scalars().all()
 
 
-@lru_cache
 def get_shelter_repository() -> ShelterRepository:
     return ShelterRepository()

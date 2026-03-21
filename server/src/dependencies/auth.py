@@ -64,7 +64,7 @@ async def get_current_user(
                 status_code=status.HTTP_403_FORBIDDEN, detail="User is blocked"
             )
 
-        return user.id
+        return UUID(user.id)
 
     except jwt.ExpiredSignatureError:
         raise HTTPException(
@@ -87,6 +87,10 @@ def require_role(required_role: UserRole):
         repo: UserRepository = Depends(UserRepository),
         user_id: UUID = Depends(get_current_user)):
         user = await repo.get_by_id(session, user_id)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+            )
         if user.role != required_role:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"
