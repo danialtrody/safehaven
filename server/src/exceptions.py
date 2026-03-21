@@ -22,8 +22,11 @@ class InvalidRegistrationDataException(Exception):
     """Raised when registration payload does not match the selected role."""
     pass
 
+
 class CategoryAlreadyExistsException(Exception):
     """Raised when trying to create a category with a name that already exists."""
+    pass
+
 
 class ShelterNotFoundException(Exception):
     """Raised when a shelter is not found."""
