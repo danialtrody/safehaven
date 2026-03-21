@@ -25,8 +25,8 @@ class UserRepository(BaseRepository[User]):
     async def update_profile(self, session: AsyncSession, user_id: uuid.UUID, update_data: dict) -> User | None:
         return await self.update(session, user_id, update_data)
 
-    async def set_block_status(self, session: AsyncSession, user_id: uuid.UUID, is_blocked: bool) -> User | None:
-        return await self.update(session, user_id, {"is_blocked": is_blocked})
+    async def set_block_status(self, session: AsyncSession, user_id: uuid.UUID, update_data: dict) -> User | None:
+        return await self.update(session, user_id, update_data)
 
 
 def get_user_repository() -> UserRepository:

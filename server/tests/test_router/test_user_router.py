@@ -7,9 +7,9 @@ from src.app import app
 from src.services.user_service import get_user_service
 from src.dependencies.auth import get_current_user, get_session
 from src.repositories.user_repository import UserRepository
-from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO
+from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO, RecordNoShowResponseDTO
 from src.models.user_model import User, UserRole
-from src.exceptions import PermissionDeniedException
+from src.exceptions import PermissionDeniedException, UserNotFoundException
 
 # ------------------------------
 # Shared dummy data
@@ -162,6 +162,16 @@ def test_block_user_as_citizen_returns_403(client_as_citizen):
     assert response.status_code == 403
 
 
+def test_block_user_not_found_returns_404(client_as_manager, mock_service):
+    mock_service.set_block_status.side_effect = UserNotFoundException("Not found")
+
+    response = client_as_manager.patch(
+        f"/users/{_target_user_id}/block", json={"is_blocked": True}
+    )
+
+    assert response.status_code == 404
+
+
 def test_block_user_permission_denied_returns_403(client_as_manager, mock_service):
     mock_service.set_block_status.side_effect = PermissionDeniedException("Forbidden")
 
@@ -170,3 +180,60 @@ def test_block_user_permission_denied_returns_403(client_as_manager, mock_servic
     )
 
     assert response.status_code == 403
+
+
+# ------------------------------
+# PATCH /users/{user_id}/no-show
+# ------------------------------
+def test_record_no_show_success_as_manager(client_as_manager, mock_service):
+    mock_service.record_no_show.return_value = RecordNoShowResponseDTO(
+        id=_target_user_id,
+        full_name="Target User",
+        phone_number="+9876543210",
+        no_show_count=1,
+        is_blocked=False,
+    )
+
+    response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
+
+    assert response.status_code == 200
+    assert response.json()["no_show_count"] == 1
+    assert response.json()["is_blocked"] is False
+    mock_service.record_no_show.assert_awaited_once()
+
+
+def test_record_no_show_as_citizen_returns_403(client_as_citizen):
+    response = client_as_citizen.patch(f"/users/{_target_user_id}/no-show")
+
+    assert response.status_code == 403
+
+
+def test_record_no_show_on_blocked_citizen_returns_403(client_as_manager, mock_service):
+    mock_service.record_no_show.side_effect = PermissionDeniedException("Cannot record no-show for an already blocked user")
+
+    response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
+
+    assert response.status_code == 403
+
+
+def test_record_no_show_on_manager_target_returns_403(client_as_manager, mock_service):
+    mock_service.record_no_show.side_effect = PermissionDeniedException("No-show can only be recorded for citizens")
+
+    response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
+
+    assert response.status_code == 403
+
+
+def test_record_no_show_user_not_found_returns_404(client_as_manager, mock_service):
+    mock_service.record_no_show.side_effect = UserNotFoundException("Not found")
+
+    response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User not found"
+
+
+def test_record_no_show_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.patch(f"/users/{_target_user_id}/no-show")
+
+    assert response.status_code == 401

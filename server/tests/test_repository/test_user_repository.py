@@ -129,7 +129,7 @@ async def test_set_block_status_blocks_user(repo, mock_session):
     result.scalar_one_or_none.return_value = user
     mock_session.execute.return_value = result
 
-    returned = await repo.set_block_status(mock_session, user.id, True)
+    returned = await repo.set_block_status(mock_session, user.id, {"is_blocked": True})
 
     assert returned is user
     assert mock_session.execute.await_count == 2
@@ -143,7 +143,7 @@ async def test_set_block_status_unblocks_user(repo, mock_session):
     result.scalar_one_or_none.return_value = user
     mock_session.execute.return_value = result
 
-    returned = await repo.set_block_status(mock_session, user.id, False)
+    returned = await repo.set_block_status(mock_session, user.id, {"is_blocked": False, "no_show_count": 0})
 
     assert returned is user
     assert returned.is_blocked is False
