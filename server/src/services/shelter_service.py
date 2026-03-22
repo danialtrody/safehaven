@@ -49,13 +49,14 @@ class ShelterService:
         limit: int = 20,
     ) -> SheltersListResponseDTO:
         async with self.session_maker() as session:
-            shelters = await self.repo.get_all_shelters(
+            shelters, total = await self.repo.get_all_shelters(
                 session, city=city, status=status, wheelchair=wheelchair, page=page, limit=limit
             )
             return SheltersListResponseDTO(
                 shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters],
                 page=page,
                 limit=limit,
+                total=total,
             )
 
     async def update_shelter(self, shelter_id: UUID, data: UpdateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:

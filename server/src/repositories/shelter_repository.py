@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from .base_repository import BaseRepository
 from src.models.shelter_model import Shelter, ShelterStatus
 from typing import Optional
@@ -17,7 +17,7 @@ class ShelterRepository(BaseRepository[Shelter]):
         wheelchair: Optional[bool] = None,
         page: int = 1,
         limit: int = 20,
-    ) -> list[Shelter]:
+    ) -> tuple[list[Shelter], int]:
         query = select(Shelter)
         if city is not None:
             query = query.where(Shelter.city.ilike(f"%{city}%"))
@@ -26,10 +26,11 @@ class ShelterRepository(BaseRepository[Shelter]):
         if wheelchair is not None:
             query = query.where(Shelter.is_wheelchair_accessible == wheelchair)
 
+        total = await session.scalar(select(func.count()).select_from(query.subquery()))
+
         offset = (page - 1) * limit
-        query = query.offset(offset).limit(limit)
-        result = await session.execute(query)
-        return result.scalars().all()
+        result = await session.execute(query.offset(offset).limit(limit))
+        return result.scalars().all(), total
 
 
 def get_shelter_repository() -> ShelterRepository:
