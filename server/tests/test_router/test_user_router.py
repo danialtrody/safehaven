@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from src.app import app
 from src.services.user_service import get_user_service
 from src.dependencies.auth import extract_user_id_from_jwt
-from src.repositories.user_repository import UserRepository
+from src.repositories.user_repository import get_user_repository
 from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO, RecordNoShowResponseDTO
 from src.models.user_model import User, UserRole
 from src.exceptions import PermissionDeniedException, UserNotFoundException
@@ -65,7 +65,7 @@ def client_as_manager(mock_service, manager_repo):
     """Client authenticated as a MANAGER — passes require_role(MANAGER) check."""
     app.dependency_overrides[get_user_service] = lambda: mock_service
     app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
-    app.dependency_overrides[UserRepository] = lambda: manager_repo
+    app.dependency_overrides[get_user_repository] = lambda: manager_repo
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -76,7 +76,7 @@ def client_as_citizen(mock_service, citizen_repo):
     """Client authenticated as a CITIZEN — fails require_role(MANAGER) check."""
     app.dependency_overrides[get_user_service] = lambda: mock_service
     app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
-    app.dependency_overrides[UserRepository] = lambda: citizen_repo
+    app.dependency_overrides[get_user_repository] = lambda: citizen_repo
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
