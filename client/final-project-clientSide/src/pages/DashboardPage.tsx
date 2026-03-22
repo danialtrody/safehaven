@@ -1,6 +1,7 @@
 import { Box, Typography, Paper, Chip, Alert } from '@mui/material';
 import { HomeWork, Person, CheckCircleOutline } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
+import SheltersList from '../components/SheltersList';
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
@@ -38,6 +39,7 @@ export default function DashboardPage() {
             You are registered as a citizen. You can browse and request shelters.
           </Typography>
         )}
+        <SheltersList/>
 
       </Paper>
     </Box>
