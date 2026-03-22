@@ -98,7 +98,7 @@ async def test_create_need_shelter_not_found(need_service, mock_shelter_repo, mo
 
     with pytest.raises(PermissionDeniedException) as exc:
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
-    assert "Shelter not found" in str(exc.value)
+    assert "Only Manager can create a need for a shelter." in str(exc.value)
 
 
 async def test_create_need_shelter_not_owned_by_manager(

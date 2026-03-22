@@ -15,9 +15,9 @@ JWT_ALGORITHM = "HS256"
 
 
 # ------------------------------
-# Extract current user object from JWT
+# Extract current user ID from JWT
 # ------------------------------
-async def get_current_user(
+async def extract_user_id_from_jwt(
     request: Request,
     repo: UserRepository = Depends(UserRepository),
 ) -> UUID:
@@ -73,7 +73,7 @@ def require_role(required_role: UserRole):
 
     async def role_checker(
         repo: UserRepository = Depends(UserRepository),
-        user_id: UUID = Depends(get_current_user),
+        user_id: UUID = Depends(extract_user_id_from_jwt),
     ):
         async with async_session_maker() as session:
             user = await repo.get_by_id(session, user_id)

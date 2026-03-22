@@ -10,7 +10,7 @@ from src.dto.user_dto import (
     RecordNoShowResponseDTO,
 )
 from src.models.user_model import User, UserRole
-from src.dependencies.auth import get_current_user, require_role
+from src.dependencies.auth import extract_user_id_from_jwt, require_role
 from src.exceptions import (
     PermissionDeniedException,
     UserNotFoundException,
@@ -26,7 +26,7 @@ _require_manager = require_role(UserRole.MANAGER)
 @router.patch("/self", response_model=UpdateProfileResponseDTO)
 async def update_self(
     data: UpdateProfileRequestDTO,
-    current_user_id: UUID = Depends(get_current_user),
+    current_user_id: UUID = Depends(extract_user_id_from_jwt),
     service: UserService = Depends(get_user_service),
 ):
     try:
