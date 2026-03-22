@@ -9,6 +9,7 @@ export interface RegisterRequest {
   password: string;
   phone_number: string;
   role: UserRole;
+  shelter?: CreateShelterRequest;
 }
 
 export interface RegisterResponse {
@@ -52,7 +53,6 @@ export interface CreateShelterRequest {
   contact_phone: string;
   pet_friendly: boolean;
   opening_hours: string;
-  manager_id: string;
 }
 
 export interface ShelterResponse {

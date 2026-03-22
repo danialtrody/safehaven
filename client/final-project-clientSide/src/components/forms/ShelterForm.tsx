@@ -10,11 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { shelterSchema, type ShelterFormData } from '../../schemas/shelter.schema';
 import { shelterApi } from '../../api/shelter';
 
-interface ShelterFormProps {
-  managerId: string;
-}
-
-export default function ShelterForm({ managerId }: ShelterFormProps) {
+export default function ShelterForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -32,7 +28,7 @@ export default function ShelterForm({ managerId }: ShelterFormProps) {
     setLoading(true);
     setError(null);
     try {
-      await shelterApi.create({ ...data, manager_id: managerId });
+      await shelterApi.create({ ...data });
       navigate('/login');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create shelter');

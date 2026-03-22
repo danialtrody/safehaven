@@ -1,5 +1,5 @@
 // @ts-nocheck
-import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse } from '../types';
+import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse, ShelterResponse } from '../types';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -63,6 +63,12 @@ export const authApi = {
     };
 
     saveUsers([...users, newUser]);
+
+    if (data.shelter) {
+      const shelters: ShelterResponse[] = JSON.parse(localStorage.getItem('fake_shelters') ?? '[]');
+      const newShelter: ShelterResponse = { id: crypto.randomUUID(), ...data.shelter };
+      localStorage.setItem('fake_shelters', JSON.stringify([...shelters, newShelter]));
+    }
 
     const { password: _, ...response } = newUser;
     return response;

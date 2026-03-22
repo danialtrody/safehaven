@@ -10,7 +10,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registerSchema, type RegisterFormData } from '../../schemas/auth.schema';
 import { authApi } from '../../api/auth';
-import { shelterApi } from '../../api/shelter';
 
 export default function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -37,16 +36,13 @@ export default function RegisterForm() {
     setLoading(true);
     setError(null);
     try {
-      const registered = await authApi.register({
+      await authApi.register({
         full_name: data.full_name,
         phone_number: data.phone_number,
         password: data.password,
         role: data.role,
+        ...(data.role === 'MANAGER' && data.shelter ? { shelter: data.shelter } : {}),
       });
-
-      if (data.role === 'MANAGER' && data.shelter) {
-        await shelterApi.create({ ...data.shelter, manager_id: registered.id });
-      }
 
       navigate('/login');
     } catch (err) {
