@@ -12,7 +12,9 @@ load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET environment variable is not set.")
-JWT_ALGORITHM = "HS256"
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
+if not JWT_ALGORITHM:
+    raise RuntimeError("JWT_ALGORITHM environment variable is not set.")
 
 
 # ------------------------------
