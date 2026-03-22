@@ -150,13 +150,13 @@ def test_login_invalid_credentials_returns_401(client, mock_service):
     assert "Invalid credentials" in response.json()["detail"]
 
 
-def test_login_blocked_user_returns_403(client, mock_service):
+def test_login_blocked_user_returns_401(client, mock_service):
     mock_service.login.side_effect = UserBlockedException("User is blocked")
 
     response = client.post("/auth/login", json=_login_payload)
 
-    assert response.status_code == 403
-    assert "blocked" in response.json()["detail"]
+    assert response.status_code == 401
+    assert "Invalid credentials" in response.json()["detail"]
 
 
 # ------------------------------

@@ -109,7 +109,7 @@ def test_create_shelter_no_auth_returns_401(client_no_auth):
 # ------------------------------
 def test_get_shelters_success(client, mock_service):
     mock_service.get_shelters.return_value = SheltersListResponseDTO(
-        shelters=[_shelter_response], page=1, limit=20
+        shelters=[_shelter_response], page=1, limit=20, total=1
     )
 
     response = client.get("/shelters")
@@ -123,7 +123,7 @@ def test_get_shelters_success(client, mock_service):
 
 
 def test_get_shelters_empty(client, mock_service):
-    mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[], page=1, limit=20)
+    mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[], page=1, limit=20, total=0)
 
     response = client.get("/shelters")
 
@@ -133,7 +133,7 @@ def test_get_shelters_empty(client, mock_service):
 
 def test_get_shelters_with_filters(client, mock_service):
     mock_service.get_shelters.return_value = SheltersListResponseDTO(
-        shelters=[_shelter_response], page=1, limit=20
+        shelters=[_shelter_response], page=1, limit=20, total=1
     )
 
     response = client.get("/shelters?city=Haifa&status=OPEN&wheelchair=true")
@@ -159,7 +159,7 @@ def test_get_shelter_by_id_success(client, mock_service):
 
 
 def test_get_shelters_no_auth_returns_200(client_no_auth, mock_service):
-    mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[], page=1, limit=20)
+    mock_service.get_shelters.return_value = SheltersListResponseDTO(shelters=[], page=1, limit=20, total=0)
 
     response = client_no_auth.get("/shelters")
 

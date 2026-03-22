@@ -153,14 +153,14 @@ def test_block_user_as_citizen_returns_403(client_as_citizen):
     assert response.status_code == 403
 
 
-def test_block_user_not_found_returns_404(client_as_manager, mock_service):
+def test_block_user_not_found_returns_403(client_as_manager, mock_service):
     mock_service.set_block_status.side_effect = UserNotFoundException("Not found")
 
     response = client_as_manager.patch(
         f"/users/{_target_user_id}/block", json={"is_blocked": True}
     )
 
-    assert response.status_code == 404
+    assert response.status_code == 403
 
 
 def test_block_user_permission_denied_returns_403(client_as_manager, mock_service):
@@ -215,13 +215,13 @@ def test_record_no_show_on_manager_target_returns_403(client_as_manager, mock_se
     assert response.status_code == 403
 
 
-def test_record_no_show_user_not_found_returns_404(client_as_manager, mock_service):
+def test_record_no_show_user_not_found_returns_403(client_as_manager, mock_service):
     mock_service.record_no_show.side_effect = UserNotFoundException("Not found")
 
     response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "User not found"
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Access denied"
 
 
 def test_record_no_show_no_auth_returns_401(client_no_auth):

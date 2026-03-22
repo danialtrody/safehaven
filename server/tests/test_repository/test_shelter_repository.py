@@ -50,10 +50,12 @@ async def test_get_all_shelters_no_filters(repo, mock_session):
     result = MagicMock()
     result.scalars.return_value.all.return_value = shelters
     mock_session.execute.return_value = result
+    mock_session.scalar.return_value = 2
 
-    found = await repo.get_all_shelters(mock_session)
+    found, total = await repo.get_all_shelters(mock_session)
 
     assert found == shelters
+    assert total == 2
     mock_session.execute.assert_awaited_once()
 
 
@@ -61,10 +63,12 @@ async def test_get_all_shelters_empty(repo, mock_session):
     result = MagicMock()
     result.scalars.return_value.all.return_value = []
     mock_session.execute.return_value = result
+    mock_session.scalar.return_value = 0
 
-    found = await repo.get_all_shelters(mock_session)
+    found, total = await repo.get_all_shelters(mock_session)
 
     assert found == []
+    assert total == 0
 
 
 # ------------------------------
@@ -75,8 +79,9 @@ async def test_get_all_shelters_filter_by_city(repo, mock_session):
     result = MagicMock()
     result.scalars.return_value.all.return_value = [shelter]
     mock_session.execute.return_value = result
+    mock_session.scalar.return_value = 1
 
-    found = await repo.get_all_shelters(mock_session, city="TLV")
+    found, total = await repo.get_all_shelters(mock_session, city="TLV")
 
     assert len(found) == 1
     assert found[0].city == "TLV"
@@ -88,8 +93,9 @@ async def test_get_all_shelters_filter_by_status(repo, mock_session):
     result = MagicMock()
     result.scalars.return_value.all.return_value = [shelter]
     mock_session.execute.return_value = result
+    mock_session.scalar.return_value = 1
 
-    found = await repo.get_all_shelters(mock_session, status=ShelterStatus.FULL)
+    found, total = await repo.get_all_shelters(mock_session, status=ShelterStatus.FULL)
 
     assert len(found) == 1
     assert found[0].status == ShelterStatus.FULL
@@ -100,8 +106,9 @@ async def test_get_all_shelters_filter_by_wheelchair(repo, mock_session):
     result = MagicMock()
     result.scalars.return_value.all.return_value = [shelter]
     mock_session.execute.return_value = result
+    mock_session.scalar.return_value = 1
 
-    found = await repo.get_all_shelters(mock_session, wheelchair=True)
+    found, total = await repo.get_all_shelters(mock_session, wheelchair=True)
 
     assert len(found) == 1
     assert found[0].is_wheelchair_accessible is True
@@ -112,8 +119,9 @@ async def test_get_all_shelters_all_filters_combined(repo, mock_session):
     result = MagicMock()
     result.scalars.return_value.all.return_value = [shelter]
     mock_session.execute.return_value = result
+    mock_session.scalar.return_value = 1
 
-    found = await repo.get_all_shelters(
+    found, total = await repo.get_all_shelters(
         mock_session, city="Haifa", status=ShelterStatus.OPEN, wheelchair=False
     )
 
