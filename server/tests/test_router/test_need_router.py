@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.need_service import get_need_service
-from src.dependencies.auth import get_current_user
+from src.dependencies.auth import extract_user_id_from_jwt
 from src.routers.need_router import _require_manager
 from src.models.user_model import User, UserRole
 from src.dto.need_dto import NeedResponseDTO, NeedsListResponseDTO
@@ -65,7 +65,7 @@ def mock_service():
 def client_auth(mock_service):
     """Authenticated user (any role) for GET /needs."""
     app.dependency_overrides[get_need_service] = lambda: mock_service
-    app.dependency_overrides[get_current_user] = lambda: _user_id
+    app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

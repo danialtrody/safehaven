@@ -45,7 +45,7 @@ Backend only — FastAPI REST API consumed by a React frontend on port 3000.
 ## Auth
 - JWT payload: `{ sub: user_id, role, exp }`
 - Token stored in HTTP-only cookie `access_token`
-- `get_current_user` dependency — decodes JWT, validates user exists and is not blocked, returns UUID
+- `extract_user_id_from_jwt` dependency — decodes JWT, validates user exists and is not blocked, returns UUID
 - `require_role(UserRole.MANAGER)` — role guard dependency, returns full user object
 - Algorithm: HS256, secret from env var `JWT_SECRET`
 

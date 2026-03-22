@@ -5,7 +5,7 @@
 - No DB access in services — repositories only
 - No raw dicts passed between layers — always use DTOs or model objects
 - Services raise domain exceptions (`exceptions.py`), routers catch and raise HTTPException
-- `get_session` dependency always comes from `src/dependencies/auth.py`
+- Auth dependencies (`extract_user_id_from_jwt`, `require_role`) come from `src/dependencies/auth.py`
 
 ## Async
 - Every function that touches DB must be `async def`
@@ -28,7 +28,7 @@
 - Models store ID as `String(36)` in DB
 - Always convert UUID → `str(id)` when querying
 - Always convert str → `UUID(str)` when returning from repository
-- `get_current_user` returns `UUID` — use it directly
+- `extract_user_id_from_jwt` returns `UUID` — use it directly
 
 ## Pydantic (v2)
 - Use `model_config = ConfigDict(from_attributes=True)` for response DTOs
@@ -45,5 +45,5 @@
 ## Security
 - Never log or return `password_hash`
 - Always check ownership before mutating a shelter
-- Always check `is_blocked` — already handled by `get_current_user`
+- Always check `is_blocked` — already handled by `extract_user_id_from_jwt`
 - Never skip `require_role` on protected endpoints

@@ -19,7 +19,7 @@ bootcamp-finalproj-safehaven/
         ├── database.py       ← async engine + session maker
         ├── exceptions.py     ← custom domain exceptions
         ├── dependencies/
-        │   └── auth.py       ← get_session, get_current_user, require_role
+        │   └── auth.py       ← extract_user_id_from_jwt, require_role
         ├── models/
         │   ├── base.py       ← BaseEntity (id, created_at, updated_at)
         │   ├── user_model.py
@@ -73,8 +73,7 @@ bootcamp-finalproj-safehaven/
 - All input validated here — never trust raw dicts in services
 
 ### 6. Dependencies (`src/dependencies/auth.py`)
-- `get_session()` — yields AsyncSession per request
-- `get_current_user` — decodes JWT cookie → returns UUID
+- `extract_user_id_from_jwt` — decodes JWT cookie → returns UUID (validates user exists, not blocked)
 - `require_role(role)` — role guard → returns full User object
 
 ## Data Flow
