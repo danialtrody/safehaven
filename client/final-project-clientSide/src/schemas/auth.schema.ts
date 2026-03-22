@@ -1,14 +1,14 @@
 import { z } from 'zod';
-import { shelterSchema } from './shelter.schema';
+import { shelterSchema, phoneNumber } from './shelter.schema';
 
 export const loginSchema = z.object({
-  phone_number: z.string().min(9, 'Phone number must be at least 9 digits').regex(/^\d+$/, 'Phone number must contain only digits'),
+  phone_number: phoneNumber,
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 export const registerSchema = z.object({
   full_name: z.string().min(2, 'Full name must be at least 2 characters'),
-  phone_number: z.string().min(9, 'Phone number must be at least 9 digits').regex(/^\d+$/, 'Phone number must contain only digits'),
+  phone_number: phoneNumber,
   password: z.string().min(6, 'Password must be at least 6 characters'),
   confirm: z.string(),
   role: z.enum(['CITIZEN', 'MANAGER']),
