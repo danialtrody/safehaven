@@ -8,14 +8,27 @@ export function useShelter(id: string | undefined) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    if (!id) return;
-    setLoading(true);
-    shelterApi
-      .getById(id)
-      .then(setShelter)
-      .catch((err) => setError(err as Error))
-      .finally(() => setLoading(false));
+    if (id) {
+      loadShelter();
+    } else {
+      setError(new Error('No shelter ID provided'));
+      setLoading(false);
+    }
+
   }, [id]);
+
+  async function loadShelter() {
+    try {
+      const data = await shelterApi.getById(id!);
+      setShelter(data);
+    } catch (error) {
+      setError(error as Error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
 
   return { shelter, loading, error };
 }

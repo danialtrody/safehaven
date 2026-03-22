@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage';
 import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
 import type { ReactNode } from 'react';
+import EditShelter from './components/EditShelter';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
@@ -30,6 +31,7 @@ function AppRoutes() {
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireAuth><ShelterDetailPage /></RequireAuth>} />
+        <Route path="/shelters/:id/edit" element={<RequireAuth><EditShelter /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Box>
