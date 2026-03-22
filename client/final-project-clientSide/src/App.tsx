@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ShelterRequestPage from './pages/ShelterRequestPage';
 import DashboardPage from './pages/DashboardPage';
+import ShelterDetailPage from './pages/ShelterDetailPage';
 import type { ReactNode } from 'react';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -28,6 +29,7 @@ function AppRoutes() {
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
         <Route path="/shelter/new" element={<RequireAuth><ShelterRequestPage /></RequireAuth>} />
+        <Route path="/shelters/:id" element={<RequireAuth><ShelterDetailPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
       </Box>

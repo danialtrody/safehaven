@@ -37,6 +37,9 @@ export default function Header() {
     logout();
     navigate('/login');
   };
+  const viewMyShelter = () => {
+    navigate(`/shelters/${user?.id}`);
+  }
 
   return (
     <AppBar position="static" color="primary" elevation={2}>
@@ -52,6 +55,17 @@ export default function Header() {
                 variant="outlined"
                 size="small"
               />
+              {user?.role === 'MANAGER' && (
+                <Button
+                  color="inherit"
+                  variant="outlined"
+                  sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
+                  onClick={viewMyShelter}
+
+                >
+                  Veiw My Shelter
+                </Button>
+              )}
               <Button
                 color="inherit"
                 variant="outlined"
