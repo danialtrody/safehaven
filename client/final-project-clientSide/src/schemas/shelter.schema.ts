@@ -14,7 +14,7 @@ export const shelterSchema = z.object({
   latitude: z.coerce.number(),
   longitude: z.coerce.number(),
   max_capacity: z.coerce.number().int().min(1, 'Capacity must be at least 1'),
-  status: z.string().min(1, 'Status is required'),
+  status: z.enum(['OPEN', 'CLOSED', 'FULL'], { message: 'Status is required' }),
   is_wheelchair_accessible: z.boolean(),
   contact_phone: phoneNumber,
   pet_friendly: z.boolean(),

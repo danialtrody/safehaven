@@ -36,6 +36,8 @@ export interface LoginResponse {
 
 // ── Shelter ───────────────────────────────────────────────────
 
+export type ShelterStatus = 'OPEN' | 'CLOSED' | 'FULL';
+
 export interface ShelterAddress {
   street: string;
   city: string;
@@ -48,7 +50,7 @@ export interface CreateShelterRequest {
   latitude: number;
   longitude: number;
   max_capacity: number;
-  status: string;
+  status: ShelterStatus;
   is_wheelchair_accessible: boolean;
   contact_phone: string;
   pet_friendly: boolean;
@@ -62,7 +64,7 @@ export interface ShelterResponse {
   latitude: number;
   longitude: number;
   max_capacity: number;
-  status: string;
+  status: ShelterStatus;
   is_wheelchair_accessible: boolean;
   contact_phone: string;
   pet_friendly: boolean;

@@ -1,7 +1,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  Box, Button, TextField, Typography, Paper,
+  Box, Button, TextField, Typography, Paper, MenuItem,
   FormControlLabel, Checkbox, Alert, CircularProgress, Divider,
 } from '@mui/material';
 import { HomeWork } from '@mui/icons-material';
@@ -120,13 +120,18 @@ export default function ShelterForm() {
               fullWidth
             />
             <TextField
+              select
               label="Status"
-              placeholder="e.g. Open, Full"
+              defaultValue=""
               {...register('status')}
               error={!!errors.status}
               helperText={errors.status?.message}
               fullWidth
-            />
+            >
+              <MenuItem value="OPEN">Open</MenuItem>
+              <MenuItem value="CLOSED">Closed</MenuItem>
+              <MenuItem value="FULL">Full</MenuItem>
+            </TextField>
           </Box>
 
           <TextField

@@ -185,13 +185,18 @@ export default function RegisterForm() {
                   fullWidth
                 />
                 <TextField
+                  select
                   label="Status"
-                  placeholder="e.g. Open, Full"
+                  defaultValue=""
                   {...register('shelter.status')}
                   error={!!errors.shelter?.status}
                   helperText={errors.shelter?.status?.message}
                   fullWidth
-                />
+                >
+                  <MenuItem value="OPEN">Open</MenuItem>
+                  <MenuItem value="CLOSED">Closed</MenuItem>
+                  <MenuItem value="FULL">Full</MenuItem>
+                </TextField>
               </Box>
 
               <TextField
