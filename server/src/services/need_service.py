@@ -6,10 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from src.repositories.need_repository import NeedRepository, get_need_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.repositories.category_repository import CategoryRepository, get_category_repository
-from src.models.need_model import Need
-from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO
+from src.models.need_model import Need, NeedPriority
+from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO, NeedsListResponseDTO
 from src.database import async_session_maker
-from src.exceptions import PermissionDeniedException, CategoryNotFoundException
+from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException
 
 
 class NeedService:
@@ -50,6 +50,32 @@ class NeedService:
                 )
                 created = await self.repo.create(session, need)
                 return NeedResponseDTO.model_validate(created)
+
+    async def get_shelter_needs(
+        self,
+        shelter_id: UUID,
+        category_ids: Optional[list[UUID]] = None,
+        priority: Optional[NeedPriority] = None,
+        page: int = 1,
+        limit: int = 20,
+    ) -> NeedsListResponseDTO:
+        async with self.session_maker() as session:
+            shelter = await self.shelter_repo.get_by_id(session, shelter_id)
+            if shelter is None:
+                raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+            needs = await self.repo.get_by_shelter_id(
+                session,
+                shelter_id,
+                category_ids=category_ids,
+                priority=priority,
+                page=page,
+                limit=limit,
+            )
+            return NeedsListResponseDTO(
+                needs=[NeedResponseDTO.model_validate(need) for need in needs],
+                page=page,
+                limit=limit,
+            )
 
 
 # ------------------------------
