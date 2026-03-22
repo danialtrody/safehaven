@@ -1,8 +1,10 @@
 import { AppBar, Toolbar, Typography, Button, Box, Chip } from '@mui/material';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+
 
 function AppLogo() {
   const [imgFailed, setImgFailed] = useState(false);
@@ -32,6 +34,8 @@ function AppLogo() {
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isProfilePage = pathname === '/profile';
 
   const handleLogout = () => {
     logout();
@@ -52,6 +56,31 @@ export default function Header() {
                 variant="outlined"
                 size="small"
               />
+              {!isProfilePage && (
+                <Button
+                  component={Link}
+                  to="/profile"
+                  variant="outlined"
+                  color="inherit"
+                  sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
+                >
+                  Update Profile
+                </Button>
+              )}
+
+              {isProfilePage && (
+                <Button
+                  component={Link}
+                  to="/dashboard"
+                  color="inherit"
+                  variant="outlined"
+                  startIcon={<ArrowBackIcon />}
+                  sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
+                >
+                  Dashboard
+                </Button>
+              )}
+
               <Button
                 color="inherit"
                 variant="outlined"

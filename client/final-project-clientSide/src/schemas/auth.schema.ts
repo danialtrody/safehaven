@@ -22,5 +22,32 @@ export const registerSchema = z.object({
   }
 });
 
+export const updateProfileSchema = z.object({
+    full_name: z.string().min(2, 'Full name must be at least 2 characters'),
+    phone_number: phoneNumber,
+    new_password: z.string().optional(),
+    confirm_password: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const hasNew = Boolean(data.new_password && data.new_password.length > 0);
+    if (hasNew) {
+      if ((data.new_password?.length ?? 0) < 6) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Password must be at least 6 characters',
+          path: ['new_password'],
+        });
+      }
+      if (data.new_password !== data.confirm_password) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Passwords do not match',
+          path: ['confirm_password'],
+        });
+      }
+    }
+  });
+
 export type LoginFormData = z.infer<typeof loginSchema>;
 export type RegisterFormData = z.infer<typeof registerSchema>;
+export type UpdateProfileFormData = z.infer<typeof updateProfileSchema>;

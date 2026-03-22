@@ -7,6 +7,7 @@ interface AuthContextValue {
   logout: () => void;
   isLoggedIn: boolean;
   isManager: boolean;
+  updateUser: (user: LoginResponse) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,11 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const updateUser = (userData: LoginResponse) => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
+    setUser(userData);
+  };
   return (
     <AuthContext.Provider value={{
       user,
       login,
       logout,
+      updateUser,
       isLoggedIn: user !== null,
       isManager: user?.role === 'MANAGER',
     }}>
