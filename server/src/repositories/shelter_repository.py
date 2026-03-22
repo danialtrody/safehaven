@@ -20,7 +20,7 @@ class ShelterRepository(BaseRepository[Shelter]):
     ) -> list[Shelter]:
         query = select(Shelter)
         if city is not None:
-            query = query.where(Shelter.city == city)
+            query = query.where(Shelter.city.ilike(f"%{city}%"))
         if status is not None:
             query = query.where(Shelter.status == status)
         if wheelchair is not None:
