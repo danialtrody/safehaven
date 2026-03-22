@@ -65,7 +65,7 @@ async def test_create_category_already_exists(category_service, mock_category_re
 async def test_get_categories_success(category_service, mock_category_repo):
     c1 = SimpleNamespace(id=str(uuid4()), name="FOOD")
     c2 = SimpleNamespace(id=str(uuid4()), name="MEDICAL")
-    mock_category_repo.count_all_categories.return_value = 2
+    mock_category_repo.count.return_value = 2
     mock_category_repo.get_all_categories.return_value = [c1, c2]
     category_service.repo = mock_category_repo
 
@@ -77,11 +77,11 @@ async def test_get_categories_success(category_service, mock_category_repo):
     assert response.page == 1
     assert response.limit == 20
     assert response.total == 2
-    mock_category_repo.count_all_categories.assert_awaited_once_with(ANY)
+    mock_category_repo.count.assert_awaited_once_with(ANY)
 
 
 async def test_get_categories_empty(category_service, mock_category_repo):
-    mock_category_repo.count_all_categories.return_value = 0
+    mock_category_repo.count.return_value = 0
     mock_category_repo.get_all_categories.return_value = []
     category_service.repo = mock_category_repo
 
@@ -94,7 +94,7 @@ async def test_get_categories_empty(category_service, mock_category_repo):
 
 
 async def test_get_categories_pagination(category_service, mock_category_repo):
-    mock_category_repo.count_all_categories.return_value = 42
+    mock_category_repo.count.return_value = 42
     mock_category_repo.get_all_categories.return_value = []
     category_service.repo = mock_category_repo
 
@@ -103,7 +103,7 @@ async def test_get_categories_pagination(category_service, mock_category_repo):
     assert response.page == 3
     assert response.limit == 5
     assert response.total == 42
-    mock_category_repo.count_all_categories.assert_awaited_once_with(ANY)
+    mock_category_repo.count.assert_awaited_once_with(ANY)
     mock_category_repo.get_all_categories.assert_awaited_once_with(
         ANY,
         page=3,

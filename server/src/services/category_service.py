@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -38,7 +39,7 @@ class CategoryService:
         limit: int = 20,
     ) -> CategoriesListResponseDTO:
         async with self.session_maker() as session:
-            total = await self.repo.count_all_categories(session)
+            total = await self.repo.count(session)
             categories = await self.repo.get_all_categories(
                 session, page=page, limit=limit
             )
@@ -55,5 +56,6 @@ class CategoryService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
 def get_category_service() -> CategoryService:
     return CategoryService(repo=get_category_repository())

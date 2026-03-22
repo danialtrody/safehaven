@@ -99,24 +99,27 @@ async def test_create_shelter_repo_failure(shelter_service, mock_repo):
 # ------------------------------
 async def test_get_shelters_returns_list(shelter_service, mock_repo):
     shelter_id = uuid4()
-    mock_repo.get_all_shelters.return_value = [
-        Shelter(
-            id=shelter_id,
-            name="Shelter A",
-            street="Main St",
-            city="Haifa",
-            zip_code="12345",
-            latitude=32.0,
-            longitude=34.0,
-            max_capacity=10,
-            status="OPEN",
-            is_wheelchair_accessible=True,
-            contact_phone="+1234567890",
-            pet_friendly=False,
-            opening_hours="9-5",
-            manager_id=str(uuid4()),
-        )
-    ]
+    mock_repo.get_all_shelters.return_value = (
+        [
+            Shelter(
+                id=shelter_id,
+                name="Shelter A",
+                street="Main St",
+                city="Haifa",
+                zip_code="12345",
+                latitude=32.0,
+                longitude=34.0,
+                max_capacity=10,
+                status="OPEN",
+                is_wheelchair_accessible=True,
+                contact_phone="+1234567890",
+                pet_friendly=False,
+                opening_hours="9-5",
+                manager_id=str(uuid4()),
+            )
+        ],
+        1,
+    )
 
     result = await shelter_service.get_shelters()
 
@@ -126,7 +129,7 @@ async def test_get_shelters_returns_list(shelter_service, mock_repo):
 
 
 async def test_get_shelters_empty(shelter_service, mock_repo):
-    mock_repo.get_all_shelters.return_value = []
+    mock_repo.get_all_shelters.return_value = ([], 0)
 
     result = await shelter_service.get_shelters()
 
@@ -134,7 +137,7 @@ async def test_get_shelters_empty(shelter_service, mock_repo):
 
 
 async def test_get_shelters_passes_filters(shelter_service, mock_repo):
-    mock_repo.get_all_shelters.return_value = []
+    mock_repo.get_all_shelters.return_value = ([], 0)
 
     await shelter_service.get_shelters(city="TLV", status="OPEN", wheelchair=True)
 

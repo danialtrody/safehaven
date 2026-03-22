@@ -1,3 +1,4 @@
+from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
 from .base_repository import BaseRepository
@@ -29,5 +30,6 @@ class UserRepository(BaseRepository[User]):
         return await self.update(session, user_id, update_data)
 
 
+@lru_cache
 def get_user_repository() -> UserRepository:
     return UserRepository()

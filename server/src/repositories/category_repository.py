@@ -1,5 +1,6 @@
+from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import func, select
+from sqlalchemy import select
 from src.repositories.base_repository import BaseRepository
 from src.models.category_model import Category
 
@@ -11,12 +12,6 @@ class CategoryRepository(BaseRepository[Category]):
     async def get_by_name(self, session: AsyncSession, name: str) -> Category | None:
         result = await session.execute(select(Category).where(Category.name == name))
         return result.scalar_one_or_none()
-
-    async def count_all_categories(self, session: AsyncSession) -> int:
-        result = await session.execute(
-            select(func.count()).select_from(Category)
-        )
-        return int(result.scalar_one())
 
     async def get_all_categories(
         self,
@@ -31,5 +26,7 @@ class CategoryRepository(BaseRepository[Category]):
         return list(result.scalars().all())
 
 
+
+@lru_cache
 def get_category_repository() -> CategoryRepository:
     return CategoryRepository()

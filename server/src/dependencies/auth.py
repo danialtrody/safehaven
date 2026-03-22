@@ -1,37 +1,28 @@
 from fastapi import Depends, HTTPException, status, Request
-from sqlalchemy.ext.asyncio import AsyncSession
 import jwt
 import os
 from uuid import UUID
-from typing import AsyncGenerator
+from dotenv import load_dotenv
 
 from src.database import async_session_maker
-from src.repositories.user_repository import UserRepository
+from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.user_model import UserRole
 
-
+load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET environment variable is not set.")
-JWT_ALGORITHM = "HS256"
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
+if not JWT_ALGORITHM:
+    raise RuntimeError("JWT_ALGORITHM environment variable is not set.")
 
 
 # ------------------------------
-# DB session dependency
+# Extract current user ID from JWT
 # ------------------------------
-async def get_session() -> AsyncGenerator[AsyncSession, None]:
-    """Opens a database session and closes it automatically when the request is done."""
-    async with async_session_maker() as session:
-        yield session
-
-
-# ------------------------------
-# Extract current user object from JWT
-# ------------------------------
-async def get_current_user(
+async def extract_user_id_from_jwt(
     request: Request,
-    session: AsyncSession = Depends(get_session),
-    repo: UserRepository = Depends(UserRepository),
+    repo: UserRepository = Depends(get_user_repository),
 ) -> UUID:
     """Decodes the JWT token from the request header and returns the authenticated user."""
     token = request.cookies.get("access_token")
@@ -54,17 +45,18 @@ async def get_current_user(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
             )
 
-        user = await repo.get_by_id(session, user_uuid)
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-            )
-        if user.is_blocked:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="User is blocked"
-            )
+        async with async_session_maker() as session:
+            user = await repo.get_by_id(session, user_uuid)
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
+                )
+            if user.is_blocked:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN, detail="User is blocked"
+                )
 
-        return UUID(user.id)
+            return UUID(user.id)
 
     except jwt.ExpiredSignatureError:
         raise HTTPException(
@@ -83,18 +75,19 @@ def require_role(required_role: UserRole):
     """Returns a dependency that blocks the request if the current user does not have the required role."""
 
     async def role_checker(
-        session: AsyncSession = Depends(get_session),
-        repo: UserRepository = Depends(UserRepository),
-        user_id: UUID = Depends(get_current_user)):
-        user = await repo.get_by_id(session, user_id)
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
-            )
-        if user.role != required_role:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"
-            )
-        return user
+        repo: UserRepository = Depends(get_user_repository),
+        user_id: UUID = Depends(extract_user_id_from_jwt),
+    ):
+        async with async_session_maker() as session:
+            user = await repo.get_by_id(session, user_id)
+            if not user:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+                )
+            if user.role != required_role:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"
+                )
+            return user
 
     return role_checker

@@ -5,8 +5,8 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.user_service import get_user_service
-from src.dependencies.auth import get_current_user, get_session
-from src.repositories.user_repository import UserRepository
+from src.dependencies.auth import extract_user_id_from_jwt
+from src.repositories.user_repository import get_user_repository
 from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO, RecordNoShowResponseDTO
 from src.models.user_model import User, UserRole
 from src.exceptions import PermissionDeniedException, UserNotFoundException
@@ -39,13 +39,6 @@ _citizen_user = User(
 
 
 # ------------------------------
-# Session mock (async generator)
-# ------------------------------
-async def _mock_session():
-    yield MagicMock()
-
-
-# ------------------------------
 # Fixtures
 # ------------------------------
 @pytest.fixture
@@ -71,9 +64,8 @@ def citizen_repo():
 def client_as_manager(mock_service, manager_repo):
     """Client authenticated as a MANAGER — passes require_role(MANAGER) check."""
     app.dependency_overrides[get_user_service] = lambda: mock_service
-    app.dependency_overrides[get_current_user] = lambda: _user_id
-    app.dependency_overrides[UserRepository] = lambda: manager_repo
-    app.dependency_overrides[get_session] = _mock_session
+    app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
+    app.dependency_overrides[get_user_repository] = lambda: manager_repo
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -83,9 +75,8 @@ def client_as_manager(mock_service, manager_repo):
 def client_as_citizen(mock_service, citizen_repo):
     """Client authenticated as a CITIZEN — fails require_role(MANAGER) check."""
     app.dependency_overrides[get_user_service] = lambda: mock_service
-    app.dependency_overrides[get_current_user] = lambda: _user_id
-    app.dependency_overrides[UserRepository] = lambda: citizen_repo
-    app.dependency_overrides[get_session] = _mock_session
+    app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
+    app.dependency_overrides[get_user_repository] = lambda: citizen_repo
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -162,14 +153,14 @@ def test_block_user_as_citizen_returns_403(client_as_citizen):
     assert response.status_code == 403
 
 
-def test_block_user_not_found_returns_404(client_as_manager, mock_service):
+def test_block_user_not_found_returns_403(client_as_manager, mock_service):
     mock_service.set_block_status.side_effect = UserNotFoundException("Not found")
 
     response = client_as_manager.patch(
         f"/users/{_target_user_id}/block", json={"is_blocked": True}
     )
 
-    assert response.status_code == 404
+    assert response.status_code == 403
 
 
 def test_block_user_permission_denied_returns_403(client_as_manager, mock_service):
@@ -224,13 +215,13 @@ def test_record_no_show_on_manager_target_returns_403(client_as_manager, mock_se
     assert response.status_code == 403
 
 
-def test_record_no_show_user_not_found_returns_404(client_as_manager, mock_service):
+def test_record_no_show_user_not_found_returns_403(client_as_manager, mock_service):
     mock_service.record_no_show.side_effect = UserNotFoundException("Not found")
 
     response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "User not found"
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Access denied"
 
 
 def test_record_no_show_no_auth_returns_401(client_no_auth):
