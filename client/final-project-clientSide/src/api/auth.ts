@@ -1,7 +1,6 @@
-// @ts-nocheck
 import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse, ShelterResponse } from '../types';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+// const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 // ── Fake in-browser database (remove when backend is ready) ──
 

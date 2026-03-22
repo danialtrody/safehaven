@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
 
+  if (!user) return null;
+
   return (
     <Box sx={{ display: 'flex', justifyContent: 'center', py: 6, px: 2 }}>
       <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 480, borderRadius: 2, textAlign: 'center' }}>
@@ -14,10 +16,10 @@ export default function DashboardPage() {
             {isManager ? <HomeWork sx={{ color: 'white' }} /> : <Person sx={{ color: 'white' }} />}
           </Box>
           <Typography variant="h5" fontWeight={700}>
-            Welcome, {user?.full_name}
+            Welcome, {user.full_name}
           </Typography>
           <Chip
-            label={user?.role}
+            label={user.role}
             color={isManager ? 'warning' : 'primary'}
             size="small"
           />

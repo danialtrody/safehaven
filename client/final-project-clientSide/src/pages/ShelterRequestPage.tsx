@@ -11,7 +11,7 @@ export default function ShelterRequestPage() {
   }
 
   return (
-    <Box sx={{ minHeight: 'calc(100vh - 64px)', bgcolor: '#f0f2f5' }}>
+    <Box>
       <Typography variant="h6" align="center" pt={3} color="text.secondary">
         Step 2 of 2 — Register Your Shelter
       </Typography>

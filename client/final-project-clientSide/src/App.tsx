@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Header from './components/Header';
+import { Box } from '@mui/material';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ShelterRequestPage from './pages/ShelterRequestPage';
@@ -19,8 +20,9 @@ function GuestOnly({ children }: { children: ReactNode }) {
 
 function AppRoutes() {
   return (
-    <>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: '#f0f2f5' }}>
       <Header />
+      <Box component="main" sx={{ flex: 1 }}>
       <Routes>
         <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
@@ -28,7 +30,8 @@ function AppRoutes() {
         <Route path="/shelter/new" element={<RequireAuth><ShelterRequestPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-    </>
+      </Box>
+    </Box>
   );
 }
 
