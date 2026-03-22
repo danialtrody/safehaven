@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Optional
 from uuid import UUID
 
@@ -55,6 +56,7 @@ class NeedService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
 def get_need_service() -> NeedService:
     return NeedService(
         repo=get_need_repository(),
