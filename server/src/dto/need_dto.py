@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 import uuid
-
+from src.models.need_model import NeedPriority
 
 # ------------------------------
 # Create Need Request
@@ -12,8 +12,7 @@ class CreateNeedRequestDTO(BaseModel):
     category_id: uuid.UUID
     quantity_needed: int = Field(..., ge=0)
     current_quantity: int = Field(..., ge=0)
-    priority: str = Field(..., min_length=2, max_length=20)
-
+    priority: NeedPriority
 
 # ------------------------------
 # Update Need Request
@@ -24,7 +23,7 @@ class UpdateNeedRequestDTO(BaseModel):
     category_id: Optional[uuid.UUID] = None
     quantity_needed: Optional[int] = Field(None, ge=0)
     current_quantity: Optional[int] = Field(None, ge=0)
-    priority: Optional[str] = Field(None, min_length=2, max_length=20)
+    priority: Optional[NeedPriority] = None
 
 
 # ------------------------------
@@ -40,4 +39,4 @@ class NeedResponseDTO(BaseModel):
     quantity_needed: int
     quantity_pledged: int
     current_quantity: int
-    priority: str
+    priority: NeedPriority
