@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -150,6 +151,7 @@ class AuthService:
 # ------------------------------
 # Factory function
 # ------------------------------
+@lru_cache
 def get_auth_service() -> AuthService:
     return AuthService(
         repo=get_user_repository(),

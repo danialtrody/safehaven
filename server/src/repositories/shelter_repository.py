@@ -1,3 +1,4 @@
+from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from .base_repository import BaseRepository
@@ -33,5 +34,6 @@ class ShelterRepository(BaseRepository[Shelter]):
         return result.scalars().all(), total
 
 
+@lru_cache
 def get_shelter_repository() -> ShelterRepository:
     return ShelterRepository()

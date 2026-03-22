@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Optional
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -93,5 +94,6 @@ class ShelterService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
 def get_shelter_service() -> ShelterService:
     return ShelterService(repo=get_shelter_repository())
