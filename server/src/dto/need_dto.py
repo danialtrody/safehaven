@@ -2,7 +2,10 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
 import uuid
 from src.models.need_model import NeedPriority
+<<<<<<< HEAD
 
+=======
+>>>>>>> feature/be/rawad/create_need
 
 # ------------------------------
 # Create Need Request
@@ -14,7 +17,10 @@ class CreateNeedRequestDTO(BaseModel):
     quantity_needed: int = Field(..., ge=0)
     current_quantity: int = Field(..., ge=0)
     priority: NeedPriority
+<<<<<<< HEAD
 
+=======
+>>>>>>> feature/be/rawad/create_need
 
 # ------------------------------
 # Update Need Request
