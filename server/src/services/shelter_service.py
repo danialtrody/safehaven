@@ -69,7 +69,8 @@ class ShelterService:
                     raise PermissionDeniedException("You can only update shelters you manage.")
 
                 payload = data.model_dump(exclude_unset=True)
-                if "address" in payload:
+                if "address" in payload and data.address:
+                    payload["address"] = data.address.model_dump(exclude_unset=True)
                     update_data = {**payload.pop("address"), **payload}
                 else:
                     update_data = payload
