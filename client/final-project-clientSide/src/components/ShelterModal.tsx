@@ -43,7 +43,6 @@ export default function ShelterModal({ shelter, onClose }: Props) {
           outline: 'none',
         }}
       >
-        {/* Header */}
         <Box
           sx={{
             bgcolor: isOpen ? '#e8f5e9' : '#fdecea',
@@ -73,11 +72,9 @@ export default function ShelterModal({ shelter, onClose }: Props) {
           </IconButton>
         </Box>
 
-        {/* Body */}
         <Box sx={{ px: 3, py: 2.5 }}>
           <Stack spacing={2}>
 
-            {/* Address */}
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
               <LocationOnIcon sx={{ color: 'text.secondary', mt: 0.2 }} />
               <Box>
@@ -95,7 +92,6 @@ export default function ShelterModal({ shelter, onClose }: Props) {
 
             <Divider />
 
-            {/* Phone */}
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
               <PhoneIcon sx={{ color: 'text.secondary' }} />
               <Box>
@@ -108,7 +104,6 @@ export default function ShelterModal({ shelter, onClose }: Props) {
 
             <Divider />
 
-            {/* Opening Hours */}
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
               <AccessTimeIcon sx={{ color: 'text.secondary' }} />
               <Box>
@@ -121,7 +116,6 @@ export default function ShelterModal({ shelter, onClose }: Props) {
 
             <Divider />
 
-            {/* Capacity */}
             <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
               <PeopleIcon sx={{ color: 'text.secondary' }} />
               <Box>
@@ -134,7 +128,6 @@ export default function ShelterModal({ shelter, onClose }: Props) {
 
             <Divider />
 
-            {/* Features */}
             <Box>
               <Typography variant="body2" color="text.secondary" fontWeight={600} sx={{ mb: 1 }}>
                 Features

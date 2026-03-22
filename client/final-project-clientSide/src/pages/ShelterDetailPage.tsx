@@ -58,7 +58,6 @@ export default function ShelterDetailPage() {
       </Button>
 
       <Paper elevation={3} sx={{ borderRadius: 4, overflow: 'hidden' }}>
-        {/* Hero header */}
         <Box
           sx={{
             bgcolor: isOpen ? '#e8f5e9' : '#fdecea',
@@ -92,11 +91,9 @@ export default function ShelterDetailPage() {
           </Box>
         </Box>
 
-        {/* Details */}
         <Box sx={{ px: 4, py: 3 }}>
           <Stack spacing={2.5}>
 
-            {/* Address */}
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
               <LocationOnIcon sx={{ color: 'text.secondary', mt: 0.3 }} />
               <Box>
@@ -114,7 +111,6 @@ export default function ShelterDetailPage() {
 
             <Divider />
 
-            {/* Phone */}
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
               <PhoneIcon sx={{ color: 'text.secondary' }} />
               <Box>
@@ -127,7 +123,6 @@ export default function ShelterDetailPage() {
 
             <Divider />
 
-            {/* Opening hours */}
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
               <AccessTimeIcon sx={{ color: 'text.secondary' }} />
               <Box>
@@ -140,7 +135,6 @@ export default function ShelterDetailPage() {
 
             <Divider />
 
-            {/* Capacity */}
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
               <PeopleIcon sx={{ color: 'text.secondary' }} />
               <Box>
@@ -153,7 +147,6 @@ export default function ShelterDetailPage() {
 
             <Divider />
 
-            {/* Features */}
             <Box>
               <Typography variant="body2" color="text.secondary" fontWeight={600} sx={{ mb: 1 }}>
                 Features

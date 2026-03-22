@@ -18,7 +18,7 @@ function AppLogo() {
     );
   }
 
-  // Fallback when no logo.png is in /public
+
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
       <HomeWorkIcon sx={{ color: 'white' }} />
@@ -35,11 +35,10 @@ export default function Header() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/');
+
+  
   };
-  const viewMyShelter = () => {
-    navigate(`/shelters/${user?.id}`);
-  }
 
   return (
     <AppBar position="static" color="primary" elevation={2}>
@@ -47,6 +46,14 @@ export default function Header() {
         <AppLogo />
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Button
+            component={Link}
+            to="/"
+            color="inherit"
+            sx={{ fontWeight: 600 }}
+          >
+            Home
+          </Button>
           {isLoggedIn ? (
             <>
               <Chip
@@ -57,13 +64,13 @@ export default function Header() {
               />
               {user?.role === 'MANAGER' && (
                 <Button
+                  component={Link}
+                  to={`/shelters/${user?.id}`}
                   color="inherit"
                   variant="outlined"
                   sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
-                  onClick={viewMyShelter}
-
                 >
-                  Veiw My Shelter
+                  View My Shelter
                 </Button>
               )}
               <Button

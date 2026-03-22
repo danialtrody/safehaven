@@ -65,7 +65,7 @@ export const authApi = {
 
     if (data.shelter) {
       const shelters: ShelterResponse[] = JSON.parse(localStorage.getItem('fake_shelters') ?? '[]');
-      // ???
+      // כשיש באק זה משתנש 
       const newShelter: ShelterResponse = { id: newUser.id, ...data.shelter };
       localStorage.setItem('fake_shelters', JSON.stringify([...shelters, newShelter]));
     }
