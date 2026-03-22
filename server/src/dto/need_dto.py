@@ -51,3 +51,4 @@ class NeedsListResponseDTO(BaseModel):
     needs: List[NeedResponseDTO]
     page: int
     limit: int
+    total: int

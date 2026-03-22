@@ -30,7 +30,7 @@ class NeedService:
             async with session.begin():
                 shelter = await self.shelter_repo.get_by_id(session, shelter_id)
                 if shelter is None:
-                    raise PermissionDeniedException("Shelter not found.")
+                    raise PermissionDeniedException("Only Manager can create a need for a shelter.")
                 if shelter.manager_id != str(manager_id):
                     raise PermissionDeniedException(
                         "You can only add needs to shelters you manage."
@@ -63,6 +63,12 @@ class NeedService:
             shelter = await self.shelter_repo.get_by_id(session, shelter_id)
             if shelter is None:
                 raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+            total = await self.repo.count_by_shelter_id(
+                session,
+                shelter_id,
+                category_ids=category_ids,
+                priority=priority,
+            )
             needs = await self.repo.get_by_shelter_id(
                 session,
                 shelter_id,
@@ -75,6 +81,7 @@ class NeedService:
                 needs=[NeedResponseDTO.model_validate(need) for need in needs],
                 page=page,
                 limit=limit,
+                total=total,
             )
 
 

@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field, ConfigDict
+from typing import List
 import uuid
 
 
@@ -17,3 +18,13 @@ class CategoryResponseDTO(BaseModel):
 
     id: uuid.UUID
     name: str
+
+
+# ------------------------------
+# Categories List Response
+# ------------------------------
+class CategoriesListResponseDTO(BaseModel):
+    categories: List[CategoryResponseDTO]
+    page: int
+    limit: int
+    total: int
