@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 from typing import Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -96,7 +97,7 @@ class AuthService:
                 )
                 if existing_user:
                     raise UserAlreadyExistsException(
-                        f"User with phone {data.phone_number} already exists"
+                        "A user with this phone number already exists"
                     )
 
                 hashed_password = self.pwd_context.hash(data.password)
@@ -150,6 +151,7 @@ class AuthService:
 # ------------------------------
 # Factory function
 # ------------------------------
+@lru_cache
 def get_auth_service() -> AuthService:
     return AuthService(
         repo=get_user_repository(),

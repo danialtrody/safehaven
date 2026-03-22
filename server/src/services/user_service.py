@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Optional
 import uuid
 
@@ -89,5 +90,6 @@ class UserService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
 def get_user_service() -> UserService:
     return UserService(repo=get_user_repository())

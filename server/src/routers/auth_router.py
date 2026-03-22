@@ -45,10 +45,8 @@ async def login(
 ):
     try:
         response, token = await service.login(data)
-    except UserNotFoundException as error:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error))
-    except UserBlockedException as error:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+    except (UserNotFoundException, UserBlockedException):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     cookie_response.set_cookie(
         key="access_token", value=token, httponly=True, secure=True, samesite="lax"

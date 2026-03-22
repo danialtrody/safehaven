@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Optional
 from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -49,13 +50,14 @@ class ShelterService:
         limit: int = 20,
     ) -> SheltersListResponseDTO:
         async with self.session_maker() as session:
-            shelters = await self.repo.get_all_shelters(
+            shelters, total = await self.repo.get_all_shelters(
                 session, city=city, status=status, wheelchair=wheelchair, page=page, limit=limit
             )
             return SheltersListResponseDTO(
                 shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters],
                 page=page,
                 limit=limit,
+                total=total,
             )
 
     async def update_shelter(self, shelter_id: UUID, data: UpdateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
@@ -69,7 +71,8 @@ class ShelterService:
                     raise PermissionDeniedException("You can only update shelters you manage.")
 
                 payload = data.model_dump(exclude_unset=True)
-                if "address" in payload:
+                if "address" in payload and data.address:
+                    payload["address"] = data.address.model_dump(exclude_unset=True)
                     update_data = {**payload.pop("address"), **payload}
                 else:
                     update_data = payload
@@ -91,5 +94,6 @@ class ShelterService:
 # ------------------------------
 # Factory Function
 # ------------------------------
+@lru_cache
 def get_shelter_service() -> ShelterService:
     return ShelterService(repo=get_shelter_repository())
