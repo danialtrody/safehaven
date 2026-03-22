@@ -2,12 +2,13 @@ from fastapi import Depends, HTTPException, status, Request
 import jwt
 import os
 from uuid import UUID
+from dotenv import load_dotenv
 
 from src.database import async_session_maker
-from src.repositories.user_repository import UserRepository
+from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.user_model import UserRole
 
-
+load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET environment variable is not set.")
@@ -19,7 +20,7 @@ JWT_ALGORITHM = "HS256"
 # ------------------------------
 async def extract_user_id_from_jwt(
     request: Request,
-    repo: UserRepository = Depends(UserRepository),
+    repo: UserRepository = Depends(get_user_repository),
 ) -> UUID:
     """Decodes the JWT token from the request header and returns the authenticated user."""
     token = request.cookies.get("access_token")
@@ -72,7 +73,7 @@ def require_role(required_role: UserRole):
     """Returns a dependency that blocks the request if the current user does not have the required role."""
 
     async def role_checker(
-        repo: UserRepository = Depends(UserRepository),
+        repo: UserRepository = Depends(get_user_repository),
         user_id: UUID = Depends(extract_user_id_from_jwt),
     ):
         async with async_session_maker() as session:
