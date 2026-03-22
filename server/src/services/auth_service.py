@@ -96,7 +96,7 @@ class AuthService:
                 )
                 if existing_user:
                     raise UserAlreadyExistsException(
-                        f"User with phone {data.phone_number} already exists"
+                        "A user with this phone number already exists"
                     )
 
                 hashed_password = self.pwd_context.hash(data.password)
