@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.user_service import get_user_service
-from src.dependencies.auth import get_current_user, get_session
+from src.dependencies.auth import get_current_user
 from src.repositories.user_repository import UserRepository
 from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO, RecordNoShowResponseDTO
 from src.models.user_model import User, UserRole
@@ -39,13 +39,6 @@ _citizen_user = User(
 
 
 # ------------------------------
-# Session mock (async generator)
-# ------------------------------
-async def _mock_session():
-    yield MagicMock()
-
-
-# ------------------------------
 # Fixtures
 # ------------------------------
 @pytest.fixture
@@ -73,7 +66,6 @@ def client_as_manager(mock_service, manager_repo):
     app.dependency_overrides[get_user_service] = lambda: mock_service
     app.dependency_overrides[get_current_user] = lambda: _user_id
     app.dependency_overrides[UserRepository] = lambda: manager_repo
-    app.dependency_overrides[get_session] = _mock_session
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -85,7 +77,6 @@ def client_as_citizen(mock_service, citizen_repo):
     app.dependency_overrides[get_user_service] = lambda: mock_service
     app.dependency_overrides[get_current_user] = lambda: _user_id
     app.dependency_overrides[UserRepository] = lambda: citizen_repo
-    app.dependency_overrides[get_session] = _mock_session
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
