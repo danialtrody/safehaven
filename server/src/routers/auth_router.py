@@ -49,7 +49,7 @@ async def login(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     cookie_response.set_cookie(
-        key="access_token", value=token, httponly=True, secure=True, samesite="lax"
+        key="access_token", value=token, httponly=True, secure=False, samesite="lax"
     )
     return response
 
