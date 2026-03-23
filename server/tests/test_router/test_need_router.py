@@ -204,6 +204,17 @@ def test_create_need_permission_denied_returns_403(client_manager, mock_service)
     assert "shelters you manage" in response.json()["detail"]
 
 
+def test_create_need_shelter_not_found_returns_404(client_manager, mock_service):
+    mock_service.create_need.side_effect = ShelterNotFoundException(
+        "Shelter with id not found."
+    )
+
+    response = client_manager.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
+
+    assert response.status_code == 404
+    assert "not found" in response.json()["detail"].lower()
+
+
 def test_create_need_no_auth_returns_401(client_no_auth):
     response = client_no_auth.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
 

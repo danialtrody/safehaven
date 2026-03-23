@@ -47,6 +47,12 @@ class ShelterRepository(BaseRepository[Shelter]):
         result = await session.execute(query.offset(offset).limit(limit))
         return list(result.scalars().all()), total
 
+    async def get_by_manager_id(self, session: AsyncSession, manager_id: str) -> Shelter | None:
+        result = await session.execute(
+            select(Shelter).where(Shelter.manager_id == manager_id).limit(1)
+        )
+        return result.scalar_one_or_none()
+
 
 @lru_cache
 def get_shelter_repository() -> ShelterRepository:

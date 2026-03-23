@@ -138,6 +138,36 @@ async def test_login_success(auth_service):
     request = LoginRequestDTO(phone_number="+1234567890", password="password")
     response, token = await auth_service.login(request)
     assert response.full_name == user.full_name
+    assert response.shelter_id is None
+    assert token is not None
+
+
+@pytest.mark.asyncio
+async def test_login_manager_includes_shelter_id(auth_service):
+    manager_id = uuid.uuid4()
+    shelter_id = uuid.uuid4()
+    user = User(
+        id=manager_id,
+        full_name="Manager User",
+        phone_number="+1234567890",
+        password_hash="hashed-password",
+        role=UserRole.MANAGER,
+        is_blocked=False,
+        no_show_count=0,
+    )
+    auth_service.repo.get_by_phone_number.return_value = user
+    auth_service.shelter_repo.get_by_manager_id.return_value = Shelter(
+        id=shelter_id,
+        name="Shelter",
+        manager_id=str(manager_id),
+        max_capacity=10,
+        status="OPEN",
+    )
+
+    request = LoginRequestDTO(phone_number="+1234567890", password="password")
+    response, token = await auth_service.login(request)
+
+    assert response.shelter_id == shelter_id
     assert token is not None
 
 @pytest.mark.asyncio
