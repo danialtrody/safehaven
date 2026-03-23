@@ -19,7 +19,6 @@ class CategoryResponseDTO(BaseModel):
     id: uuid.UUID
     name: str
 
-
 # ------------------------------
 # Categories List Response
 # ------------------------------
@@ -28,3 +27,4 @@ class CategoriesListResponseDTO(BaseModel):
     page: int
     limit: int
     total: int
+

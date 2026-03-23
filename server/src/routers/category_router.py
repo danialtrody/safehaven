@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.services.category_service import CategoryService, get_category_service
@@ -6,7 +8,7 @@ from src.dto.category_dto import (
     CategoryResponseDTO,
     CategoriesListResponseDTO,
 )
-from src.dependencies.auth import require_role
+from src.dependencies.auth import require_role, extract_user_id_from_jwt
 from src.models.user_model import User, UserRole
 from src.exceptions import CategoryAlreadyExistsException
 
@@ -15,12 +17,13 @@ _require_manager = require_role(UserRole.MANAGER)
 
 
 # ------------------------------
-# GET /categories — Public
+# GET /categories — authenticated users
 # ------------------------------
 @router.get("", response_model=CategoriesListResponseDTO)
 async def get_categories(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
+    _: UUID = Depends(extract_user_id_from_jwt),
     service: CategoryService = Depends(get_category_service),
 ):
     return await service.get_categories(page=page, limit=limit)

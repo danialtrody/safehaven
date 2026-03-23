@@ -95,14 +95,10 @@ async def test_create_need_shelter_not_found(need_service, mock_shelter_repo, mo
     need_service.shelter_repo = mock_shelter_repo
     need_service.category_repo = mock_category_repo
 
-    from src.exceptions import PermissionDeniedException
+    from src.exceptions import ShelterNotFoundException
 
-    with pytest.raises(PermissionDeniedException) as exc:
+    with pytest.raises(ShelterNotFoundException):
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
-
-    assert "create a need for a shelter" in str(exc.value).lower()
-
-    assert "Only Manager can create a need for a shelter." in str(exc.value)
 
 
 
@@ -159,6 +155,9 @@ async def test_get_shelter_needs_success(need_service, mock_need_repo, mock_shel
         priority="NORMAL",
     )
     mock_need_repo.get_shelter_needs.return_value = ([n1], 1)
+    mock_need_repo.get_shelter_need_categories.return_value = [
+        SimpleNamespace(id=n1.category_id, name="WATER")
+    ]
     need_service.repo = mock_need_repo
     need_service.shelter_repo = mock_shelter_repo
 
@@ -170,6 +169,8 @@ async def test_get_shelter_needs_success(need_service, mock_need_repo, mock_shel
     assert response.page == 1
     assert response.limit == 20
     assert response.total == 1
+    assert len(response.categories) == 1
+    assert response.categories[0].name == "WATER"
     mock_need_repo.get_shelter_needs.assert_awaited_once_with(
         ANY,
         shelter_id,
@@ -178,12 +179,17 @@ async def test_get_shelter_needs_success(need_service, mock_need_repo, mock_shel
         page=1,
         limit=20,
     )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+    )
 
 
 async def test_get_shelter_needs_empty(need_service, mock_need_repo, mock_shelter_repo):
     shelter_id = uuid4()
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
     mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
     need_service.repo = mock_need_repo
     need_service.shelter_repo = mock_shelter_repo
 
@@ -194,6 +200,7 @@ async def test_get_shelter_needs_empty(need_service, mock_need_repo, mock_shelte
     assert response.page == 1
     assert response.limit == 20
     assert response.total == 0
+    assert response.categories == []
 
 
 async def test_get_shelter_needs_with_filters(need_service, mock_need_repo, mock_shelter_repo):
@@ -201,6 +208,7 @@ async def test_get_shelter_needs_with_filters(need_service, mock_need_repo, mock
     cat_id = uuid4()
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
     mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
     need_service.repo = mock_need_repo
     need_service.shelter_repo = mock_shelter_repo
 
@@ -223,6 +231,10 @@ async def test_get_shelter_needs_with_filters(need_service, mock_need_repo, mock
         page=2,
         limit=10,
     )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+    )
 
 
 async def test_get_shelter_needs_multiple_categories(need_service, mock_need_repo, mock_shelter_repo):
@@ -231,6 +243,7 @@ async def test_get_shelter_needs_multiple_categories(need_service, mock_need_rep
     cat_b = uuid4()
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
     mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
     need_service.repo = mock_need_repo
     need_service.shelter_repo = mock_shelter_repo
 
@@ -243,6 +256,10 @@ async def test_get_shelter_needs_multiple_categories(need_service, mock_need_rep
         priority=None,
         page=1,
         limit=20,
+    )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
     )
 
 

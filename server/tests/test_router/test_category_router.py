@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.category_service import get_category_service
+from src.dependencies.auth import extract_user_id_from_jwt
 from src.routers.category_router import _require_manager
 from src.models.user_model import User, UserRole
 from src.dto.category_dto import CategoryResponseDTO, CategoriesListResponseDTO
@@ -54,8 +55,9 @@ def mock_service():
 
 @pytest.fixture
 def client_get(mock_service):
-    """Public GET /categories."""
+    """Authenticated GET /categories."""
     app.dependency_overrides[get_category_service] = lambda: mock_service
+    app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -109,14 +111,14 @@ def test_get_categories_with_pagination(client_get, mock_service):
     mock_service.get_categories.assert_awaited_once_with(page=2, limit=10)
 
 
-def test_get_categories_public_no_auth_returns_200(client_no_auth, mock_service):
+def test_get_categories_no_auth_returns_401(client_no_auth, mock_service):
     mock_service.get_categories.return_value = CategoriesListResponseDTO(
         categories=[], page=1, limit=20, total=0
     )
 
     response = client_no_auth.get("/categories")
 
-    assert response.status_code == 200
+    assert response.status_code == 401
 
 
 # ------------------------------

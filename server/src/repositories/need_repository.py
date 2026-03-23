@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from functools import lru_cache
 from src.repositories.base_repository import BaseRepository
+from src.models.category_model import Category
 from src.models.need_model import Need, NeedPriority
 
 
@@ -38,10 +39,25 @@ class NeedRepository(BaseRepository[Need]):
     ) -> tuple[list[Need], int]:
         conds = self._shelter_need_conditions(shelter_id, category_ids, priority)
         total = await self.count(session, *conds)
-        query = select(Need).where(*conds)
+        query = select(Need).where(*conds).order_by(Need.created_at.desc())
         offset = (page - 1) * limit
         result = await session.execute(query.offset(offset).limit(limit))
         return list(result.scalars().all()), total
+
+    async def get_shelter_need_categories(
+        self,
+        session: AsyncSession,
+        shelter_id: uuid.UUID,
+    ) -> list[Category]:
+        query = (
+            select(Category)
+            .join(Need, Need.category_id == Category.id)
+            .where(Need.shelter_id == str(shelter_id))
+            .order_by(Category.name.asc())
+            .distinct()
+        )
+        result = await session.execute(query)
+        return list(result.scalars().all())
 
 
 @lru_cache

@@ -8,7 +8,12 @@ from src.repositories.need_repository import NeedRepository, get_need_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.repositories.category_repository import CategoryRepository, get_category_repository
 from src.models.need_model import Need, NeedPriority
-from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO, NeedsListResponseDTO
+from src.dto.need_dto import (
+    CreateNeedRequestDTO,
+    NeedCategoryResponseDTO,
+    NeedResponseDTO,
+    NeedsListResponseDTO,
+)
 from src.database import async_session_maker
 from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException
 
@@ -72,8 +77,16 @@ class NeedService:
                 page=page,
                 limit=limit,
             )
+            categories = await self.repo.get_shelter_need_categories(
+                session,
+                shelter_id,
+            )
             return NeedsListResponseDTO(
                 needs=[NeedResponseDTO.model_validate(need) for need in needs],
+                categories=[
+                    NeedCategoryResponseDTO.model_validate(category)
+                    for category in categories
+                ],
                 page=page,
                 limit=limit,
                 total=total,

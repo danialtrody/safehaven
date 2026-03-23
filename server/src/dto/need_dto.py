@@ -45,10 +45,21 @@ class NeedResponseDTO(BaseModel):
 
 
 # ------------------------------
+# Need Category Response
+# ------------------------------
+class NeedCategoryResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+
+
+# ------------------------------
 # Needs List Response
 # ------------------------------
 class NeedsListResponseDTO(BaseModel):
     needs: List[NeedResponseDTO]
+    categories: List[NeedCategoryResponseDTO]
     page: int
     limit: int
     total: int

@@ -39,7 +39,13 @@ _need_response = NeedResponseDTO(
     priority="NORMAL",
 )
 
-_needs_list_response = NeedsListResponseDTO(needs=[_need_response], page=1, limit=20, total=1)
+_needs_list_response = NeedsListResponseDTO(
+    needs=[_need_response],
+    categories=[{"id": str(_need_response.category_id), "name": "WATER"}],
+    page=1,
+    limit=20,
+    total=1,
+)
 
 
 _mock_manager = User(
@@ -102,6 +108,8 @@ def test_get_shelter_needs_success(client_auth, mock_service):
     data = response.json()
     assert len(data["needs"]) == 1
     assert data["needs"][0]["title"] == "Water bottles"
+    assert len(data["categories"]) == 1
+    assert data["categories"][0]["name"] == "WATER"
     assert data["page"] == 1
     assert data["limit"] == 20
     mock_service.get_shelter_needs.assert_awaited_once_with(
@@ -115,7 +123,7 @@ def test_get_shelter_needs_success(client_auth, mock_service):
 
 def test_get_shelter_needs_with_filters(client_auth, mock_service):
     mock_service.get_shelter_needs.return_value = NeedsListResponseDTO(
-        needs=[], page=2, limit=10, total=0
+        needs=[], categories=[], page=2, limit=10, total=0
     )
     cat_id = uuid.uuid4()
     response = client_auth.get(
@@ -136,7 +144,7 @@ def test_get_shelter_needs_with_filters(client_auth, mock_service):
 
 def test_get_shelter_needs_multiple_category_ids(client_auth, mock_service):
     mock_service.get_shelter_needs.return_value = NeedsListResponseDTO(
-        needs=[], page=1, limit=20, total=0
+        needs=[], categories=[], page=1, limit=20, total=0
     )
     cat1 = uuid.uuid4()
     cat2 = uuid.uuid4()

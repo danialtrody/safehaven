@@ -18,7 +18,8 @@ class ShelterRepository(BaseRepository[Shelter]):
     ) -> list:
         conds: list = []
         if city is not None:
-            conds.append(Shelter.city.ilike(f"%{city}%"))
+            safe_city = city.replace("%", r"\%").replace("_", r"\_")
+            conds.append(Shelter.city.ilike(f"%{safe_city}%", escape="\\"))
         if status is not None:
             conds.append(Shelter.status == status)
         if wheelchair is not None:
