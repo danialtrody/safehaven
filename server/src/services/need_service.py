@@ -31,7 +31,7 @@ class NeedService:
             async with session.begin():
                 shelter = await self.shelter_repo.get_by_id(session, shelter_id)
                 if shelter is None:
-                    raise PermissionDeniedException("Only Manager can create a need for a shelter.")
+                    raise ShelterNotFoundException()
                 if shelter.manager_id != str(manager_id):
                     raise PermissionDeniedException(
                         "You can only add needs to shelters you manage."
