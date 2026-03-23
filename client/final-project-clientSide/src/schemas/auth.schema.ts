@@ -31,10 +31,10 @@ export const updateProfileSchema = z.object({
   .superRefine((data, ctx) => {
     const hasNew = Boolean(data.new_password && data.new_password.length > 0);
     if (hasNew) {
-      if ((data.new_password?.length ?? 0) < 6) {
+      if ((data.new_password?.length ?? 0) < 8) {
         ctx.addIssue({
           code: 'custom',
-          message: 'Password must be at least 6 characters',
+          message: 'Password must be at least 8 characters',
           path: ['new_password'],
         });
       }

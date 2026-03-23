@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -38,13 +38,8 @@ function initialsFromName(name: string) {
     .join('');
 }
 
-/** Heroicons v2 solid HandRaised — tiled as a subtle background (helping / reach-out gesture). */
-const HELPING_HAND_PATH =
-  'M10.5 1.875a1.125 1.125 0 0 1 2.25 0v8.219c.517.162 1.02.382 1.5.659V3.375a1.125 1.125 0 0 1 2.25 0v10.937a4.505 4.505 0 0 0-3.25 2.373 8.963 8.963 0 0 1 4-.935A.75.75 0 0 0 18 15v-2.266a3.368 3.368 0 0 1 .988-2.37 1.125 1.125 0 0 1 1.591 1.59 1.118 1.118 0 0 0-.329.79v3.006h-.005a6 6 0 0 1-1.752 4.007l-1.736 1.736a6 6 0 0 1-4.242 1.757H10.5a7.5 7.5 0 0 1-7.5-7.5V6.375a1.125 1.125 0 0 1 2.25 0v5.519c.46-.452.965-.832 1.5-1.141V3.375a1.125 1.125 0 0 1 2.25 0v6.526c.495-.1.997-.151 1.5-.151V1.875Z';
-
 export default function UpdateProfileForm() {
   const theme = useTheme();
-  const stripPatternId = useId().replace(/:/g, '');
   const { user, updateUser: syncSession } = useAuth();
   const [showPw, setShowPw] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
@@ -83,7 +78,7 @@ export default function UpdateProfileForm() {
     setError(null);
     setLoading(true);
     try {
-      const updated = await authApi.updateUser(user.id, {
+      const updated = await authApi.updateUser({
         full_name: data.full_name,
         phone_number: data.phone_number,
         ...(data.new_password && data.new_password.length > 0
@@ -161,28 +156,9 @@ export default function UpdateProfileForm() {
               position: 'absolute',
               inset: 0,
               opacity: 0.15,
-              pointerEvents: 'none',
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
             }}
-            aria-hidden
-          >
-            <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-              <defs>
-                <pattern
-                  id={stripPatternId}
-                  x="0"
-                  y="0"
-                  width="72"
-                  height="72"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <g fill="#ffffff" transform="translate(36, 36) rotate(-10) translate(-12, -12)">
-                    <path d={HELPING_HAND_PATH} />
-                  </g>
-                </pattern>
-              </defs>
-              <rect width="100%" height="100%" fill={`url(#${stripPatternId})`} />
-            </svg>
-          </Box>
+          />
           <Stack spacing={2.5} sx={{ position: 'relative' }}>
             <Stack direction="row" alignItems="center" spacing={1}>
               <AutoAwesome sx={{ fontSize: 20, opacity: 0.95 }} />
@@ -204,6 +180,15 @@ export default function UpdateProfileForm() {
             >
               {initials || '?'}
             </Avatar>
+
+            <Box>
+              <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.2 }}>
+                {user.full_name}
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.88 }}>
+                Shape how others see you in SafeHaven.
+              </Typography>
+            </Box>
 
             <Stack direction="row" flexWrap="wrap" gap={1}>
               <Chip

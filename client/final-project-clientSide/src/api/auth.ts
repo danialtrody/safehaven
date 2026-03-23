@@ -25,6 +25,25 @@ function delay(ms = 500) {
   return new Promise((res) => setTimeout(res, ms));
 }
 
+/** Same key as AuthContext — current session user (mock / future JWT cookie). */
+const AUTH_USER_STORAGE_KEY = 'auth_user';
+
+function readSessionLoginResponse(): LoginResponse | null {
+  try {
+    const raw = localStorage.getItem(AUTH_USER_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as LoginResponse;
+  } catch {
+    return null;
+  }
+}
+
+function getSessionUserId(): string {
+  const session = readSessionLoginResponse();
+  if (!session?.id) throw new Error('Not signed in');
+  return session.id;
+}
+
 // ── Auth API ─────────────────────────────────────────────────
 
 export const authApi = {
@@ -100,10 +119,20 @@ export const authApi = {
   },
 
   async updateUser(
-    userId: string,
     data: Partial<{ full_name: string; phone_number: string; password: string }>,
   ): Promise<LoginResponse> {
+    // --- REAL FETCH (example: server may return only changed fields) ---
+    // const res = await fetch(`${BASE_URL}/users/me`, {
+    //   method: 'PATCH',
+    //   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    //   body: JSON.stringify(data),
+    // });
+    // if (!res.ok) throw new Error(...);
+    // const body = (await res.json()) as Partial<LoginResponse>;
+    // return body; // AuthContext.updateUser merges: { ...prev, ...patch }
+
     await delay();
+    const userId = getSessionUserId();
     const users = getUsers();
     const userIndex = users.findIndex((u) => u.id === userId);
     if (userIndex === -1) throw new Error('User not found');
@@ -128,7 +157,7 @@ export const authApi = {
     copy[userIndex] = next;
     saveUsers(copy);
 
-    const { password: _, ...response } = next;
-    return response as LoginResponse;
+    const { password: _, ...fullResponse } = next;
+    return fullResponse;
   },
 };
