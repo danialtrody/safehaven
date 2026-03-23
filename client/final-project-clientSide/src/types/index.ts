@@ -55,7 +55,7 @@ export interface CreateShelterRequest {
   is_wheelchair_accessible: boolean;
   contact_phone: string;
   pet_friendly: boolean;
-  opening_hours: string;
+  opening_hours?: string;
 }
 
 export interface ShelterResponse {

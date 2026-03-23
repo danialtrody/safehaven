@@ -9,9 +9,8 @@ import {
   Paper,
   Stack,
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
-import { useAuth } from '../context/AuthContext';
 import HomeIcon from '@mui/icons-material/Home';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PhoneIcon from '@mui/icons-material/Phone';
@@ -22,9 +21,9 @@ import AccessibleIcon from '@mui/icons-material/Accessible';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
 export default function ShelterDetailPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const { shelter, loading, error } = useShelter(user?.shelter_id);
+  const { id } = useParams<{ id: string }>();
+  const { shelter, loading, error } = useShelter(id);
 
   if (loading) {
     return (

@@ -14,7 +14,7 @@ export function useShelters() {
   async function loadShelters() {
     try {
       const data = await shelterApi.getAll();
-      setShelters(data);
+      setShelters(data.shelters ?? []);
     } catch (error) {
       setError(error as Error);
     } finally {
