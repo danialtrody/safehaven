@@ -10,7 +10,7 @@ from src.repositories.category_repository import CategoryRepository, get_categor
 from src.models.need_model import Need
 from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO
 from src.database import async_session_maker
-from src.exceptions import PermissionDeniedException, CategoryNotFoundException
+from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException
 
 
 class NeedService:
@@ -31,7 +31,7 @@ class NeedService:
             async with session.begin():
                 shelter = await self.shelter_repo.get_by_id(session, shelter_id)
                 if shelter is None:
-                    raise PermissionDeniedException("Only Manager can create a need for a shelter.")
+                    raise ShelterNotFoundException()
                 if shelter.manager_id != str(manager_id):
                     raise PermissionDeniedException(
                         "You can only add needs to shelters you manage."

@@ -1,6 +1,6 @@
 from functools import lru_cache
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from src.repositories.base_repository import BaseRepository
 from src.models.category_model import Category
 
@@ -10,7 +10,7 @@ class CategoryRepository(BaseRepository[Category]):
         super().__init__(Category)
 
     async def get_by_name(self, session: AsyncSession, name: str) -> Category | None:
-        result = await session.execute(select(Category).where(Category.name == name))
+        result = await session.execute(select(Category).where(func.lower(Category.name) == name.lower()))
         return result.scalar_one_or_none()
 
 
