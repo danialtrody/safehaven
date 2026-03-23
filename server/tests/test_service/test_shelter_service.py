@@ -1,11 +1,19 @@
-import pytest
-from unittest.mock import AsyncMock, ANY
 from uuid import uuid4
+from unittest.mock import ANY, AsyncMock
+
+import pytest
+from pydantic import ValidationError
+
 from src.services.shelter_service import ShelterService
 from src.models.shelter_model import Shelter
-from src.dto.shelter_dto import CreateShelterRequestDTO, AddressDTO, ShelterResponseDTO
-pytestmark = pytest.mark.asyncio
-
+from src.dto.shelter_dto import (
+    AddressDTO,
+    CreateShelterRequestDTO,
+    ShelterResponseDTO,
+    UpdateAddressDTO,
+    UpdateShelterRequestDTO,
+)
+from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 # ------------------------------
 # Fixtures
 # ------------------------------
@@ -66,9 +74,6 @@ async def test_create_shelter_success(shelter_service, mock_repo):
 
 
 async def test_create_shelter_invalid_phone(shelter_service):
-    from pydantic import ValidationError
-
-
     with pytest.raises(ValidationError):
         CreateShelterRequestDTO(
             name="Shelter",
@@ -88,8 +93,7 @@ async def test_create_shelter_repo_failure(shelter_service, mock_repo):
     mock_repo.create.side_effect = Exception("DB error")
     shelter_service.repo = mock_repo
 
-    from pytest import raises
-    with raises(Exception) as exc:
+    with pytest.raises(Exception) as exc:
         await shelter_service.create_shelter(valid_shelter_dto, manager_id)
     assert str(exc.value) == "DB error"
 
@@ -180,8 +184,6 @@ async def test_get_shelter_by_id_success(shelter_service, mock_repo):
 
 
 async def test_get_shelter_by_id_not_found(shelter_service, mock_repo):
-    from src.exceptions import ShelterNotFoundException
-
     mock_repo.get_by_id.return_value = None
 
     with pytest.raises(ShelterNotFoundException):
@@ -192,8 +194,6 @@ async def test_get_shelter_by_id_not_found(shelter_service, mock_repo):
 # update_shelter
 # ------------------------------
 async def test_update_shelter_success(shelter_service, mock_repo):
-    from src.dto.shelter_dto import UpdateShelterRequestDTO
-
     shelter_id = uuid4()
     manager_id = uuid4()
 
@@ -242,9 +242,6 @@ async def test_update_shelter_success(shelter_service, mock_repo):
 
 
 async def test_update_shelter_not_found(shelter_service, mock_repo):
-    from src.exceptions import ShelterNotFoundException
-    from src.dto.shelter_dto import UpdateShelterRequestDTO
-
     mock_repo.get_by_id.return_value = None
 
     with pytest.raises(ShelterNotFoundException):
@@ -253,8 +250,6 @@ async def test_update_shelter_not_found(shelter_service, mock_repo):
 
 
 async def test_update_shelter_address_flattened(shelter_service, mock_repo):
-    from src.dto.shelter_dto import UpdateShelterRequestDTO, UpdateAddressDTO
-
     shelter_id = uuid4()
     manager_id = uuid4()
 
@@ -298,8 +293,6 @@ async def test_update_shelter_address_flattened(shelter_service, mock_repo):
 
 
 async def test_update_shelter_empty_body_returns_unchanged(shelter_service, mock_repo):
-    from src.dto.shelter_dto import UpdateShelterRequestDTO
-
     shelter_id = uuid4()
     manager_id = uuid4()
 
@@ -327,9 +320,6 @@ async def test_update_shelter_empty_body_returns_unchanged(shelter_service, mock
 
 
 async def test_update_shelter_wrong_manager_raises_permission_denied(shelter_service, mock_repo):
-    from src.exceptions import PermissionDeniedException
-    from src.dto.shelter_dto import UpdateShelterRequestDTO
-
     shelter_id = uuid4()
     manager_id = uuid4()
     different_manager_id = uuid4()

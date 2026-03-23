@@ -1,6 +1,5 @@
 import pytest
 import uuid
-from unittest.mock import AsyncMock
 from fastapi.testclient import TestClient
 
 from src.app import app
@@ -17,11 +16,6 @@ from src.exceptions import (
 # ------------------------------
 # Fixtures
 # ------------------------------
-@pytest.fixture
-def mock_service():
-    return AsyncMock()
-
-
 @pytest.fixture
 def client(mock_service):
     app.dependency_overrides[get_auth_service] = lambda: mock_service

@@ -14,8 +14,6 @@ from src.exceptions import (
     InvalidRegistrationDataException,
 )
 
-pytestmark = pytest.mark.asyncio
-
 # ------------------------------
 # Fixtures
 # ------------------------------

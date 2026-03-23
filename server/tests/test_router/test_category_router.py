@@ -1,6 +1,5 @@
 import pytest
 import uuid
-from unittest.mock import AsyncMock
 from fastapi.testclient import TestClient
 
 from src.app import app
@@ -40,11 +39,6 @@ _mock_manager = User(
 # ------------------------------
 # Fixtures
 # ------------------------------
-@pytest.fixture
-def mock_service():
-    return AsyncMock()
-
-
 @pytest.fixture
 def client(mock_service):
     """Authenticated client with mocked category service."""

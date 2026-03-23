@@ -1,13 +1,13 @@
-import pytest
-from unittest.mock import AsyncMock
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from uuid import uuid4
+
+import pytest
 
 from src.services.category_service import CategoryService
 from src.dto.category_dto import CreateCategoryRequestDTO, CategoryResponseDTO
+from src.exceptions import CategoryAlreadyExistsException
 
-
-pytestmark = pytest.mark.asyncio
 
 
 # ------------------------------
@@ -50,8 +50,6 @@ async def test_create_category_already_exists(category_service, mock_category_re
         name=valid_category_dto.name,
     )
     category_service.repo = mock_category_repo
-
-    from src.exceptions import CategoryAlreadyExistsException
 
     with pytest.raises(CategoryAlreadyExistsException) as exc:
         await category_service.create_category(valid_category_dto)

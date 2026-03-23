@@ -1,7 +1,9 @@
-import pytest
-from unittest.mock import AsyncMock
 import uuid
+from unittest.mock import AsyncMock
+
+import pytest
 from sqlalchemy.exc import IntegrityError
+
 from src.services.user_service import UserService
 from src.models.user_model import User, UserRole
 from src.dto.user_dto import (
@@ -11,9 +13,8 @@ from src.dto.user_dto import (
     BlockUserResponseDTO,
     RecordNoShowResponseDTO,
 )
+from src.exceptions import PermissionDeniedException, UserNotFoundException
 
-
-pytestmark = pytest.mark.asyncio
 
 # ------------------------------
 # Fixtures
@@ -70,8 +71,6 @@ async def test_update_profile_permission_denied(user_service, mock_repo):
 
     update_dto = UpdateProfileRequestDTO(full_name="New Name")
 
-    from src.exceptions import PermissionDeniedException
-
     with pytest.raises(PermissionDeniedException):
         await user_service.update_profile(existing_user_id, update_dto)
 
@@ -79,8 +78,6 @@ async def test_update_profile_integrity_error(user_service, mock_repo):
     mock_repo.update_profile.side_effect = IntegrityError("msg", "params", "orig")
 
     update_dto = UpdateProfileRequestDTO(full_name="New Name")
-
-    from src.exceptions import PermissionDeniedException
 
     with pytest.raises(PermissionDeniedException):
         await user_service.update_profile(existing_user_id, update_dto)
@@ -135,8 +132,6 @@ async def test_set_block_status_user_not_found(user_service, mock_repo):
     mock_repo.set_block_status.return_value = None
 
     block_dto = BlockUserRequestDTO(is_blocked=True)
-
-    from src.exceptions import UserNotFoundException
 
     with pytest.raises(UserNotFoundException):
         await user_service.set_block_status(existing_user_id, block_dto)
@@ -230,8 +225,6 @@ async def test_record_no_show_on_already_blocked_citizen_raises_permission_denie
     )
     mock_repo.get_by_id.return_value = blocked_citizen
 
-    from src.exceptions import PermissionDeniedException
-
     with pytest.raises(PermissionDeniedException):
         await user_service.record_no_show(existing_user_id)
 
@@ -250,8 +243,6 @@ async def test_record_no_show_on_manager_raises_permission_denied(user_service, 
     )
     mock_repo.get_by_id.return_value = manager
 
-    from src.exceptions import PermissionDeniedException
-
     with pytest.raises(PermissionDeniedException):
         await user_service.record_no_show(existing_user_id)
 
@@ -260,8 +251,6 @@ async def test_record_no_show_on_manager_raises_permission_denied(user_service, 
 
 async def test_record_no_show_user_not_found(user_service, mock_repo):
     mock_repo.get_by_id.return_value = None
-
-    from src.exceptions import UserNotFoundException
 
     with pytest.raises(UserNotFoundException):
         await user_service.record_no_show(existing_user_id)
