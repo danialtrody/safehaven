@@ -51,6 +51,8 @@ async def create_need(
 ):
     try:
         return await service.create_need(shelter_id, UUID(current_user.id), data)
+    except ShelterNotFoundException as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except CategoryNotFoundException as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except PermissionDeniedException as error:

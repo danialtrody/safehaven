@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, ConfigDict
 import uuid
+from typing import Optional
 from src.models.user_model import UserRole
 from src.dto.shelter_dto import CreateShelterRequestDTO
 
@@ -48,3 +49,4 @@ class LoginResponseDTO(BaseModel):
     role: UserRole
     is_blocked: bool
     no_show_count: int
+    shelter_id: Optional[uuid.UUID] = None
