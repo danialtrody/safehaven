@@ -79,6 +79,7 @@ def _make_login_response() -> LoginResponseDTO:
         role=UserRole.CITIZEN,
         is_blocked=False,
         no_show_count=0,
+        shelter_id=None,
     )
 
 
@@ -132,6 +133,7 @@ def test_login_success_returns_200_and_sets_cookie(client, mock_service):
 
     assert response.status_code == 200
     assert response.json()["full_name"] == "Test User"
+    assert response.json()["shelter_id"] is None
     assert "access_token" in response.cookies
 
 

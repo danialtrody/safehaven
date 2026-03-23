@@ -24,7 +24,7 @@ async def extract_user_id_from_jwt(
     request: Request,
     repo: UserRepository = Depends(get_user_repository),
 ) -> UUID:
-    """Decodes the JWT token from the request header and returns the authenticated user."""
+    """Decodes JWT from cookie, validates user exists and is not blocked; returns user id (UUID)."""
     token = request.cookies.get("access_token")
     if not token:
         raise HTTPException(

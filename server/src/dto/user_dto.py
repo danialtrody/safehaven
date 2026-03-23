@@ -7,7 +7,7 @@ import uuid
 # ------------------------------
 class UpdateProfileRequestDTO(BaseModel):
     full_name: Optional[str] = Field(None, min_length=2, max_length=50)
-    phone_number: Optional[str] = Field(None, min_length=3, max_length=20, pattern=r"^\+?[0-9]{9,15}$")
+    phone_number: Optional[str] = Field(None, min_length=3, max_length=20, pattern=r"^[0-9]{9,15}$")
     password: Optional[str] = Field(None, min_length=8, max_length=128)
 
 

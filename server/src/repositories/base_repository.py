@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete
+from sqlalchemy import func, select, update, delete
 from typing import Type, TypeVar, Generic
 import uuid
 
@@ -22,6 +22,14 @@ class BaseRepository(Generic[T]):
     async def get_all(self, session: AsyncSession) -> list[T]:
         result = await session.execute(select(self.model))
         return result.scalars().all()
+
+    async def count(self, session: AsyncSession, *whereclause) -> int:
+        """Count rows for this model, optionally filtered by WHERE clause(s)."""
+        stmt = select(func.count()).select_from(self.model)
+        if whereclause:
+            stmt = stmt.where(*whereclause)
+        result = await session.execute(stmt)
+        return int(result.scalar_one())
 
     async def create(self, session: AsyncSession, obj: T) -> T:
         session.add(obj)

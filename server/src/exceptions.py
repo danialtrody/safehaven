@@ -28,6 +28,7 @@ class CategoryAlreadyExistsException(Exception):
     pass
 
 
+
 class CategoryNotFoundException(Exception):
     """Raised when a category is not found."""
     pass

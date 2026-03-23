@@ -23,6 +23,18 @@ def mock_session():
     return session
 
 
+def _exec_count_result(total: int) -> MagicMock:
+    r = MagicMock()
+    r.scalar_one.return_value = total
+    return r
+
+
+def _exec_list_result(items: list) -> MagicMock:
+    r = MagicMock()
+    r.scalars.return_value.all.return_value = items
+    return r
+
+
 def make_shelter(city: str = "Haifa", status: ShelterStatus = ShelterStatus.OPEN, wheelchair: bool = True) -> Shelter:
     return Shelter(
         id=uuid.uuid4(),
@@ -47,23 +59,23 @@ def make_shelter(city: str = "Haifa", status: ShelterStatus = ShelterStatus.OPEN
 # ------------------------------
 async def test_get_all_shelters_no_filters(repo, mock_session):
     shelters = [make_shelter(), make_shelter()]
-    result = MagicMock()
-    result.scalars.return_value.all.return_value = shelters
-    mock_session.execute.return_value = result
-    mock_session.scalar.return_value = 2
+    mock_session.execute.side_effect = [
+        _exec_count_result(2),
+        _exec_list_result(shelters),
+    ]
 
     found, total = await repo.get_all_shelters(mock_session)
 
     assert found == shelters
     assert total == 2
-    mock_session.execute.assert_awaited_once()
+    assert mock_session.execute.await_count == 2
 
 
 async def test_get_all_shelters_empty(repo, mock_session):
-    result = MagicMock()
-    result.scalars.return_value.all.return_value = []
-    mock_session.execute.return_value = result
-    mock_session.scalar.return_value = 0
+    mock_session.execute.side_effect = [
+        _exec_count_result(0),
+        _exec_list_result([]),
+    ]
 
     found, total = await repo.get_all_shelters(mock_session)
 
@@ -76,24 +88,24 @@ async def test_get_all_shelters_empty(repo, mock_session):
 # ------------------------------
 async def test_get_all_shelters_filter_by_city(repo, mock_session):
     shelter = make_shelter(city="TLV")
-    result = MagicMock()
-    result.scalars.return_value.all.return_value = [shelter]
-    mock_session.execute.return_value = result
-    mock_session.scalar.return_value = 1
+    mock_session.execute.side_effect = [
+        _exec_count_result(1),
+        _exec_list_result([shelter]),
+    ]
 
     found, total = await repo.get_all_shelters(mock_session, city="TLV")
 
     assert len(found) == 1
     assert found[0].city == "TLV"
-    mock_session.execute.assert_awaited_once()
+    assert mock_session.execute.await_count == 2
 
 
 async def test_get_all_shelters_filter_by_status(repo, mock_session):
     shelter = make_shelter(status=ShelterStatus.FULL)
-    result = MagicMock()
-    result.scalars.return_value.all.return_value = [shelter]
-    mock_session.execute.return_value = result
-    mock_session.scalar.return_value = 1
+    mock_session.execute.side_effect = [
+        _exec_count_result(1),
+        _exec_list_result([shelter]),
+    ]
 
     found, total = await repo.get_all_shelters(mock_session, status=ShelterStatus.FULL)
 
@@ -103,10 +115,10 @@ async def test_get_all_shelters_filter_by_status(repo, mock_session):
 
 async def test_get_all_shelters_filter_by_wheelchair(repo, mock_session):
     shelter = make_shelter(wheelchair=True)
-    result = MagicMock()
-    result.scalars.return_value.all.return_value = [shelter]
-    mock_session.execute.return_value = result
-    mock_session.scalar.return_value = 1
+    mock_session.execute.side_effect = [
+        _exec_count_result(1),
+        _exec_list_result([shelter]),
+    ]
 
     found, total = await repo.get_all_shelters(mock_session, wheelchair=True)
 
@@ -116,17 +128,17 @@ async def test_get_all_shelters_filter_by_wheelchair(repo, mock_session):
 
 async def test_get_all_shelters_all_filters_combined(repo, mock_session):
     shelter = make_shelter(city="Haifa", status=ShelterStatus.OPEN, wheelchair=False)
-    result = MagicMock()
-    result.scalars.return_value.all.return_value = [shelter]
-    mock_session.execute.return_value = result
-    mock_session.scalar.return_value = 1
+    mock_session.execute.side_effect = [
+        _exec_count_result(1),
+        _exec_list_result([shelter]),
+    ]
 
     found, total = await repo.get_all_shelters(
         mock_session, city="Haifa", status=ShelterStatus.OPEN, wheelchair=False
     )
 
     assert len(found) == 1
-    mock_session.execute.assert_awaited_once()
+    assert mock_session.execute.await_count == 2
 
 
 # ------------------------------

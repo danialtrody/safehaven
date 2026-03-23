@@ -85,6 +85,31 @@ async def test_get_all_empty(repo, mock_session):
 
 
 # ------------------------------
+# count
+# ------------------------------
+async def test_count_no_filters(repo, mock_session):
+    result = MagicMock()
+    result.scalar_one.return_value = 5
+    mock_session.execute.return_value = result
+
+    n = await repo.count(mock_session)
+
+    assert n == 5
+    mock_session.execute.assert_awaited_once()
+
+
+async def test_count_with_where(repo, mock_session):
+    result = MagicMock()
+    result.scalar_one.return_value = 1
+    mock_session.execute.return_value = result
+
+    n = await repo.count(mock_session, User.phone_number == "+123")
+
+    assert n == 1
+    mock_session.execute.assert_awaited_once()
+
+
+# ------------------------------
 # create
 # ------------------------------
 async def test_create_adds_flushes_and_refreshes(repo, mock_session):

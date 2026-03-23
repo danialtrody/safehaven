@@ -5,7 +5,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.category_repository import CategoryRepository, get_category_repository
 from src.models.category_model import Category
-from src.dto.category_dto import CreateCategoryRequestDTO, CategoryResponseDTO
+from src.dto.category_dto import (
+    CreateCategoryRequestDTO,
+    CategoryResponseDTO,
+    CategoriesListResponseDTO,
+)
 from src.database import async_session_maker
 from src.exceptions import CategoryAlreadyExistsException
 
@@ -28,6 +32,25 @@ class CategoryService:
                 category = Category(name=data.name)
                 created = await self.repo.create(session, category)
                 return CategoryResponseDTO.model_validate(created)
+
+    async def get_categories(
+        self,
+        page: int = 1,
+        limit: int = 20,
+    ) -> CategoriesListResponseDTO:
+        async with self.session_maker() as session:
+            total = await self.repo.count(session)
+            categories = await self.repo.get_all_categories(
+                session, page=page, limit=limit
+            )
+            return CategoriesListResponseDTO(
+                categories=[
+                    CategoryResponseDTO.model_validate(c) for c in categories
+                ],
+                page=page,
+                limit=limit,
+                total=total,
+            )
 
 
 # ------------------------------
