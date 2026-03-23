@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py[cod]
+*.log
+*.sqlite3
+
+# Env / Secrets
+.env
+.env.*
+
+
+# Database / Migrations
+*.db
+*.sqlite
+migrations/
+
+
+# JWT / Temporary tokens
+*.jwt
+
+venv
+.vscode
