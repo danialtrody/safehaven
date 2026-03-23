@@ -8,25 +8,24 @@ import {
   Button,
   Paper,
   Stack,
-} from "@mui/material";
-import { useNavigate } from "react-router-dom";
-import { useShelter } from "../hooks/useShelter";
-import { useAuth } from "../context/AuthContext";
-import HomeIcon from "@mui/icons-material/Home";
-import LocationOnIcon from "@mui/icons-material/LocationOn";
-import PhoneIcon from "@mui/icons-material/Phone";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import PeopleIcon from "@mui/icons-material/People";
-import PetsIcon from "@mui/icons-material/Pets";
-import AccessibleIcon from "@mui/icons-material/Accessible";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+} from '@mui/material';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useShelter } from '../hooks/useShelter';
+import HomeIcon from '@mui/icons-material/Home';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import PhoneIcon from '@mui/icons-material/Phone';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import PeopleIcon from '@mui/icons-material/People';
+import PetsIcon from '@mui/icons-material/Pets';
+import AccessibleIcon from '@mui/icons-material/Accessible';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+
 
 export default function ShelterDetailPage() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const { shelter, loading, error } = useShelter(user?.id);
-  console.log("shelterid", shelter?.id);
-  console.log("user id", user?.id);
+  const { id } = useParams<{ id: string }>();
+  const { shelter, loading, error } = useShelter(id);
+
 
   if (loading) {
     return (
@@ -64,8 +63,8 @@ export default function ShelterDetailPage() {
         startIcon={<ArrowBackIcon />}
         onClick={() => navigate(-1)}
         sx={{ mb: 2 }}
-      >
-        Back
+      >  
+        Back to Dashboard
       </Button>
 
       <Paper elevation={3} sx={{ borderRadius: 4, overflow: "hidden" }}>

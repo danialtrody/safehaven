@@ -1,8 +1,8 @@
-import { AppBar, Toolbar, Typography, Button, Box, Chip } from '@mui/material';
-import { Link, useNavigate } from 'react-router-dom';
-import HomeWorkIcon from '@mui/icons-material/HomeWork';
-import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { AppBar, Toolbar, Typography, Button, Box, Chip } from "@mui/material";
+import { Link, useNavigate } from "react-router-dom";
+import HomeWorkIcon from "@mui/icons-material/HomeWork";
+import { useState } from "react";
+import { useAuth } from "../context/AuthContext";
 
 function AppLogo() {
   const [imgFailed, setImgFailed] = useState(false);
@@ -12,16 +12,15 @@ function AppLogo() {
       <img
         src="/logo.png"
         alt="Shelter App"
-        style={{ height: 36, width: 'auto', objectFit: 'contain' }}
+        style={{ height: 36, width: "auto", objectFit: "contain" }}
         onError={() => setImgFailed(true)}
       />
     );
   }
 
-
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <HomeWorkIcon sx={{ color: 'white' }} />
+    <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+      <HomeWorkIcon sx={{ color: "white" }} />
       <Typography variant="h6" fontWeight={700} color="white">
         Shelter App
       </Typography>
@@ -35,17 +34,15 @@ export default function Header() {
 
   const handleLogout = () => {
     logout();
-    navigate('/');
-
-  
+    navigate("/");
   };
 
   return (
     <AppBar position="static" color="primary" elevation={2}>
-      <Toolbar sx={{ justifyContent: 'space-between' }}>
+      <Toolbar sx={{ justifyContent: "space-between" }}>
         <AppLogo />
 
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Button
             component={Link}
             to="/"
@@ -58,17 +55,21 @@ export default function Header() {
             <>
               <Chip
                 label={`${user?.full_name} · ${user?.role}`}
-                sx={{ color: 'white', borderColor: 'rgba(255,255,255,0.5)', bgcolor: 'rgba(255,255,255,0.15)' }}
+                sx={{
+                  color: "white",
+                  borderColor: "rgba(255,255,255,0.5)",
+                  bgcolor: "rgba(255,255,255,0.15)",
+                }}
                 variant="outlined"
                 size="small"
               />
-              {user?.role === 'MANAGER' && (
+              {user?.role === "MANAGER" && (
                 <Button
                   component={Link}
-                  to={`/shelters/${user?.id}`}
+                  to={`/shelters/${user?.shelter_id}`}
                   color="inherit"
                   variant="outlined"
-                  sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
+                  sx={{ borderColor: "rgba(255,255,255,0.5)" }}
                 >
                   View My Shelter
                 </Button>
@@ -76,7 +77,7 @@ export default function Header() {
               <Button
                 color="inherit"
                 variant="outlined"
-                sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
+                sx={{ borderColor: "rgba(255,255,255,0.5)" }}
                 onClick={handleLogout}
               >
                 Logout
@@ -89,7 +90,7 @@ export default function Header() {
                 to="/login"
                 variant="outlined"
                 color="inherit"
-                sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
+                sx={{ borderColor: "rgba(255,255,255,0.5)" }}
               >
                 Login
               </Button>
@@ -98,7 +99,10 @@ export default function Header() {
                 to="/register"
                 variant="outlined"
                 color="inherit"
-                sx={{ borderColor: 'rgba(255,255,255,0.5)', bgcolor: 'success.main' }}
+                sx={{
+                  borderColor: "rgba(255,255,255,0.5)",
+                  bgcolor: "success.main",
+                }}
               >
                 Register
               </Button>
