@@ -8,6 +8,7 @@ import enum
 
 if TYPE_CHECKING:
     from src.models.shelter_model import Shelter
+    from src.models.pledge_model import Pledge
 
 
 # ------------------------------
@@ -32,3 +33,4 @@ class User(Base, BaseEntity):
     is_blocked: Mapped[bool] = mapped_column(Boolean, default=False)
     
     shelters: Mapped[list["Shelter"]] = relationship("Shelter", back_populates="manager")
+    pledges: Mapped[list["Pledge"]] = relationship("Pledge", back_populates="citizen")
