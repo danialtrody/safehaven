@@ -53,6 +53,7 @@ export default function ShelterDetailPage() {
         onClick={() => navigate(-1)}
         sx={{ mb: 2 }}
       >
+        
         Back to Dashboard
       </Button>
 
