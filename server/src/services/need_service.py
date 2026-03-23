@@ -10,12 +10,18 @@ from src.repositories.category_repository import CategoryRepository, get_categor
 from src.models.need_model import Need, NeedPriority
 from src.dto.need_dto import (
     CreateNeedRequestDTO,
+    UpdateNeedRequestDTO,
     NeedCategoryResponseDTO,
     NeedResponseDTO,
     NeedsListResponseDTO,
 )
 from src.database import async_session_maker
-from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException
+from src.exceptions import (
+    PermissionDeniedException,
+    CategoryNotFoundException,
+    ShelterNotFoundException,
+    NeedNotFoundException,
+)
 
 
 class NeedService:
@@ -91,6 +97,40 @@ class NeedService:
                 limit=limit,
                 total=total,
             )
+
+    async def update_need(
+        self,
+        shelter_id: UUID,
+        need_id: UUID,
+        manager_id: UUID,
+        data: UpdateNeedRequestDTO,
+    ) -> NeedResponseDTO:
+        async with self.session_maker() as session:
+            async with session.begin():
+                shelter = await self.shelter_repo.get_by_id(session, shelter_id)
+                if shelter is None:
+                    raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+                if shelter.manager_id != str(manager_id):
+                    raise PermissionDeniedException(
+                        "You can only update needs in shelters you manage."
+                    )
+
+                need = await self.repo.get_by_id(session, need_id)
+                if need is None or need.shelter_id != str(shelter_id):
+                    raise NeedNotFoundException(f"Need with id {need_id} not found.")
+
+                payload = data.model_dump(exclude_unset=True)
+                if "category_id" in payload and payload["category_id"] is not None:
+                    category = await self.category_repo.get_by_id(session, payload["category_id"])
+                    if category is None:
+                        raise CategoryNotFoundException("Category not found.")
+                    payload["category_id"] = str(payload["category_id"])
+
+                if not payload:
+                    return NeedResponseDTO.model_validate(need)
+
+                updated = await self.repo.update(session, need_id, payload)
+                return NeedResponseDTO.model_validate(updated)
 
 
 # ------------------------------

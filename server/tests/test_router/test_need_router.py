@@ -10,7 +10,7 @@ from src.routers.need_router import _require_manager
 from src.models.user_model import User, UserRole
 from src.dto.need_dto import NeedResponseDTO, NeedsListResponseDTO
 from src.models.need_model import NeedPriority
-from src.exceptions import PermissionDeniedException, ShelterNotFoundException
+from src.exceptions import PermissionDeniedException, ShelterNotFoundException, NeedNotFoundException
 
 # ------------------------------
 # Shared dummy data
@@ -26,6 +26,10 @@ _need_payload = {
     "quantity_needed": 50,
     "current_quantity": 0,
     "priority": "NORMAL",
+}
+_update_need_payload = {
+    "title": "Updated water bottles",
+    "quantity_needed": 75,
 }
 
 _need_response = NeedResponseDTO(
@@ -219,3 +223,47 @@ def test_create_need_no_auth_returns_401(client_no_auth):
     response = client_no_auth.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
 
     assert response.status_code == 401
+
+
+# ------------------------------
+# PATCH /shelters/{shelter_id}/needs/{need_id}
+# ------------------------------
+def test_update_need_success(client_manager, mock_service):
+    updated_need = _need_response.model_copy(update={"title": "Updated water bottles", "quantity_needed": 75})
+    mock_service.update_need.return_value = updated_need
+
+    response = client_manager.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}",
+        json=_update_need_payload,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Updated water bottles"
+    assert response.json()["quantity_needed"] == 75
+    mock_service.update_need.assert_awaited_once()
+
+
+def test_update_need_not_found_returns_404(client_manager, mock_service):
+    mock_service.update_need.side_effect = NeedNotFoundException("Need with id not found.")
+
+    response = client_manager.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}",
+        json=_update_need_payload,
+    )
+
+    assert response.status_code == 404
+    assert "not found" in response.json()["detail"].lower()
+
+
+def test_update_need_permission_denied_returns_403(client_manager, mock_service):
+    mock_service.update_need.side_effect = PermissionDeniedException(
+        "You can only update needs in shelters you manage."
+    )
+
+    response = client_manager.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}",
+        json=_update_need_payload,
+    )
+
+    assert response.status_code == 403
+    assert "shelters you manage" in response.json()["detail"]

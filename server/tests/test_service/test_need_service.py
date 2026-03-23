@@ -5,7 +5,12 @@ from uuid import uuid4
 
 from src.services.need_service import NeedService
 from src.models.need_model import NeedPriority
-from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO, NeedsListResponseDTO
+from src.dto.need_dto import (
+    CreateNeedRequestDTO,
+    UpdateNeedRequestDTO,
+    NeedResponseDTO,
+    NeedsListResponseDTO,
+)
 
 
 pytestmark = pytest.mark.asyncio
@@ -286,4 +291,101 @@ async def test_create_need_invalid_priority():
             quantity_needed=50,
             current_quantity=0,
             priority="X",
+        )
+
+
+async def test_update_need_success(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    new_category_id = uuid4()
+    update_dto = UpdateNeedRequestDTO(
+        title="Updated water",
+        category_id=new_category_id,
+        quantity_needed=60,
+    )
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(need_id),
+        shelter_id=str(shelter_id),
+    )
+    mock_category_repo.get_by_id.return_value = SimpleNamespace(id=str(new_category_id), name="WATER")
+    mock_need_repo.update.return_value = SimpleNamespace(
+        id=str(need_id),
+        title="Updated water",
+        description="Bottled water for shelter residents",
+        category_id=str(new_category_id),
+        quantity_needed=60,
+        quantity_pledged=0,
+        current_quantity=0,
+        priority="NORMAL",
+        shelter_id=str(shelter_id),
+    )
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    response = await need_service.update_need(shelter_id, need_id, manager_id, update_dto)
+
+    assert isinstance(response, NeedResponseDTO)
+    assert response.title == "Updated water"
+    assert response.quantity_needed == 60
+    mock_need_repo.update.assert_awaited_once_with(
+        ANY,
+        need_id,
+        {
+            "title": "Updated water",
+            "category_id": str(new_category_id),
+            "quantity_needed": 60,
+        },
+    )
+
+
+async def test_update_need_not_found(need_service, mock_need_repo, mock_shelter_repo):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.get_by_id.return_value = None
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    from src.exceptions import NeedNotFoundException
+
+    with pytest.raises(NeedNotFoundException):
+        await need_service.update_need(
+            shelter_id,
+            need_id,
+            manager_id,
+            UpdateNeedRequestDTO(title="updated"),
+        )
+
+
+async def test_update_need_category_not_found(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    bad_category_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(need_id),
+        shelter_id=str(shelter_id),
+    )
+    mock_category_repo.get_by_id.return_value = None
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    from src.exceptions import CategoryNotFoundException
+
+    with pytest.raises(CategoryNotFoundException):
+        await need_service.update_need(
+            shelter_id,
+            need_id,
+            manager_id,
+            UpdateNeedRequestDTO(category_id=bad_category_id),
         )
