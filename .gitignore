@@ -3,3 +3,15 @@
 CLAUDE.md
 .cursor/
 API.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.so
