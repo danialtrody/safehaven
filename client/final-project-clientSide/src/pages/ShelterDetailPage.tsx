@@ -119,10 +119,10 @@ export default function ShelterDetailPage() {
                   Address
                 </Typography>
                 <Typography variant="body1">
-                  {shelter.address.street}, {shelter.address.city}
+                  {shelter.address?.street}, {shelter.address?.city}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  ZIP: {shelter.address.zip_code}
+                  ZIP: {shelter.address?.zip_code}
                 </Typography>
               </Box>
             </Box>

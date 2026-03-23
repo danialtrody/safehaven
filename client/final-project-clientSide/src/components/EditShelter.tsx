@@ -12,16 +12,15 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { shelterApi } from "../api/shelter";
-import { useAuth } from "../context/AuthContext";
 import { useShelter } from "../hooks/useShelter";
 import type { CreateShelterRequest, ShelterStatus } from "../types";
 
 export default function EditShelter() {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const { shelter, loading, error } = useShelter(user?.id);
+  const { id } = useParams<{ id: string }>();
+  const { shelter, loading, error } = useShelter(id);
 
   const [form, setForm] = useState<CreateShelterRequest | null>(null);
   const [submitting, setSubmitting] = useState(false);
