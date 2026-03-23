@@ -41,3 +41,23 @@ class ShelterNotFoundException(Exception):
 class NeedNotFoundException(Exception):
     """Raised when a need is not found or does not belong to the given shelter."""
     pass
+
+
+class NeedFullyPledgedException(Exception):
+    """Raised when a need has already reached its pledge capacity."""
+    pass
+
+
+class PledgeNotFoundException(Exception):
+    """Raised when a pledge is not found."""
+    pass
+
+
+class PledgeOverflowAlreadyReviewedException(Exception):
+    """Raised when a manager tries to review overflow on a pledge that has none pending."""
+    pass
+
+
+class InvalidOverflowQuantityException(Exception):
+    """Raised when the accepted_quantity exceeds the pledge's overflow_quantity."""
+    pass

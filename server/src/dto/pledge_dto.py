@@ -31,5 +31,13 @@ class PledgeResponseDTO(BaseModel):
     citizen_id: uuid.UUID
     need_id: uuid.UUID
     quantity: int
+    overflow_quantity: int
     status: PledgeStatus
     deadline: date
+
+
+# ------------------------------
+# Review Overflow Request (MANAGER)
+# ------------------------------
+class ReviewOverflowRequestDTO(BaseModel):
+    accepted_quantity: int = Field(..., ge=0)
