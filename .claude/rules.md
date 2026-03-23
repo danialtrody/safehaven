@@ -44,6 +44,19 @@
 
 ## Security
 - Never log or return `password_hash`
-- Always check ownership before mutating a shelter
-- Always check `is_blocked` — already handled by `get_current_user`
+- Always check ownership before mutating a shelter or its needs
+- Always check `is_blocked` — already handled by `extract_user_id_from_jwt`
 - Never skip `require_role` on protected endpoints
+
+## Auth Dependency Names (actual names in code)
+- `extract_user_id_from_jwt` — not `get_current_user` — returns UUID of authenticated user
+- `require_role(UserRole.X)` — returns full User object, use for MANAGER-only endpoints
+- Both live in `src/dependencies/auth.py`
+
+## Factories
+- All repositories and services use `@lru_cache` factory functions (e.g. `get_user_repository()`)
+- Auth service factory (`get_auth_service`) loads JWT_SECRET, JWT_ALGORITHM, JWT_EXPIRE_MINUTES from env
+- DB URL is built from individual env vars: DB_NAME, DB_HOST, DB_PORT, DB_USER, DB_PASS
+
+## NeedPriority Enum (in need_model.py)
+Values: LOW | NORMAL | HIGH | CRITICAL

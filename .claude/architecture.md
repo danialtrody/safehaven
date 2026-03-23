@@ -5,41 +5,74 @@
 bootcamp-finalproj-safehaven/
 ├── CLAUDE.md
 ├── .claude/
+│   ├── instructions.md
+│   ├── context.md
+│   ├── architecture.md
+│   ├── rules.md
+│   └── workflow.md
+├── API.md
 └── server/               ← all backend code lives here
     ├── main.py
+    ├── .env
     ├── alembic.ini
     ├── requirements.txt
     ├── migrations/
+    │   ├── env.py
+    │   └── versions/
+    │       └── aeac5d61bc6d_tables_created.py   ← creates users, shelters, categories, needs
     ├── tests/
     │   ├── test_repository/
+    │   │   ├── test_base_repository.py
+    │   │   ├── test_user_repository.py
+    │   │   └── test_shelter_repository.py
     │   ├── test_service/
+    │   │   ├── test_auth_service.py
+    │   │   ├── test_user_service.py
+    │   │   ├── test_shelter_service.py
+    │   │   ├── test_category_service.py
+    │   │   └── test_need_service.py
     │   └── test_router/
+    │       ├── test_auth_router.py
+    │       ├── test_user_router.py
+    │       ├── test_shelter_router.py
+    │       ├── test_category_router.py
+    │       └── test_need_router.py
     └── src/
         ├── app.py            ← FastAPI app, router registration, CORS
         ├── database.py       ← async engine + session maker
         ├── exceptions.py     ← custom domain exceptions
         ├── dependencies/
-        │   └── auth.py       ← get_session, get_current_user, require_role
+        │   └── auth.py       ← get_session, extract_user_id_from_jwt, require_role
         ├── models/
-        │   ├── base.py       ← BaseEntity (id, created_at, updated_at)
-        │   ├── user_model.py
-        │   └── shelter_model.py
+        │   ├── base.py            ← BaseEntity (id, created_at, updated_at)
+        │   ├── user_model.py      ← User, UserRole enum
+        │   ├── shelter_model.py   ← Shelter, ShelterStatus enum
+        │   ├── category_model.py  ← Category
+        │   └── need_model.py      ← Need, NeedPriority enum (LOW|NORMAL|HIGH|CRITICAL)
         ├── repositories/
-        │   ├── base_repository.py   ← Generic CRUD (get_by_id, get_all, create, update, delete)
-        │   ├── user_repository.py
-        │   └── shelter_repository.py
+        │   ├── base_repository.py      ← Generic CRUD (get_by_id, get_all, create, update, delete)
+        │   ├── user_repository.py      ← + get_by_phone_number, increment_no_show, update_profile, set_block_status
+        │   ├── shelter_repository.py   ← + get_all_shelters (filters + pagination)
+        │   ├── category_repository.py  ← + get_by_name
+        │   └── need_repository.py      ← base CRUD only (no custom queries yet)
         ├── services/
-        │   ├── auth_service.py
-        │   ├── user_service.py
-        │   └── shelter_service.py
+        │   ├── auth_service.py      ← register, login
+        │   ├── user_service.py      ← update_profile, set_block_status, record_no_show
+        │   ├── shelter_service.py   ← create, get_all, get_by_id, update (delete missing)
+        │   ├── category_service.py  ← create_category
+        │   └── need_service.py      ← create_need (other CRUD missing)
         ├── routers/
-        │   ├── auth_router.py
-        │   ├── user_router.py
-        │   └── shelter_router.py
+        │   ├── auth_router.py      ← POST /auth/register, /login, /logout
+        │   ├── user_router.py      ← PATCH /users/self, /{id}/block, /{id}/no-show
+        │   ├── shelter_router.py   ← GET /shelters, GET /{id}, POST, PATCH /{id} (DELETE missing)
+        │   ├── category_router.py  ← POST /categories (GET list missing)
+        │   └── need_router.py      ← POST /shelters/{id}/needs (GET/PATCH/DELETE missing)
         └── dto/
             ├── auth_dto.py
             ├── user_dto.py
-            └── shelter_dto.py
+            ├── shelter_dto.py
+            ├── category_dto.py    ← CreateCategoryRequestDTO, CategoryResponseDTO
+            └── need_dto.py        ← CreateNeedRequestDTO, UpdateNeedRequestDTO, NeedResponseDTO
 ```
 
 ## Layers — Responsibilities
@@ -66,7 +99,7 @@ bootcamp-finalproj-safehaven/
 ### 4. Models (`src/models/`)
 - SQLAlchemy ORM definitions
 - All inherit from `BaseEntity` (id as UUID string, timestamps)
-- Enums defined here: `UserRole`, `ShelterStatus`
+- Enums defined here: `UserRole`, `ShelterStatus`, `NeedPriority`
 
 ### 5. DTOs (`src/dto/`)
 - Pydantic v2 schemas for request and response

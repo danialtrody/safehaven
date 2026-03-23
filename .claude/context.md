@@ -32,22 +32,52 @@ Backend only — FastAPI REST API consumed by a React frontend on port 3000.
 - `pet_friendly` — Boolean
 - `opening_hours` — String(100), nullable
 - `manager_id` — FK → users.id
-- relationship: `manager` (many shelters → one manager)
+- relationship: `manager` (many shelters → one manager), `needs` (one shelter → many needs)
 - property: `address` → SimpleNamespace(street, city, zip_code)
 
-## Features
+### Category (`categories` table)
+- `id` — UUID (stored as String(36))
+- `name` — String(50), unique
+- relationship: `needs` (one category → many needs)
+
+### Need (`needs` table)
+- `id` — UUID (stored as String(36))
+- `title` — String(100)
+- `description` — String(500)
+- `category_id` — FK → categories.id
+- `quantity_needed` — Integer
+- `quantity_pledged` — Integer, default 0
+- `current_quantity` — Integer
+- `priority` — Enum: LOW | NORMAL | HIGH | CRITICAL
+- `shelter_id` — FK → shelters.id
+- relationship: `category`, `shelter`
+
+## Implemented Features
 - Authentication (JWT in HTTP-only cookies)
 - Shelter CRUD with ownership validation (only the manager who created can edit/delete)
 - Filtering + pagination on shelter list
 - User blocking/unblocking (MANAGER only)
-- Profile management
+- No-show recording for citizens (MANAGER only, auto-blocks at 3)
+- Profile management (CITIZEN and MANAGER)
+- Category creation (MANAGER only)
+- Need creation per shelter (MANAGER only, validates ownership + category)
+
+## Missing / Not Yet Implemented
+- `DELETE /shelters/{shelter_id}` — no delete endpoint or service method for shelters
+- `GET /shelters/{shelter_id}/needs` — list all needs for a shelter
+- `GET /shelters/{shelter_id}/needs/{need_id}` — get a single need
+- `PATCH /shelters/{shelter_id}/needs/{need_id}` — update a need
+- `DELETE /shelters/{shelter_id}/needs/{need_id}` — delete a need
+- `GET /categories` — list all categories
+- `NeedNotFoundException` — not yet in `exceptions.py`, needed for need CRUD
 
 ## Auth
 - JWT payload: `{ sub: user_id, role, exp }`
 - Token stored in HTTP-only cookie `access_token`
-- `get_current_user` dependency — decodes JWT, validates user exists and is not blocked, returns UUID
-- `require_role(UserRole.MANAGER)` — role guard dependency, returns full user object
-- Algorithm: HS256, secret from env var `JWT_SECRET`
+- `extract_user_id_from_jwt(request, repo)` dependency — decodes JWT, validates user exists and is not blocked, returns UUID
+- `require_role(UserRole.MANAGER)` — role guard dependency, returns full User object
+- Algorithm: HS256 (loaded from env `JWT_ALGORITHM`)
+- Expiry: loaded from env `JWT_EXPIRE_MINUTES`
 
 ## Custom Exceptions (`src/exceptions.py`)
 All custom exceptions are domain-level (not HTTP). Services raise these; routers catch and map to HTTP responses.
@@ -57,8 +87,13 @@ All custom exceptions are domain-level (not HTTP). Services raise these; routers
 - `PermissionDeniedException`
 - `InvalidRegistrationDataException`
 - `ShelterNotFoundException`
+- `CategoryAlreadyExistsException`
+- `CategoryNotFoundException`
+- ⚠️ `NeedNotFoundException` — NOT YET ADDED, add when implementing need CRUD
 
 ## Environment Variables
-- `JWT_SECRET` — required, raises RuntimeError on startup if missing
-- `DATABASE_URL` — MySQL async connection string (aiomysql)
-- Loaded via `python-dotenv` from `.env` in `server/`
+All loaded via `python-dotenv` from `server/.env`:
+- `JWT_SECRET` — required
+- `JWT_ALGORITHM` — e.g. HS256
+- `JWT_EXPIRE_MINUTES` — token TTL
+- `DB_NAME`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` — MySQL connection (NOT a single DATABASE_URL)
