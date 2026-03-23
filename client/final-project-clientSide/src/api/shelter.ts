@@ -28,9 +28,10 @@ export const shelterApi = {
     // if (!res.ok) {
     //   throw new Error(`Failed to fetch shelters: ${res.status}`);
     // }
-    // return res.json() as Promise<ShelterResponse[]>;  
-    
-     // --- MOCK ---  
+    // const data = await res.json() as SheltersListResponse;
+    // return data.shelters;
+
+     // --- MOCK ---
     await delay();
     return getShelters();
   },

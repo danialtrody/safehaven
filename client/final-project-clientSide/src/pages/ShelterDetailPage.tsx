@@ -24,7 +24,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 export default function ShelterDetailPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { shelter, loading, error } = useShelter(user?.id);
+  const { shelter, loading, error } = useShelter(user?.shelter_id);
 
   if (loading) {
     return (

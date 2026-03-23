@@ -7,6 +7,7 @@ import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse, Sh
 interface StoredUser extends RegisterResponse {
   password: string;
   is_blocked: boolean;
+  shelter_id?: string;
 }
 
 function getUsers(): StoredUser[] {
@@ -61,14 +62,17 @@ export const authApi = {
       no_show_count: 0,
     };
 
-    saveUsers([...users, newUser]);
-
     if (data.shelter) {
       const shelters: ShelterResponse[] = JSON.parse(localStorage.getItem('fake_shelters') ?? '[]');
-      // כשיש באק זה משתנש 
-      const newShelter: ShelterResponse = { id: newUser.id, ...data.shelter };
+      // כשיש באק זה משתנה
+      //   shelter_id כשיש באק משתמש נרשם בלי 
+      const shelterId = crypto.randomUUID();
+      const newShelter: ShelterResponse = { id: shelterId, ...data.shelter };
       localStorage.setItem('fake_shelters', JSON.stringify([...shelters, newShelter]));
+      newUser.shelter_id = shelterId;
     }
+
+    saveUsers([...users, newUser]);
 
     const { password: _, ...response } = newUser;
     return response;

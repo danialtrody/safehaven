@@ -65,7 +65,7 @@ export default function Header() {
               {user?.role === 'MANAGER' && (
                 <Button
                   component={Link}
-                  to={`/shelters/${user?.id}`}
+                  to={`/shelters/${user?.shelter_id}`}
                   color="inherit"
                   variant="outlined"
                   sx={{ borderColor: 'rgba(255,255,255,0.5)' }}
