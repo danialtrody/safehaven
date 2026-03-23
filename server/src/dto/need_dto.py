@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional
+from typing import Optional, List
 import uuid
 from src.models.need_model import NeedPriority
 
@@ -42,3 +42,24 @@ class NeedResponseDTO(BaseModel):
     quantity_pledged: int
     current_quantity: int
     priority: NeedPriority
+
+
+# ------------------------------
+# Need Category Response
+# ------------------------------
+class NeedCategoryResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+
+
+# ------------------------------
+# Needs List Response
+# ------------------------------
+class NeedsListResponseDTO(BaseModel):
+    needs: List[NeedResponseDTO]
+    categories: List[NeedCategoryResponseDTO]
+    page: int
+    limit: int
+    total: int
