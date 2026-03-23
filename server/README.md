@@ -1,3 +1,0 @@
-# bootcamp-finalproj-safehaven
-
-//
