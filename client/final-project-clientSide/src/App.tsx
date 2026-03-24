@@ -9,6 +9,7 @@ import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
 import type { ReactNode } from 'react';
 import EditShelterPage from './pages/EditShelterPage';
+import CreatePledgePage from './pages/CreatePledgePage';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
@@ -33,6 +34,13 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return isLoggedIn ? <Navigate to="/dashboard" replace /> : <>{children}</>;
 }
 
+function RequireCitizen({ children }: { children: ReactNode }) {
+  const { isLoggedIn, user } = useAuth();
+  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (user?.role !== 'CITIZEN') return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
 function AppRoutes() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: '#f0f2f5' }}>
@@ -45,6 +53,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
         <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
+        <Route path="/shelters/:id/pledge" element={<RequireCitizen><CreatePledgePage /></RequireCitizen>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Box>

@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Box, Typography } from "@mui/material";
 import type { ShelterResponse } from "../types";
 import ShelterCard from "./ShelterCard";
 import ShelterModal from "./ShelterModal";
+import { useAuth } from "../context/AuthContext";
 
 interface Props {
   shelters: ShelterResponse[];
@@ -10,6 +12,9 @@ interface Props {
 
 export default function SheltersList({ shelters }: Props) {
   const [selectedShelter, setSelectedShelter] = useState<ShelterResponse | null>(null);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isCitizen = user?.role === "CITIZEN";
 
   return (
     <>
@@ -26,6 +31,7 @@ export default function SheltersList({ shelters }: Props) {
             key={shelter.id}
             shelter={shelter}
             onViewDetails={() => setSelectedShelter(shelter)}
+            onCreatePledge={isCitizen ? () => navigate(`/shelters/${shelter.id}/pledge`) : undefined}
           />
         ))}
       </Box>

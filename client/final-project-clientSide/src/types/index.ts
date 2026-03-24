@@ -75,3 +75,21 @@ export interface ShelterResponse {
 export interface SheltersListResponse {
   shelters: ShelterResponse[];
 }
+
+// ── Need ──────────────────────────────────────────────────────
+
+export interface Need {
+  id: string;
+  name: string;
+  category: string;
+  required_quantity: number;
+}
+
+// ── Pledge ────────────────────────────────────────────────────
+
+export interface PledgeResponse {
+  id: string;
+  quantity: number;
+  status: 'ACTIVE';
+  deadline: string;
+}
