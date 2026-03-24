@@ -53,8 +53,6 @@ _mock_manager = User(
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.MANAGER,
-    no_show_count=0,
-    is_blocked=False,
 )
 
 

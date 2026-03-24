@@ -39,8 +39,6 @@ class BlockUserResponseDTO(BaseModel):
     full_name: str
     phone_number: str
     role: str
-    no_show_count: int
-    is_blocked: bool
 
 
 # ------------------------------
@@ -52,5 +50,3 @@ class RecordNoShowResponseDTO(BaseModel):
     id: uuid.UUID
     full_name: str
     phone_number: str
-    no_show_count: int
-    is_blocked: bool

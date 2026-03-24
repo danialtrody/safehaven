@@ -11,6 +11,7 @@ from src.exceptions import (
     NeedNotFoundException,
     NeedFullyPledgedException,
     PledgePendingAlreadyExistsException,
+    CitizenBlockedAtShelterException,
 )
 from src.models.need_model import Need
 from src.models.pledge_model import Pledge, PledgeStatus
@@ -18,6 +19,7 @@ from src.models.shelter_model import Shelter
 from src.repositories.need_repository import NeedRepository, get_need_repository
 from src.repositories.pledge_repository import PledgeRepository, get_pledge_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
+from src.repositories.shelter_block_repository import ShelterBlockRepository, get_shelter_block_repository
 
 
 class PledgeService:
@@ -26,11 +28,13 @@ class PledgeService:
         repo: Optional[PledgeRepository] = None,
         need_repo: Optional[NeedRepository] = None,
         shelter_repo: Optional[ShelterRepository] = None,
+        shelter_block_repo: Optional[ShelterBlockRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
     ) -> None:
         self.repo = repo or PledgeRepository()
         self.need_repo = need_repo or NeedRepository()
         self.shelter_repo = shelter_repo or ShelterRepository()
+        self.shelter_block_repo = shelter_block_repo or ShelterBlockRepository()
         self.session_maker = session_maker or async_session_maker
 
     async def _get_need(self, session: AsyncSession, shelter_id: UUID, need_id: UUID) -> tuple[Shelter, Need]:
@@ -109,6 +113,8 @@ class PledgeService:
     ) -> PledgesListResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
+                if await self.shelter_block_repo.is_blocked(session, shelter_id, citizen_id):
+                    raise CitizenBlockedAtShelterException()
                 _, remaining = await self._validate_and_get_remaining(session, shelter_id, need_id)
 
                 if data.quantity <= remaining:
@@ -127,4 +133,5 @@ def get_pledge_service() -> PledgeService:
         repo=get_pledge_repository(),
         need_repo=get_need_repository(),
         shelter_repo=get_shelter_repository(),
+        shelter_block_repo=get_shelter_block_repository(),
     )

@@ -9,6 +9,7 @@ from src.exceptions import (
     NeedFullyPledgedException,
     ShelterNotFoundException,
     PledgePendingAlreadyExistsException,
+    CitizenBlockedAtShelterException,
 )
 from src.models.user_model import User, UserRole
 from src.services.pledge_service import PledgeService, get_pledge_service
@@ -38,3 +39,5 @@ async def create_pledge(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except (NeedFullyPledgedException, PledgePendingAlreadyExistsException) as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+    except CitizenBlockedAtShelterException:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)

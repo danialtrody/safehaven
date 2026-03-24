@@ -9,7 +9,6 @@ from src.models.user_model import UserRole
 from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,
-    UserBlockedException,
     InvalidRegistrationDataException,
 )
 
@@ -67,7 +66,6 @@ def _make_register_response(role: UserRole = UserRole.CITIZEN) -> RegisterRespon
         full_name="Test User",
         phone_number="+1234567890",
         role=role,
-        no_show_count=0,
     )
 
 
@@ -77,8 +75,6 @@ def _make_login_response() -> LoginResponseDTO:
         full_name="Test User",
         phone_number="+1234567890",
         role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=0,
         shelter_id=None,
     )
 
@@ -139,15 +135,6 @@ def test_login_success_returns_200_and_sets_cookie(client, mock_service):
 
 def test_login_invalid_credentials_returns_401(client, mock_service):
     mock_service.login.side_effect = UserNotFoundException("Invalid credentials")
-
-    response = client.post("/auth/login", json=_login_payload)
-
-    assert response.status_code == 401
-    assert "Invalid credentials" in response.json()["detail"]
-
-
-def test_login_blocked_user_returns_401(client, mock_service):
-    mock_service.login.side_effect = UserBlockedException("User is blocked")
 
     response = client.post("/auth/login", json=_login_payload)
 

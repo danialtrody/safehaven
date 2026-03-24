@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from src.services.pledge_service import PledgeService
 from src.dto.pledge_dto import CreatePledgeRequestDTO, PledgeResponseDTO, PledgesListResponseDTO
 from src.exceptions import (
+    CitizenBlockedAtShelterException,
     NeedFullyPledgedException,
     NeedNotFoundException,
     PledgePendingAlreadyExistsException,
@@ -36,7 +37,14 @@ def mock_shelter_repo():
 
 
 @pytest.fixture
-def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo):
+def mock_shelter_block_repo():
+    repo = AsyncMock()
+    repo.is_blocked.return_value = False
+    return repo
+
+
+@pytest.fixture
+def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_shelter_block_repo):
     session = AsyncMock()
     session.__aenter__ = AsyncMock(return_value=session)
     session.begin = MagicMock(return_value=AsyncMock())
@@ -44,6 +52,7 @@ def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo):
         repo=mock_pledge_repo,
         need_repo=mock_need_repo,
         shelter_repo=mock_shelter_repo,
+        shelter_block_repo=mock_shelter_block_repo,
         session_maker=MagicMock(return_value=session),
     )
 
@@ -223,6 +232,15 @@ async def test_create_pledge_need_fully_pledged(
 
     mock_pledge_repo.create.assert_not_awaited()
     mock_need_repo.update.assert_not_awaited()
+
+
+async def test_create_pledge_citizen_blocked_raises_exception(
+    pledge_service, mock_shelter_block_repo
+):
+    mock_shelter_block_repo.is_blocked.return_value = True
+
+    with pytest.raises(CitizenBlockedAtShelterException):
+        await pledge_service.create_pledge(uuid4(), uuid4(), uuid4(), valid_pledge_dto)
 
 
 async def test_create_pledge_pending_already_exists(

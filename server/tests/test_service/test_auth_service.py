@@ -10,7 +10,6 @@ from src.models.shelter_model import Shelter
 from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,
-    UserBlockedException,
     InvalidRegistrationDataException,
 )
 
@@ -86,7 +85,6 @@ async def test_register_validate_roles(auth_service, role, shelter_data, expecte
             phone_number="+1234567890",
             password_hash="hashed-password",
             role=role,
-            no_show_count=0
         )
         auth_service.shelter_repo.create.return_value = Shelter(
             id=uuid.uuid4(), name="Shelter", manager_id=str(uuid.uuid4()), max_capacity=10, status="OPEN"
@@ -112,7 +110,6 @@ async def test_register_existing_user(auth_service):
         phone_number="+1234567890",
         password_hash="hashed-password",
         role=UserRole.CITIZEN,
-        no_show_count=0
     )
     with pytest.raises(UserAlreadyExistsException):
         await auth_service.register(data)
@@ -129,8 +126,6 @@ async def test_login_success(auth_service):
         phone_number="+1234567890",
         password_hash="hashed-password",
         role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=0
     )
     auth_service.repo.get_by_phone_number.return_value = user
     request = LoginRequestDTO(phone_number="+1234567890", password="password")
@@ -150,8 +145,6 @@ async def test_login_manager_includes_shelter_id(auth_service):
         phone_number="+1234567890",
         password_hash="hashed-password",
         role=UserRole.MANAGER,
-        is_blocked=False,
-        no_show_count=0,
     )
     auth_service.repo.get_by_phone_number.return_value = user
     auth_service.shelter_repo.get_by_manager_id.return_value = Shelter(
@@ -183,26 +176,9 @@ async def test_login_invalid_password(auth_service):
         phone_number="+1234567890",
         password_hash="hashed-password",
         role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=0
     )
     auth_service.repo.get_by_phone_number.return_value = user
     request = LoginRequestDTO(phone_number="+1234567890", password="wrong")
     with pytest.raises(UserNotFoundException):
         await auth_service.login(request)
 
-@pytest.mark.asyncio
-async def test_login_blocked_user(auth_service):
-    user = User(
-        id=uuid.uuid4(),
-        full_name="Test User",
-        phone_number="+1234567890",
-        password_hash="hashed-password",
-        role=UserRole.CITIZEN,
-        is_blocked=True,
-        no_show_count=0
-    )
-    auth_service.repo.get_by_phone_number.return_value = user
-    request = LoginRequestDTO(phone_number="+1234567890", password="password")
-    with pytest.raises(UserBlockedException):
-        await auth_service.login(request)

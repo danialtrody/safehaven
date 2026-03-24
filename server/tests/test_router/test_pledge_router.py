@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from src.app import app
 from src.dto.pledge_dto import PledgeResponseDTO, PledgesListResponseDTO
 from src.exceptions import (
+    CitizenBlockedAtShelterException,
     NeedFullyPledgedException,
     NeedNotFoundException,
     PledgePendingAlreadyExistsException,
@@ -50,8 +51,6 @@ _mock_citizen = User(
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.CITIZEN,
-    no_show_count=0,
-    is_blocked=False,
 )
 
 
@@ -174,6 +173,17 @@ def test_create_pledge_pending_exists_returns_409(client, mock_service):
     )
 
     assert response.status_code == 409
+
+
+def test_create_pledge_citizen_blocked_returns_403(client, mock_service):
+    mock_service.create_pledge.side_effect = CitizenBlockedAtShelterException()
+
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges",
+        json=_pledge_payload,
+    )
+
+    assert response.status_code == 403
 
 
 def test_create_pledge_no_auth_returns_401(client_no_auth):

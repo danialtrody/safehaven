@@ -5,10 +5,13 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.user_service import get_user_service
+from src.services.shelter_service import get_shelter_service
 from src.dependencies.auth import extract_user_id_from_jwt
 from src.repositories.user_repository import get_user_repository
 from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO, RecordNoShowResponseDTO
+from src.dto.shelter_dto import ShelterResponseDTO
 from src.models.user_model import User, UserRole
+from src.models.shelter_model import ShelterStatus
 from src.exceptions import PermissionDeniedException, UserNotFoundException
 
 # ------------------------------
@@ -16,25 +19,35 @@ from src.exceptions import PermissionDeniedException, UserNotFoundException
 # ------------------------------
 _user_id = uuid.uuid4()
 _target_user_id = uuid.uuid4()
+_shelter_id = uuid.uuid4()
+
+_mock_shelter = ShelterResponseDTO(
+    id=_shelter_id,
+    name="Manager Shelter",
+    address={"street": "Main St", "city": "Haifa", "zip_code": "12345"},
+    latitude=32.0,
+    longitude=34.0,
+    max_capacity=20,
+    status=ShelterStatus.OPEN,
+    is_wheelchair_accessible=True,
+    contact_phone="+1234567890",
+    pet_friendly=False,
+)
 
 _manager_user = User(
-    id=_user_id,
+    id=str(_user_id),
     full_name="Manager User",
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.MANAGER,
-    is_blocked=False,
-    no_show_count=0,
 )
 
 _citizen_user = User(
-    id=_user_id,
+    id=str(_user_id),
     full_name="Citizen User",
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.CITIZEN,
-    is_blocked=False,
-    no_show_count=0,
 )
 
 
@@ -44,6 +57,13 @@ _citizen_user = User(
 @pytest.fixture
 def mock_service():
     return AsyncMock()
+
+
+@pytest.fixture
+def mock_shelter_service():
+    service = AsyncMock()
+    service.get_shelter_by_manager_id.return_value = _mock_shelter
+    return service
 
 
 @pytest.fixture
@@ -61,9 +81,10 @@ def citizen_repo():
 
 
 @pytest.fixture
-def client_as_manager(mock_service, manager_repo):
+def client_as_manager(mock_service, mock_shelter_service, manager_repo):
     """Client authenticated as a MANAGER — passes require_role(MANAGER) check."""
     app.dependency_overrides[get_user_service] = lambda: mock_service
+    app.dependency_overrides[get_shelter_service] = lambda: mock_shelter_service
     app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
     app.dependency_overrides[get_user_repository] = lambda: manager_repo
     with TestClient(app) as c:
@@ -132,8 +153,6 @@ def test_block_user_success_as_manager(client_as_manager, mock_service):
         full_name="Target User",
         phone_number="+9876543210",
         role="CITIZEN",
-        no_show_count=0,
-        is_blocked=True,
     )
 
     response = client_as_manager.patch(
@@ -141,7 +160,7 @@ def test_block_user_success_as_manager(client_as_manager, mock_service):
     )
 
     assert response.status_code == 200
-    assert response.json()["is_blocked"] is True
+    assert response.json()["full_name"] == "Target User"
     mock_service.set_block_status.assert_awaited_once()
 
 
@@ -181,15 +200,12 @@ def test_record_no_show_success_as_manager(client_as_manager, mock_service):
         id=_target_user_id,
         full_name="Target User",
         phone_number="+9876543210",
-        no_show_count=1,
-        is_blocked=False,
     )
 
     response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
 
     assert response.status_code == 200
-    assert response.json()["no_show_count"] == 1
-    assert response.json()["is_blocked"] is False
+    assert response.json()["full_name"] == "Target User"
     mock_service.record_no_show.assert_awaited_once()
 
 
