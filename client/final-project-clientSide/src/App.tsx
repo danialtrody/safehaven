@@ -14,6 +14,19 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
   return isLoggedIn ? <>{children}</> : <Navigate to="/login" replace />;
 }
+function RequireManager({ children }: { children: ReactNode }) {
+  const { isLoggedIn, user } = useAuth();
+
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user?.role !== "MANAGER") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <>{children}</>;
+}
 
 function GuestOnly({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
@@ -30,8 +43,8 @@ function AppRoutes() {
         <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
-        <Route path="/shelters/:id" element={<RequireAuth><ShelterDetailPage /></RequireAuth>} />
-        <Route path="/shelters/:id/edit" element={<RequireAuth><EditShelterPage /></RequireAuth>} />
+        <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
+        <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Box>
