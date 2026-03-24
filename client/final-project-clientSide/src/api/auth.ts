@@ -1,6 +1,12 @@
 import type { RegisterRequest, RegisterResponse, LoginRequest, LoginResponse } from '../types';
 import api from './axiosInstance';
 
+/** Matches server `UpdateProfileResponseDTO` — merge into session for role / is_blocked / no_show_count */
+interface UpdateProfileApiResponse {
+  id: string;
+  full_name: string;
+  phone_number: string;
+}
 
 export const authApi = {
   async register(data: RegisterRequest): Promise<RegisterResponse> {
@@ -17,36 +23,24 @@ export const authApi = {
     await api.post('/auth/logout');
   },
 
-  // async updateUser(
-  //   data: Partial<{ full_name: string; phone_number: string; password: string }>,
-  // ): Promise<LoginResponse> {
-  //   await delay();
-  //   const userId = getSessionUserId();
-  //   const users = getUsers();
-  //   const userIndex = users.findIndex((u) => u.id === userId);
-  //   if (userIndex === -1) throw new Error('User not found');
+  async updateUser(
+    data: Partial<{ full_name: string; phone_number: string; password: string }>,
+  ): Promise<Partial<LoginResponse>> {
+    const body: Record<string, string> = {};
+    if (data.full_name !== undefined) body.full_name = data.full_name;
+    if (data.phone_number !== undefined) {
+      body.phone_number = data.phone_number.replace(/^\+/, '');
+    }
+    if (data.password !== undefined && data.password.length > 0) {
+      body.password = data.password;
+    }
 
-  //   const current = users[userIndex];
-  //   if (
-  //     data.phone_number !== undefined &&
-  //     data.phone_number !== current.phone_number &&
-  //     users.some((u) => u.phone_number === data.phone_number && u.id !== userId)
-  //   ) {
-  //     throw new Error('Phone number already in use');
-  //   }
+    const res = await api.patch<UpdateProfileApiResponse>('/users/self', body);
 
-  //   const next: StoredUser = {
-  //     ...current,
-  //     full_name: data.full_name ?? current.full_name,
-  //     phone_number: data.phone_number ?? current.phone_number,
-  //     ...(data.password ? { password: data.password } : {}),
-  //   };
-
-  //   const copy = [...users];
-  //   copy[userIndex] = next;
-  //   saveUsers(copy);
-
-  //   const { password: _, ...response } = next;
-  //   return response as LoginResponse;
-  // },
+    return {
+      id: String(res.data.id),
+      full_name: res.data.full_name,
+      phone_number: res.data.phone_number,
+    };
+  },
 };
