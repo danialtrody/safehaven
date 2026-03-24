@@ -1,15 +1,18 @@
-import { Box, Typography, Paper, Chip, Alert } from '@mui/material';
-import { HomeWork, Person, CheckCircleOutline } from '@mui/icons-material';
+import { Box, Typography, Paper, Chip, Alert, Button, CircularProgress } from '@mui/material';
+import { HomeWork, Person, CheckCircleOutline, Refresh } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
+import SheltersList from '../components/SheltersList';
+import { useShelters } from '../hooks/useShelters';
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
+  const { shelters, loading, error, refetch } = useShelters();
 
   if (!user) return null;
 
   return (
     <Box sx={{ display: 'flex', justifyContent: 'center', py: 6, px: 2 }}>
-      <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 480, borderRadius: 2, textAlign: 'center' }}>
+      <Paper elevation={3} sx={{ p: 4, width: '100%',  borderRadius: 2, textAlign: 'center' }}>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, mb: 3 }}>
           <Box sx={{ bgcolor: isManager ? 'warning.main' : 'primary.main', borderRadius: '50%', p: 1.5, display: 'flex' }}>
@@ -38,7 +41,27 @@ export default function DashboardPage() {
             You are registered as a citizen. You can browse and request shelters.
           </Typography>
         )}
-
+        {loading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress />
+          </Box>
+        )}
+        {error && (
+          <Box sx={{ mb: 2 }}>
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error.message}
+            </Alert>
+            <Button
+              variant="contained"
+              fullWidth
+              startIcon={<Refresh />}
+              onClick={() => refetch()}
+            >
+              Try Again
+            </Button>
+          </Box>
+        )}
+        {!loading && !error && <SheltersList shelters={shelters} />}
       </Paper>
     </Box>
   );

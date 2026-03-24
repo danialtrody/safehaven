@@ -1,9 +1,21 @@
-import type { CreateShelterRequest, ShelterResponse } from '../types';
+import type { CreateShelterRequest, ShelterResponse, SheltersListResponse } from '../types';
 import api from './axiosInstance';
 
 export const shelterApi = {
+  async getAll(): Promise<SheltersListResponse> {
+    const res = await api.get<SheltersListResponse>('/shelters');
+    return res.data;
+  },
+
+  async getById(id: string): Promise<ShelterResponse> {
+    const res = await api.get<ShelterResponse>(`/shelters/${id}`);
+    return res.data;
+  },
+
   async create(data: CreateShelterRequest): Promise<ShelterResponse> {
+
     const res = await api.post<ShelterResponse>('/shelters', data);
     return res.data;
   },
+
 };
