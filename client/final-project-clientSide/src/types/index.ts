@@ -75,3 +75,41 @@ export interface ShelterResponse {
 export interface SheltersListResponse {
   shelters: ShelterResponse[];
 }
+
+// ── Needs (POST /shelters/{shelter_id}/needs) ─────────────────
+
+export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+
+/** Matches server `CreateNeedRequestDTO` — `shelter_id` is only in the URL path. */
+export interface CreateNeedRequest {
+  title: string;
+  description: string;
+  category_id: string;
+  quantity_needed: number;
+  current_quantity: number;
+  priority: NeedPriority;
+}
+
+export interface NeedResponse {
+  id: string;
+  title: string;
+  description: string;
+  category_id: string;
+  quantity_needed: number;
+  quantity_pledged: number;
+  current_quantity: number;
+  priority: NeedPriority;
+}
+
+export interface NeedCategory {
+  id: string;
+  name: string;
+}
+
+export interface NeedsListResponse {
+  needs: NeedResponse[];
+  categories: NeedCategory[];
+  page: number;
+  limit: number;
+  total: number;
+}

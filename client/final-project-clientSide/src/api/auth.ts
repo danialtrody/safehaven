@@ -9,6 +9,7 @@ export const authApi = {
 
   async login(data: LoginRequest): Promise<LoginResponse> {
     const res = await api.post<LoginResponse>('/auth/login', data);
+    console.log(res.data);
     return res.data;
   },
 

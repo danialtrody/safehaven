@@ -63,16 +63,27 @@ export default function Header() {
                 variant="outlined"
                 size="small"
               />
-              {user?.role === "MANAGER" && (
-                <Button
-                  component={Link}
-                  to={`/shelters/${user?.shelter_id}`}
-                  color="inherit"
-                  variant="outlined"
-                  sx={{ borderColor: "rgba(255,255,255,0.5)" }}
-                >
-                  View My Shelter
-                </Button>
+              {user?.role === "MANAGER" && user.shelter_id && (
+                <>
+                  <Button
+                    component={Link}
+                    to={`/shelters/${user.shelter_id}`}
+                    color="inherit"
+                    variant="outlined"
+                    sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+                  >
+                    View My Shelter
+                  </Button>
+                  <Button
+                    component={Link}
+                    to={`/shelters/${user.shelter_id}/needs/new`}
+                    color="inherit"
+                    variant="outlined"
+                    sx={{ borderColor: "rgba(255,255,255,0.5)", fontWeight: 600 }}
+                  >
+                    Create need
+                  </Button>
+                </>
               )}
               <Button
                 color="inherit"

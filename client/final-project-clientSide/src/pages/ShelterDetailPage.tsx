@@ -9,8 +9,9 @@ import {
   Paper,
   Stack,
 } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
+import { useAuth } from '../context/AuthContext';
 import HomeIcon from '@mui/icons-material/Home';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import PhoneIcon from '@mui/icons-material/Phone';
@@ -24,6 +25,13 @@ export default function ShelterDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
+  const { isManager, user } = useAuth();
+
+  const canCreateNeed =
+    isManager &&
+    id &&
+    user?.shelter_id &&
+    String(user.shelter_id).trim().toLowerCase() === String(id).trim().toLowerCase();
 
   if (loading) {
     return (
@@ -48,14 +56,16 @@ export default function ShelterDetailPage() {
 
   return (
     <Box sx={{ maxWidth: 700, mx: 'auto', py: 6, px: 2 }}>
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={() => navigate(-1)}
-        sx={{ mb: 2 }}
-      >
-        
-        Back to Dashboard
-      </Button>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2, alignItems: 'center' }}>
+        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+          Back to Dashboard
+        </Button>
+        {canCreateNeed && (
+          <Button component={Link} to={`/shelters/${id}/needs/new`} variant="contained" color="secondary">
+            Create need
+          </Button>
+        )}
+      </Box>
 
       <Paper elevation={3} sx={{ borderRadius: 4, overflow: 'hidden' }}>
         <Box

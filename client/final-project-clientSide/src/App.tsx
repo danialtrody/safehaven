@@ -7,11 +7,19 @@ import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
+import CreateNeedPage from './pages/CreateNeedPage';
 import type { ReactNode } from 'react';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
   return isLoggedIn ? <>{children}</> : <Navigate to="/login" replace />;
+}
+
+function RequireManager({ children }: { children: ReactNode }) {
+  const { isLoggedIn, isManager } = useAuth();
+  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (!isManager) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {
@@ -29,6 +37,17 @@ function AppRoutes() {
         <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
+        {/* More specific path first so "needs/new" is not captured as :id */}
+        <Route
+          path="/shelters/:id/needs/new"
+          element={(
+            <RequireAuth>
+              <RequireManager>
+                <CreateNeedPage />
+              </RequireManager>
+            </RequireAuth>
+          )}
+        />
         <Route path="/shelters/:id" element={<RequireAuth><ShelterDetailPage /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
