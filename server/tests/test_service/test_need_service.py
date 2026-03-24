@@ -389,3 +389,88 @@ async def test_update_need_category_not_found(
             manager_id,
             UpdateNeedRequestDTO(category_id=bad_category_id),
         )
+
+
+async def test_update_need_all_allowed_fields(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    category_id = uuid4()
+    update_dto = UpdateNeedRequestDTO(
+        title="Updated title",
+        description="Updated description",
+        category_id=category_id,
+        quantity_needed=120,
+        current_quantity=30,
+        priority=NeedPriority.CRITICAL,
+    )
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(need_id),
+        shelter_id=str(shelter_id),
+    )
+    mock_category_repo.get_by_id.return_value = SimpleNamespace(id=str(category_id), name="MEDICAL")
+    mock_need_repo.update.return_value = SimpleNamespace(
+        id=str(need_id),
+        title="Updated title",
+        description="Updated description",
+        category_id=str(category_id),
+        quantity_needed=120,
+        quantity_pledged=10,
+        current_quantity=30,
+        priority="CRITICAL",
+        shelter_id=str(shelter_id),
+    )
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    response = await need_service.update_need(shelter_id, need_id, manager_id, update_dto)
+
+    assert response.title == "Updated title"
+    assert response.description == "Updated description"
+    assert response.category_id == category_id
+    assert response.quantity_needed == 120
+    assert response.current_quantity == 30
+    assert response.priority == NeedPriority.CRITICAL
+    mock_need_repo.update.assert_awaited_once_with(
+        ANY,
+        need_id,
+        {
+            "title": "Updated title",
+            "description": "Updated description",
+            "category_id": str(category_id),
+            "quantity_needed": 120,
+            "current_quantity": 30,
+            "priority": NeedPriority.CRITICAL,
+        },
+    )
+
+
+async def test_update_need_race_delete_returns_not_found(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(need_id),
+        shelter_id=str(shelter_id),
+    )
+    mock_need_repo.update.return_value = None
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    from src.exceptions import NeedNotFoundException
+
+    with pytest.raises(NeedNotFoundException):
+        await need_service.update_need(
+            shelter_id,
+            need_id,
+            manager_id,
+            UpdateNeedRequestDTO(title="Updated title"),
+        )
