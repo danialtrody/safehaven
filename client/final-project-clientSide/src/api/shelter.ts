@@ -1,5 +1,7 @@
+
 import type { CreateShelterRequest, ShelterResponse, SheltersListResponse } from '../types';
 import api from './axiosInstance';
+
 
 export const shelterApi = {
   async getAll(): Promise<SheltersListResponse> {
@@ -13,8 +15,12 @@ export const shelterApi = {
   },
 
   async create(data: CreateShelterRequest): Promise<ShelterResponse> {
-
     const res = await api.post<ShelterResponse>('/shelters', data);
+    return res.data;
+  },
+
+  async update(id: string, data: Partial<CreateShelterRequest>): Promise<ShelterResponse> {
+    const res = await api.patch<ShelterResponse>(`/shelters/${id}`, data);
     return res.data;
   },
 
