@@ -7,6 +7,7 @@ interface AuthContextValue {
   logout: () => void;
   isLoggedIn: boolean;
   isManager: boolean;
+  updateUser: (patch: Partial<LoginResponse>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,11 +36,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const updateUser = (patch: Partial<LoginResponse>) => {
+    setUser((prev) => {
+      if (!prev) return null;
+      // Shallow merge: PATCH bodies usually omit unchanged keys — spread keeps the rest of the session
+      const next: LoginResponse = { ...prev, ...patch };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
   return (
     <AuthContext.Provider value={{
       user,
       login,
       logout,
+      updateUser,
       isLoggedIn: user !== null,
       isManager: user?.role === 'MANAGER',
     }}>

@@ -15,7 +15,7 @@ export default function ShelterRequestPage() {
       <Typography variant="h6" align="center" pt={3} color="text.secondary">
         Step 2 of 2 — Register Your Shelter
       </Typography>
-      <ShelterForm managerId={managerId} />
+      <ShelterForm />
     </Box>
   );
 }
