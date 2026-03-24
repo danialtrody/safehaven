@@ -7,10 +7,16 @@ import pytest
 from pydantic import ValidationError
 
 from src.services.pledge_service import PledgeService
-from src.dto.pledge_dto import CreatePledgeRequestDTO, PledgeResponseDTO, PledgesListResponseDTO
+from src.dto.pledge_dto import (
+    CreatePledgeRequestDTO,
+    MyShelterPledgesListResponseDTO,
+    PledgeResponseDTO,
+    PledgesListResponseDTO,
+)
 from src.exceptions import (
     NeedFullyPledgedException,
     NeedNotFoundException,
+    PermissionDeniedException,
     PledgePendingAlreadyExistsException,
     ShelterNotFoundException,
 )
@@ -250,3 +256,102 @@ async def test_create_pledge_pending_already_exists(
         await pledge_service.create_pledge(shelter_id, need_id, uuid4(), dto)
 
     mock_pledge_repo.create.assert_not_awaited()
+
+
+# ------------------------------
+# get_my_pledges_for_shelter
+# ------------------------------
+async def test_get_my_pledges_success(pledge_service, mock_shelter_repo, mock_pledge_repo):
+    shelter_id = uuid4()
+    citizen_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_pledge_repo.get_citizen_pledges_for_shelter.return_value = (
+        [
+            SimpleNamespace(
+                id=str(uuid4()),
+                citizen_id=str(citizen_id),
+                need_id=str(need_id),
+                quantity=3,
+                status=PledgeStatus.ACTIVE,
+                deadline=date.today() + timedelta(days=10),
+            )
+        ],
+        1,
+    )
+
+    result = await pledge_service.get_my_pledges_for_shelter(shelter_id, citizen_id)
+
+    assert isinstance(result, MyShelterPledgesListResponseDTO)
+    assert result.page == 1
+    assert result.limit == 20
+    assert result.total == 1
+    assert len(result.pledges) == 1
+    assert result.pledges[0].quantity == 3
+
+
+async def test_get_my_pledges_shelter_not_found(pledge_service, mock_shelter_repo):
+    mock_shelter_repo.get_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await pledge_service.get_my_pledges_for_shelter(uuid4(), uuid4())
+
+
+# ------------------------------
+# get_shelter_pledges_for_management
+# ------------------------------
+async def test_get_shelter_pledges_for_management_success(
+    pledge_service, mock_shelter_repo, mock_pledge_repo
+):
+    shelter_id = uuid4()
+    manager_id = uuid4()
+    need_id = uuid4()
+    citizen_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id),
+        manager_id=str(manager_id),
+    )
+    mock_pledge_repo.get_all_pledges_for_shelter.return_value = (
+        [
+            SimpleNamespace(
+                id=str(uuid4()),
+                citizen_id=str(citizen_id),
+                need_id=str(need_id),
+                quantity=7,
+                status=PledgeStatus.ACTIVE,
+                deadline=date.today() + timedelta(days=5),
+            )
+        ],
+        1,
+    )
+
+    result = await pledge_service.get_shelter_pledges_for_management(shelter_id, manager_id)
+
+    assert result.total == 1
+    assert len(result.pledges) == 1
+    assert result.pledges[0].quantity == 7
+    mock_pledge_repo.get_all_pledges_for_shelter.assert_awaited_once()
+
+
+async def test_get_shelter_pledges_for_management_shelter_not_found(
+    pledge_service, mock_shelter_repo
+):
+    mock_shelter_repo.get_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await pledge_service.get_shelter_pledges_for_management(uuid4(), uuid4())
+
+
+async def test_get_shelter_pledges_for_management_not_manager(
+    pledge_service, mock_shelter_repo, mock_pledge_repo
+):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id),
+        manager_id=str(uuid4()),
+    )
+
+    with pytest.raises(PermissionDeniedException):
+        await pledge_service.get_shelter_pledges_for_management(shelter_id, uuid4())
+
+    mock_pledge_repo.get_all_pledges_for_shelter.assert_not_awaited()

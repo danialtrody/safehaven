@@ -5,12 +5,18 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.database import async_session_maker
-from src.dto.pledge_dto import CreatePledgeRequestDTO, PledgeResponseDTO, PledgesListResponseDTO
+from src.dto.pledge_dto import (
+    CreatePledgeRequestDTO,
+    MyShelterPledgesListResponseDTO,
+    PledgeResponseDTO,
+    PledgesListResponseDTO,
+)
 from src.exceptions import (
     ShelterNotFoundException,
     NeedNotFoundException,
     NeedFullyPledgedException,
     PledgePendingAlreadyExistsException,
+    PermissionDeniedException,
 )
 from src.models.need_model import Need
 from src.models.pledge_model import Pledge, PledgeStatus
@@ -119,6 +125,65 @@ class PledgeService:
                 return PledgesListResponseDTO(
                     pledges=[PledgeResponseDTO.model_validate(p) for p in pledges]
                 )
+
+    async def get_my_pledges_for_shelter(
+        self,
+        shelter_id: UUID,
+        citizen_id: UUID,
+        page: int = 1,
+        limit: int = 20,
+        status: Optional[PledgeStatus] = None,
+    ) -> MyShelterPledgesListResponseDTO:
+        async with self.session_maker() as session:
+            shelter = await self.shelter_repo.get_by_id(session, shelter_id)
+            if shelter is None:
+                raise ShelterNotFoundException()
+
+            pledges, total = await self.repo.get_citizen_pledges_for_shelter(
+                session,
+                shelter_id,
+                citizen_id,
+                status=status,
+                page=page,
+                limit=limit,
+            )
+            return MyShelterPledgesListResponseDTO(
+                pledges=[PledgeResponseDTO.model_validate(p) for p in pledges],
+                page=page,
+                limit=limit,
+                total=total,
+            )
+
+    async def get_shelter_pledges_for_management(
+        self,
+        shelter_id: UUID,
+        manager_id: UUID,
+        page: int = 1,
+        limit: int = 20,
+        status: Optional[PledgeStatus] = None,
+    ) -> MyShelterPledgesListResponseDTO:
+        async with self.session_maker() as session:
+            shelter = await self.shelter_repo.get_by_id(session, shelter_id)
+            if shelter is None:
+                raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+            if shelter.manager_id != str(manager_id):
+                raise PermissionDeniedException(
+                    "You can only view pledges for shelters you manage."
+                )
+
+            pledges, total = await self.repo.get_all_pledges_for_shelter(
+                session,
+                shelter_id,
+                status=status,
+                page=page,
+                limit=limit,
+            )
+            return MyShelterPledgesListResponseDTO(
+                pledges=[PledgeResponseDTO.model_validate(p) for p in pledges],
+                page=page,
+                limit=limit,
+                total=total,
+            )
 
 
 @lru_cache

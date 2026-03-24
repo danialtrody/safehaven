@@ -40,3 +40,13 @@ class PledgeResponseDTO(BaseModel):
 # ------------------------------
 class PledgesListResponseDTO(BaseModel):
     pledges: list[PledgeResponseDTO]
+
+
+# ------------------------------
+# My pledges for a shelter (paginated)
+# ------------------------------
+class MyShelterPledgesListResponseDTO(BaseModel):
+    pledges: list[PledgeResponseDTO]
+    page: int
+    limit: int
+    total: int
