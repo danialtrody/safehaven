@@ -48,11 +48,6 @@ class NeedFullyPledgedException(Exception):
     pass
 
 
-class PledgeNotFoundException(Exception):
-    """Raised when a pledge is not found."""
-    pass
-
-
 class PledgePendingAlreadyExistsException(Exception):
     """Raised when a citizen creates an overflow pledge but one already exists for this need."""
     pass
