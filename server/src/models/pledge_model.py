@@ -21,6 +21,8 @@ class PledgeStatus(str, enum.Enum):
     ACTIVE = "ACTIVE"
     CANCELLED = "CANCELLED"
     FULFILLED = "FULFILLED"
+    PENDING = "PENDING"
+    DECLINED = "DECLINED"
     EXPIRED = "EXPIRED"
 
 
@@ -33,7 +35,6 @@ class Pledge(Base, BaseEntity):
     citizen_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
     need_id: Mapped[str] = mapped_column(String(36), ForeignKey("needs.id"), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
-    overflow_quantity: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     status: Mapped[PledgeStatus] = mapped_column(
         Enum(PledgeStatus), nullable=False, default=PledgeStatus.ACTIVE, server_default=PledgeStatus.ACTIVE.value
     )

@@ -28,7 +28,6 @@ class CategoryAlreadyExistsException(Exception):
     pass
 
 
-
 class CategoryNotFoundException(Exception):
     """Raised when a category is not found."""
     pass
@@ -54,11 +53,6 @@ class PledgeNotFoundException(Exception):
     pass
 
 
-class PledgeOverflowAlreadyReviewedException(Exception):
-    """Raised when a manager tries to review overflow on a pledge that has none pending."""
-    pass
-
-
-class InvalidOverflowQuantityException(Exception):
-    """Raised when the accepted_quantity exceeds the pledge's overflow_quantity."""
+class PledgePendingAlreadyExistsException(Exception):
+    """Raised when a citizen creates an overflow pledge but one already exists for this need."""
     pass

@@ -1,12 +1,6 @@
 import uuid
-from typing import Optional
-
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-
 from functools import lru_cache
-import uuid
+from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,7 +64,6 @@ class NeedRepository(BaseRepository[Need]):
         )
         result = await session.execute(query)
         return list(result.scalars().all())
-
 
 
 @lru_cache
