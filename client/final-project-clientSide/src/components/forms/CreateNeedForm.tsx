@@ -15,7 +15,8 @@ import {
 import { PlaylistAddCheckOutlined } from '@mui/icons-material';
 import { createNeedSchema, type CreateNeedFormData } from '../../schemas/need.schema';
 import { needApi } from '../../api/need';
-import type { NeedCategory } from '../../types';
+import { categoryApi } from '../../api/category';
+import type { CategoryResponse } from '../../types';
 
 export type CreateNeedFormProps = {
   /** Shelter id from route params (or pass explicitly when reusing the form). */
@@ -32,7 +33,7 @@ const PRIORITY_OPTIONS: CreateNeedFormData['priority'][] = [
 ];
 
 export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormProps) {
-  const [categories, setCategories] = useState<NeedCategory[]>([]);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
@@ -64,7 +65,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
       setCategoriesLoading(true);
       setCategoriesError(null);
       try {
-        const res = await needApi.listShelterNeeds(shelterId, { page: 1, limit: 1 });
+        const res = await categoryApi.list({ page: 1, limit: 100 });
         if (!cancelled) setCategories(res.categories ?? []);
       } catch (e) {
         if (!cancelled) {
@@ -77,7 +78,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
     return () => {
       cancelled = true;
     };
-  }, [shelterId]);
+  }, []);
 
   const onSubmit = async (data: CreateNeedFormData) => {
     setSubmitError(null);
@@ -137,7 +138,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         )}
         {!categoriesLoading && categories.length === 0 && !categoriesError && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            No categories available for this shelter. Create categories in the admin flow first.
+            No categories returned from the server. Add categories (e.g. via POST /categories as a manager) first.
           </Alert>
         )}
 

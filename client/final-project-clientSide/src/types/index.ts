@@ -106,6 +106,19 @@ export interface NeedCategory {
   name: string;
 }
 
+/** GET /categories — matches `CategoriesListResponseDTO` */
+export interface CategoryResponse {
+  id: string;
+  name: string;
+}
+
+export interface CategoriesListResponse {
+  categories: CategoryResponse[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
 export interface NeedsListResponse {
   needs: NeedResponse[];
   categories: NeedCategory[];
