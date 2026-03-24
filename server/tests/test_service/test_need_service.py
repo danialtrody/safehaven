@@ -1,0 +1,289 @@
+import pytest
+from unittest.mock import ANY, AsyncMock
+from types import SimpleNamespace
+from uuid import uuid4
+
+from src.services.need_service import NeedService
+from src.models.need_model import NeedPriority
+from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO, NeedsListResponseDTO
+
+
+pytestmark = pytest.mark.asyncio
+
+# ------------------------------
+# Fixtures
+# ------------------------------
+@pytest.fixture
+def mock_need_repo():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_shelter_repo():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_category_repo():
+    return AsyncMock()
+
+
+@pytest.fixture
+def need_service(mock_need_repo, mock_shelter_repo, mock_category_repo):
+    return NeedService(
+        repo=mock_need_repo,
+        shelter_repo=mock_shelter_repo,
+        category_repo=mock_category_repo,
+    )
+
+
+# ------------------------------
+# Valid DTO
+# ------------------------------
+valid_need_dto = CreateNeedRequestDTO(
+    title="Water bottles",
+    description="Bottled water for shelter residents",
+    category_id=uuid4(),
+    quantity_needed=50,
+    current_quantity=0,
+    priority="NORMAL",
+)
+
+
+# ------------------------------
+# Tests
+# ------------------------------
+async def test_create_need_success(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    mock_category_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(valid_need_dto.category_id),
+        name="FOOD",
+    )
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        manager_id=str(manager_id),
+    )
+    created_need = SimpleNamespace(
+        id=str(uuid4()),
+        title=valid_need_dto.title,
+        description=valid_need_dto.description,
+        category_id=str(valid_need_dto.category_id),
+        quantity_needed=valid_need_dto.quantity_needed,
+        quantity_pledged=0,
+        current_quantity=valid_need_dto.current_quantity,
+        priority="NORMAL",
+        shelter_id=str(shelter_id),
+    )
+    mock_need_repo.create.return_value = created_need
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    response = await need_service.create_need(shelter_id, manager_id, valid_need_dto)
+
+    assert isinstance(response, NeedResponseDTO)
+    assert response.title == valid_need_dto.title
+    assert response.category_id == valid_need_dto.category_id
+
+
+async def test_create_need_shelter_not_found(need_service, mock_shelter_repo, mock_category_repo):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = None
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    from src.exceptions import ShelterNotFoundException
+
+    with pytest.raises(ShelterNotFoundException):
+        await need_service.create_need(shelter_id, manager_id, valid_need_dto)
+
+
+
+async def test_create_need_shelter_not_owned_by_manager(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        manager_id=str(uuid4()),
+    )
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    from src.exceptions import PermissionDeniedException
+
+    with pytest.raises(PermissionDeniedException) as exc:
+        await need_service.create_need(shelter_id, manager_id, valid_need_dto)
+    assert "only add needs to shelters you manage" in str(exc.value).lower()
+
+
+async def test_create_need_category_not_found(
+    need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        manager_id=str(manager_id),
+    )
+    mock_category_repo.get_by_id.return_value = None
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+    need_service.category_repo = mock_category_repo
+
+    from src.exceptions import CategoryNotFoundException
+
+    with pytest.raises(CategoryNotFoundException) as exc:
+        await need_service.create_need(shelter_id, manager_id, valid_need_dto)
+    assert "Category not found" in str(exc.value)
+
+
+async def test_get_shelter_needs_success(need_service, mock_need_repo, mock_shelter_repo):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
+    n1 = SimpleNamespace(
+        id=str(uuid4()),
+        title="Water",
+        description="Desc",
+        category_id=str(uuid4()),
+        quantity_needed=10,
+        quantity_pledged=0,
+        current_quantity=0,
+        priority="NORMAL",
+    )
+    mock_need_repo.get_shelter_needs.return_value = ([n1], 1)
+    mock_need_repo.get_shelter_need_categories.return_value = [
+        SimpleNamespace(id=n1.category_id, name="WATER")
+    ]
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    response = await need_service.get_shelter_needs(shelter_id)
+
+    assert isinstance(response, NeedsListResponseDTO)
+    assert len(response.needs) == 1
+    assert response.needs[0].title == "Water"
+    assert response.page == 1
+    assert response.limit == 20
+    assert response.total == 1
+    assert len(response.categories) == 1
+    assert response.categories[0].name == "WATER"
+    mock_need_repo.get_shelter_needs.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+        category_ids=None,
+        priority=None,
+        page=1,
+        limit=20,
+    )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+    )
+
+
+async def test_get_shelter_needs_empty(need_service, mock_need_repo, mock_shelter_repo):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
+    mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    response = await need_service.get_shelter_needs(shelter_id)
+
+    assert isinstance(response, NeedsListResponseDTO)
+    assert response.needs == []
+    assert response.page == 1
+    assert response.limit == 20
+    assert response.total == 0
+    assert response.categories == []
+
+
+async def test_get_shelter_needs_with_filters(need_service, mock_need_repo, mock_shelter_repo):
+    shelter_id = uuid4()
+    cat_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
+    mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    response = await need_service.get_shelter_needs(
+        shelter_id,
+        category_ids=[cat_id],
+        priority=NeedPriority.HIGH,
+        page=2,
+        limit=10,
+    )
+
+    assert response.page == 2
+    assert response.limit == 10
+    assert response.total == 0
+    mock_need_repo.get_shelter_needs.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+        category_ids=[cat_id],
+        priority=NeedPriority.HIGH,
+        page=2,
+        limit=10,
+    )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+    )
+
+
+async def test_get_shelter_needs_multiple_categories(need_service, mock_need_repo, mock_shelter_repo):
+    shelter_id = uuid4()
+    cat_a = uuid4()
+    cat_b = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace()
+    mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    await need_service.get_shelter_needs(shelter_id, category_ids=[cat_a, cat_b])
+
+    mock_need_repo.get_shelter_needs.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+        category_ids=[cat_a, cat_b],
+        priority=None,
+        page=1,
+        limit=20,
+    )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+    )
+
+
+async def test_get_shelter_needs_shelter_not_found(need_service, mock_shelter_repo):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = None
+    need_service.shelter_repo = mock_shelter_repo
+
+    from src.exceptions import ShelterNotFoundException
+
+    with pytest.raises(ShelterNotFoundException) as exc:
+        await need_service.get_shelter_needs(shelter_id)
+    assert "not found" in str(exc.value).lower()
+
+
+async def test_create_need_invalid_priority():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        CreateNeedRequestDTO(
+            title="Water bottles",
+            description="Bottled water for shelter residents",
+            category_id=uuid4(),
+            quantity_needed=50,
+            current_quantity=0,
+            priority="X",
+        )

@@ -1,0 +1,210 @@
+import pytest
+import uuid
+from unittest.mock import AsyncMock
+from fastapi.testclient import TestClient
+
+from src.app import app
+from src.services.need_service import get_need_service
+from src.dependencies.auth import extract_user_id_from_jwt
+from src.routers.need_router import _require_manager
+from src.models.user_model import User, UserRole
+from src.dto.need_dto import NeedResponseDTO, NeedsListResponseDTO
+from src.models.need_model import NeedPriority
+from src.exceptions import PermissionDeniedException, ShelterNotFoundException
+
+# ------------------------------
+# Shared dummy data
+# ------------------------------
+_user_id = uuid.uuid4()
+_shelter_id = uuid.uuid4()
+_need_id = uuid.uuid4()
+
+_need_payload = {
+    "title": "Water bottles",
+    "description": "Bottled water for shelter residents",
+    "category_id": str(uuid.uuid4()),
+    "quantity_needed": 50,
+    "current_quantity": 0,
+    "priority": "NORMAL",
+}
+
+_need_response = NeedResponseDTO(
+    id=_need_id,
+    title="Water bottles",
+    description="Bottled water for shelter residents",
+    category_id=uuid.uuid4(),
+    quantity_needed=50,
+    quantity_pledged=0,
+    current_quantity=0,
+    priority="NORMAL",
+)
+
+_needs_list_response = NeedsListResponseDTO(
+    needs=[_need_response],
+    categories=[{"id": str(_need_response.category_id), "name": "WATER"}],
+    page=1,
+    limit=20,
+    total=1,
+)
+
+
+_mock_manager = User(
+    id=str(_user_id),
+    full_name="Manager",
+    phone_number="+1234567890",
+    password_hash="hash",
+    role=UserRole.MANAGER,
+    no_show_count=0,
+    is_blocked=False,
+)
+
+
+# ------------------------------
+# Fixtures
+# ------------------------------
+@pytest.fixture
+def mock_service():
+    return AsyncMock()
+
+
+@pytest.fixture
+def client_auth(mock_service):
+    """Authenticated user (any role) for GET /needs."""
+    app.dependency_overrides[get_need_service] = lambda: mock_service
+    app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_manager(mock_service):
+    """Manager for POST /needs."""
+    app.dependency_overrides[get_need_service] = lambda: mock_service
+    app.dependency_overrides[_require_manager] = lambda: _mock_manager
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_no_auth(mock_service):
+    """Client with no authentication."""
+    app.dependency_overrides[get_need_service] = lambda: mock_service
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+# ------------------------------
+# GET /shelters/{shelter_id}/needs
+# ------------------------------
+def test_get_shelter_needs_success(client_auth, mock_service):
+    mock_service.get_shelter_needs.return_value = _needs_list_response
+
+    response = client_auth.get(f"/shelters/{_shelter_id}/needs")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["needs"]) == 1
+    assert data["needs"][0]["title"] == "Water bottles"
+    assert len(data["categories"]) == 1
+    assert data["categories"][0]["name"] == "WATER"
+    assert data["page"] == 1
+    assert data["limit"] == 20
+    mock_service.get_shelter_needs.assert_awaited_once_with(
+        _shelter_id,
+        category_ids=None,
+        priority=None,
+        page=1,
+        limit=20,
+    )
+
+
+def test_get_shelter_needs_with_filters(client_auth, mock_service):
+    mock_service.get_shelter_needs.return_value = NeedsListResponseDTO(
+        needs=[], categories=[], page=2, limit=10, total=0
+    )
+    cat_id = uuid.uuid4()
+    response = client_auth.get(
+        f"/shelters/{_shelter_id}/needs?page=2&limit=10&category_id={cat_id}&priority=HIGH"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["page"] == 2
+    assert response.json()["limit"] == 10
+    mock_service.get_shelter_needs.assert_awaited_once_with(
+        _shelter_id,
+        category_ids=[cat_id],
+        priority=NeedPriority.HIGH,
+        page=2,
+        limit=10,
+    )
+
+
+def test_get_shelter_needs_multiple_category_ids(client_auth, mock_service):
+    mock_service.get_shelter_needs.return_value = NeedsListResponseDTO(
+        needs=[], categories=[], page=1, limit=20, total=0
+    )
+    cat1 = uuid.uuid4()
+    cat2 = uuid.uuid4()
+    response = client_auth.get(
+        f"/shelters/{_shelter_id}/needs?category_id={cat1}&category_id={cat2}"
+    )
+
+    assert response.status_code == 200
+    mock_service.get_shelter_needs.assert_awaited_once_with(
+        _shelter_id,
+        category_ids=[cat1, cat2],
+        priority=None,
+        page=1,
+        limit=20,
+    )
+
+
+def test_get_shelter_needs_not_found_returns_404(client_auth, mock_service):
+    mock_service.get_shelter_needs.side_effect = ShelterNotFoundException(
+        "Shelter with id not found."
+    )
+
+    response = client_auth.get(f"/shelters/{_shelter_id}/needs")
+
+    assert response.status_code == 404
+    assert "not found" in response.json()["detail"].lower()
+
+
+def test_get_shelter_needs_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.get(f"/shelters/{_shelter_id}/needs")
+
+    assert response.status_code == 401
+
+
+# ------------------------------
+# POST /shelters/{shelter_id}/needs
+# ------------------------------
+def test_create_need_success(client_manager, mock_service):
+    mock_service.create_need.return_value = _need_response
+
+    response = client_manager.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
+
+    assert response.status_code == 201
+    assert response.json()["title"] == "Water bottles"
+    assert response.json()["category_id"] == str(_need_response.category_id)
+    mock_service.create_need.assert_awaited_once()
+
+
+def test_create_need_permission_denied_returns_403(client_manager, mock_service):
+    mock_service.create_need.side_effect = PermissionDeniedException(
+        "You can only add needs to shelters you manage."
+    )
+
+    response = client_manager.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
+
+    assert response.status_code == 403
+    assert "shelters you manage" in response.json()["detail"]
+
+
+def test_create_need_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
+
+    assert response.status_code == 401

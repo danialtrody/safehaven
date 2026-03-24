@@ -1,0 +1,31 @@
+from fastapi import FastAPI
+from src.routers import auth_router, user_router, shelter_router, need_router, category_router
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI(title="SafeHaven API")
+
+origins = [
+    "http://localhost:3000",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth_router.router)
+app.include_router(user_router.router)
+app.include_router(shelter_router.router)
+app.include_router(need_router.router)
+app.include_router(category_router.router)
+
+
+# ------------------------------
+# Health Check
+# ------------------------------
+@app.get("/")
+async def root():
+    return {"message": "SafeHaven API is running!"}
