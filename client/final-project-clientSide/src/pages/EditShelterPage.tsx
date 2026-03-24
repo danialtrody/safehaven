@@ -12,24 +12,35 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { shelterApi } from "../api/shelter";
 import { useShelter } from "../hooks/useShelter";
-import type { CreateShelterRequest, ShelterStatus } from "../types";
+import { shelterSchema, type ShelterFormData } from "../schemas/shelter.schema";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 export default function EditShelterPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
 
-  const [form, setForm] = useState<CreateShelterRequest | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<ShelterFormData>({
+    resolver: zodResolver(shelterSchema) as any,
+  });
 
   useEffect(() => {
     if (shelter) {
-      setForm({
+      reset({
         name: shelter.name,
         address: { ...shelter.address },
         latitude: shelter.latitude,
@@ -42,32 +53,16 @@ export default function EditShelterPage() {
         opening_hours: shelter.opening_hours,
       });
     }
-  }, [shelter]);
+  }, [shelter, reset]);
 
-  const handleChange = (field: keyof CreateShelterRequest, value: unknown) => {
-    setForm((prev) => (prev ? { ...prev, [field]: value } : prev));
-  };
-
-  const handleAddressChange = (
-    field: keyof CreateShelterRequest["address"],
-    value: string
-  ) => {
-    setForm((prev) =>
-      prev ? { ...prev, address: { ...prev.address, [field]: value } } : prev
-    );
-  };
-
-  const onSubmit = async (e: { preventDefault(): void }) => {
-    e.preventDefault();
-    if (!form || !shelter) return;
+  const onSubmit = async (data: ShelterFormData) => {
+    if (!shelter) return;
     setSubmitting(true);
     setSubmitError(null);
-    setSuccess(false);
     try {
-      await shelterApi.update(shelter.id, form);
-      setSuccess(true);
-      setTimeout(() => navigate(`/dashboard`), 1500);
-    } catch (err: any){
+      await shelterApi.update(shelter.id, data);
+      navigate(`/shelters/${shelter.id}`);
+    } catch (err: any) {
       const message = err?.response?.data?.message || "Failed to update shelter.";
       setSubmitError(message);
     } finally {
@@ -83,11 +78,11 @@ export default function EditShelterPage() {
     );
   }
 
-  if (error || !shelter || !form) {
+  if (error || !shelter) {
     return (
       <Box sx={{ maxWidth: 600, mx: "auto", py: 6, px: 2 }}>
         <Alert severity="error">{error?.message ?? "Shelter not found"}</Alert>
-        <Button sx={{ mt: 2 }} onClick={() => navigate(-1)}>
+        <Button startIcon={<ArrowBackIcon />} sx={{ mt: 2 }} onClick={() => navigate(-1)}>
           Go Back
         </Button>
       </Box>
@@ -96,7 +91,7 @@ export default function EditShelterPage() {
 
   return (
     <Box sx={{ maxWidth: 700, mx: "auto", py: 6, px: 2 }}>
-      <Button sx={{ mb: 2 }} onClick={() => navigate(-1)}>
+      <Button startIcon={<ArrowBackIcon />} sx={{ mb: 2 }} onClick={() => navigate(-1)}>
         Back
       </Button>
 
@@ -105,39 +100,37 @@ export default function EditShelterPage() {
           Edit Shelter
         </Typography>
 
-        <Box component="form" onSubmit={onSubmit}>
+        <Box component="form" onSubmit={handleSubmit(onSubmit)}>
           <Stack spacing={2.5}>
             <TextField
               label="Name"
-              value={form.name}
-              onChange={(e) => handleChange("name", e.target.value)}
-              required
+              {...register("name")}
+              error={!!errors.name}
+              helperText={errors.name?.message}
               fullWidth
             />
 
             <TextField
               label="Street"
-              value={form.address.street}
-              onChange={(e) => handleAddressChange("street", e.target.value)}
-              required
+              {...register("address.street")}
+              error={!!errors.address?.street}
+              helperText={errors.address?.street?.message}
               fullWidth
             />
 
             <Stack direction="row" spacing={2}>
               <TextField
                 label="City"
-                value={form.address.city}
-                onChange={(e) => handleAddressChange("city", e.target.value)}
-                required
+                {...register("address.city")}
+                error={!!errors.address?.city}
+                helperText={errors.address?.city?.message}
                 fullWidth
               />
               <TextField
                 label="ZIP Code"
-                value={form.address.zip_code}
-                onChange={(e) =>
-                  handleAddressChange("zip_code", e.target.value)
-                }
-                required
+                {...register("address.zip_code")}
+                error={!!errors.address?.zip_code}
+                helperText={errors.address?.zip_code?.message}
                 fullWidth
               />
             </Stack>
@@ -146,21 +139,17 @@ export default function EditShelterPage() {
               <TextField
                 label="Latitude"
                 type="number"
-                value={form.latitude}
-                onChange={(e) =>
-                  handleChange("latitude", Number(e.target.value))
-                }
-                required
+                {...register("latitude")}
+                error={!!errors.latitude}
+                helperText={errors.latitude?.message}
                 fullWidth
               />
               <TextField
                 label="Longitude"
                 type="number"
-                value={form.longitude}
-                onChange={(e) =>
-                  handleChange("longitude", Number(e.target.value))
-                }
-                required
+                {...register("longitude")}
+                error={!!errors.longitude}
+                helperText={errors.longitude?.message}
                 fullWidth
               />
             </Stack>
@@ -169,21 +158,18 @@ export default function EditShelterPage() {
               <TextField
                 label="Max Capacity"
                 type="number"
-                value={form.max_capacity}
-                onChange={(e) =>
-                  handleChange("max_capacity", Number(e.target.value))
-                }
-                required
+                {...register("max_capacity")}
+                error={!!errors.max_capacity}
+                helperText={errors.max_capacity?.message}
                 fullWidth
               />
               <TextField
                 select
                 label="Status"
-                value={form.status}
-                onChange={(e) =>
-                  handleChange("status", e.target.value as ShelterStatus)
-                }
-                required
+                defaultValue={shelter.status}
+                {...register("status")}
+                error={!!errors.status}
+                helperText={errors.status?.message}
                 fullWidth
               >
                 <MenuItem value="OPEN">Open</MenuItem>
@@ -194,49 +180,44 @@ export default function EditShelterPage() {
 
             <TextField
               label="Contact Phone"
-              value={form.contact_phone}
-              onChange={(e) => handleChange("contact_phone", e.target.value)}
-              required
+              {...register("contact_phone")}
+              error={!!errors.contact_phone}
+              helperText={errors.contact_phone?.message}
               fullWidth
             />
 
             <TextField
               label="Opening Hours"
-              value={form.opening_hours}
-              onChange={(e) => handleChange("opening_hours", e.target.value)}
-              required
+              {...register("opening_hours")}
+              error={!!errors.opening_hours}
+              helperText={errors.opening_hours?.message}
               fullWidth
             />
 
             <Stack direction="row" spacing={4}>
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={form.is_wheelchair_accessible}
-                    onChange={(e) =>
-                      handleChange("is_wheelchair_accessible", e.target.checked)
-                    }
+              <Controller
+                name="is_wheelchair_accessible"
+                control={control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={<Switch {...field} checked={!!field.value} />}
+                    label="Wheelchair Accessible"
                   />
-                }
-                label="Wheelchair Accessible"
+                )}
               />
-              <FormControlLabel
-                control={
-                  <Switch
-                    checked={form.pet_friendly}
-                    onChange={(e) =>
-                      handleChange("pet_friendly", e.target.checked)
-                    }
+              <Controller
+                name="pet_friendly"
+                control={control}
+                render={({ field }) => (
+                  <FormControlLabel
+                    control={<Switch {...field} checked={!!field.value} />}
+                    label="Pet Friendly"
                   />
-                }
-                label="Pet Friendly"
+                )}
               />
             </Stack>
 
             {submitError && <Alert severity="error">{submitError}</Alert>}
-            {success && (
-              <Alert severity="success">Shelter updated successfully!</Alert>
-            )}
 
             <Button
               type="submit"
