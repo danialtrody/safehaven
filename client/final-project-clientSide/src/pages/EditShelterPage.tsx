@@ -67,8 +67,9 @@ export default function EditShelterPage() {
       await shelterApi.update(shelter.id, form);
       setSuccess(true);
       setTimeout(() => navigate(`/dashboard`), 1500);
-    } catch {
-      setSubmitError("Failed to update shelter.");
+    } catch (err: any){
+      const message = err?.response?.data?.message || "Failed to update shelter.";
+      setSubmitError(message);
     } finally {
       setSubmitting(false);
     }
