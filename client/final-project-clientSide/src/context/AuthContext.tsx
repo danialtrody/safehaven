@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import type { LoginResponse } from '../types';
+import { createContext, useContext, useState, type ReactNode } from "react";
+import type { LoginResponse } from "../types";
 
 interface AuthContextValue {
   user: LoginResponse | null;
@@ -12,7 +12,7 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const STORAGE_KEY = 'auth_user';
+const STORAGE_KEY = "auth_user";
 
 function loadUser(): LoginResponse | null {
   try {
@@ -61,6 +61,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
   return ctx;
 }

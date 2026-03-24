@@ -87,6 +87,33 @@ class AuthService:
         )
         return await self.shelter_repo.create(session, shelter)
 
+    async def _authenticate_user(self, session: AsyncSession, data: LoginRequestDTO) -> User:
+        user = await self.repo.get_by_phone_number(session, data.phone_number)
+        if not user:
+            raise UserNotFoundException("Invalid credentials")
+        if not self.pwd_context.verify(data.password, user.password_hash):
+            raise UserNotFoundException("Invalid credentials")
+        if user.is_blocked:
+            raise UserBlockedException("User is blocked")
+        return user
+
+    def _build_access_token(self, user: User) -> str:
+        expire = datetime.now(timezone.utc) + timedelta(minutes=self.jwt_expire_minutes)
+        payload = {
+            "sub": str(user.id),
+            "role": user.role.value,
+            "exp": int(expire.timestamp()),
+        }
+        return jwt.encode(payload, self.jwt_secret, algorithm=self.jwt_algorithm)
+
+    async def _resolve_manager_shelter_id(
+        self, session: AsyncSession, user: User
+    ) -> str | None:
+        if user.role != UserRole.MANAGER:
+            return None
+        shelter = await self.shelter_repo.get_by_manager_id(session, str(user.id))
+        return shelter.id if shelter else None
+
     async def register(self, data: RegisterRequestDTO) -> RegisterResponseDTO:
         self._validate_register_payload(data)
 
@@ -126,27 +153,19 @@ class AuthService:
     # ------------------------------
     async def login(self, data: LoginRequestDTO) -> tuple[LoginResponseDTO, str]:
         async with self.session_maker() as session:
-            user = await self.repo.get_by_phone_number(session, data.phone_number)
-            if not user:
-                raise UserNotFoundException("Invalid credentials")
+            user = await self._authenticate_user(session, data)
+            token = self._build_access_token(user)
+            shelter_id = await self._resolve_manager_shelter_id(session, user)
 
-            if not self.pwd_context.verify(data.password, user.password_hash):
-                raise UserNotFoundException("Invalid credentials")
-
-            if user.is_blocked:
-                raise UserBlockedException("User is blocked")
-
-            expire = datetime.now(timezone.utc) + timedelta(
-                minutes=self.jwt_expire_minutes
-            )
-            payload = {
-                "sub": str(user.id),
-                "role": user.role.value,
-                "exp": int(expire.timestamp()),
-            }
-            token = jwt.encode(payload, self.jwt_secret, algorithm=self.jwt_algorithm)
-
-            return LoginResponseDTO.model_validate(user), token
+            return LoginResponseDTO(
+                id=user.id,
+                full_name=user.full_name,
+                phone_number=user.phone_number,
+                role=user.role,
+                is_blocked=user.is_blocked,
+                no_show_count=user.no_show_count,
+                shelter_id=shelter_id,
+            ), token
 
 # ------------------------------
 # Factory function
