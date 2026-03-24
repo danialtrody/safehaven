@@ -20,7 +20,7 @@ export const shelterSchema = z.object({
     .min(-180, "Longitude must be between -180 and 180")
     .max(180, "Longitude must be between -180 and 180"),
   max_capacity: z.coerce.number().int().min(1, "Capacity must be at least 1"),
-  status: z.enum(["OPEN", "CLOSED", "FULL"], { message: "Status is required" }),
+  status: z.enum(["OPEN", "CLOSED", "FULL"]).default("OPEN"),
   is_wheelchair_accessible: z.boolean(),
   contact_phone: phoneNumber,
   pet_friendly: z.boolean(),
