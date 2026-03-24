@@ -1,24 +1,9 @@
-import {
-  Box,
-  Typography,
-  Chip,
-  Divider,
-  CircularProgress,
-  Alert,
-  Button,
-  Paper,
-  Stack,
-} from '@mui/material';
+import { Box, Typography, Chip, CircularProgress, Alert, Button, Paper } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
 import HomeIcon from '@mui/icons-material/Home';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
-import PhoneIcon from '@mui/icons-material/Phone';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import PeopleIcon from '@mui/icons-material/People';
-import PetsIcon from '@mui/icons-material/Pets';
-import AccessibleIcon from '@mui/icons-material/Accessible';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ShelterInfo from '../components/ShelterInfo';
 
 
 export default function ShelterDetailPage() {
@@ -58,12 +43,12 @@ export default function ShelterDetailPage() {
   };
 
   return (
-    <Box sx={{ maxWidth: 700, mx: "auto", py: 6, px: 2 }}>
+    <Box sx={{ maxWidth: 700, mx: "auto", py: 2, px: 2 }}>
       <Button
         startIcon={<ArrowBackIcon />}
         onClick={() => navigate(-1)}
-        sx={{ mb: 2 }}
-      >  
+        sx={{ mb: 1 }}
+      >
         Back to Dashboard
       </Button>
 
@@ -71,150 +56,46 @@ export default function ShelterDetailPage() {
         <Box
           sx={{
             bgcolor: isOpen ? "#e8f5e9" : "#fdecea",
-            px: 4,
-            py: 4,
+            px: 3,
+            py: 2,
             display: "flex",
             alignItems: "center",
-            gap: 3,
+            gap: 2,
           }}
         >
           <Box
             sx={{
               bgcolor: "white",
               borderRadius: "50%",
-              p: 2,
+              p: 1.5,
               display: "flex",
               boxShadow: 2,
             }}
           >
             <HomeIcon
               sx={{
-                fontSize: 48,
+                fontSize: 36,
                 color: isOpen ? "success.main" : "error.light",
               }}
             />
           </Box>
           <Box>
-            <Typography variant="h4" fontWeight={800} lineHeight={1.2}>
+            <Typography variant="h5" fontWeight={800} lineHeight={1.2}>
               {shelter.name}
             </Typography>
             <Chip
               label={shelter.status}
               color={isOpen ? "success" : "error"}
-              sx={{ fontWeight: 700, mt: 1 }}
+              sx={{ fontWeight: 700, mt: 0.5 }}
             />
           </Box>
         </Box>
 
-        <Box sx={{ px: 4, py: 3 }}>
-          <Stack spacing={2.5}>
-            <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start" }}>
-              <LocationOnIcon sx={{ color: "text.secondary", mt: 0.3 }} />
-              <Box>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  Address
-                </Typography>
-                <Typography variant="body1">
-                  {shelter.address?.street}, {shelter.address?.city}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  ZIP: {shelter.address?.zip_code}
-                </Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-              <PhoneIcon sx={{ color: "text.secondary" }} />
-              <Box>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  Contact Phone
-                </Typography>
-                <Typography variant="body1">{shelter.contact_phone}</Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-              <AccessTimeIcon sx={{ color: "text.secondary" }} />
-              <Box>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  Opening Hours
-                </Typography>
-                <Typography variant="body1">{shelter.opening_hours}</Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-              <PeopleIcon sx={{ color: "text.secondary" }} />
-              <Box>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  fontWeight={600}
-                >
-                  Capacity
-                </Typography>
-                <Typography variant="body1">
-                  {shelter.max_capacity} people
-                </Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                fontWeight={600}
-                sx={{ mb: 1 }}
-              >
-                Features
-              </Typography>
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                <Chip
-                  icon={<AccessibleIcon />}
-                  label={
-                    shelter.is_wheelchair_accessible
-                      ? "Wheelchair Accessible"
-                      : "Not Accessible"
-                  }
-                  color={
-                    shelter.is_wheelchair_accessible ? "primary" : "default"
-                  }
-                  variant="outlined"
-                />
-                <Chip
-                  icon={<PetsIcon />}
-                  label={
-                    shelter.pet_friendly ? "Pet Friendly" : "No Pets Allowed"
-                  }
-                  color={shelter.pet_friendly ? "primary" : "default"}
-                  variant="outlined"
-                />
-              </Box>
-            </Box>
-            <Button variant="contained" color="primary" onClick={handleEdit}>
-              Edit Shelter
-            </Button>
-          </Stack>
+        <Box sx={{ px: 3, py: 2 }}>
+          <ShelterInfo shelter={shelter} />
+          <Button variant="contained" color="primary" onClick={handleEdit} sx={{ mt: 2 }}>
+            Edit Shelter
+          </Button>
         </Box>
       </Paper>
     </Box>

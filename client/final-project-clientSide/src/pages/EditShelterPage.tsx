@@ -17,7 +17,7 @@ import { shelterApi } from "../api/shelter";
 import { useShelter } from "../hooks/useShelter";
 import type { CreateShelterRequest, ShelterStatus } from "../types";
 
-export default function EditShelter() {
+export default function EditShelterPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
