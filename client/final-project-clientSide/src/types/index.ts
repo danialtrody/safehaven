@@ -32,6 +32,7 @@ export interface LoginResponse {
   role: UserRole;
   is_blocked: boolean;
   no_show_count: number;
+  shelter_id?: string;
 }
 
 // ── Shelter ───────────────────────────────────────────────────
@@ -54,7 +55,7 @@ export interface CreateShelterRequest {
   is_wheelchair_accessible: boolean;
   contact_phone: string;
   pet_friendly: boolean;
-  opening_hours: string;
+  opening_hours?: string;
 }
 
 export interface ShelterResponse {
@@ -69,4 +70,8 @@ export interface ShelterResponse {
   contact_phone: string;
   pet_friendly: boolean;
   opening_hours: string;
+}
+
+export interface SheltersListResponse {
+  shelters: ShelterResponse[];
 }

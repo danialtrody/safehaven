@@ -24,7 +24,7 @@ export default function RegisterForm() {
     control,
     formState: { errors },
   } = useForm<RegisterFormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
     resolver: zodResolver(registerSchema) as any,
     defaultValues: { role: 'CITIZEN' },
   });
