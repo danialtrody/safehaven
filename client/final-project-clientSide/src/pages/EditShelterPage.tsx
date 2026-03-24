@@ -33,7 +33,7 @@ export default function EditShelterPage() {
     handleSubmit,
     control,
     reset,
-    formState: { errors },
+    formState: { errors, dirtyFields },
   } = useForm<ShelterFormData>({
     resolver: zodResolver(shelterSchema) as any,
   });
@@ -60,7 +60,15 @@ export default function EditShelterPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      await shelterApi.update(shelter.id, data);
+      const changedData: Partial<ShelterFormData> = Object.fromEntries(
+        Object.keys(dirtyFields)
+          .filter((key) => key !== "address")
+          .map((key) => [key, data[key as keyof ShelterFormData]])
+      );
+      if (dirtyFields.address) {
+        changedData.address = data.address;
+      }
+      await shelterApi.update(shelter.id, changedData);
       navigate(`/shelters/${shelter.id}`);
     } catch (err: any) {
       const message = err?.response?.data?.message || "Failed to update shelter.";
