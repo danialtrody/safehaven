@@ -1,21 +1,8 @@
-import {
-  Modal,
-  Box,
-  Typography,
-  Chip,
-  Divider,
-  IconButton,
-  Stack,
-} from '@mui/material';
+import { Modal, Box, Typography, Chip, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import LocationOnIcon from '@mui/icons-material/LocationOn';
-import PhoneIcon from '@mui/icons-material/Phone';
-import AccessTimeIcon from '@mui/icons-material/AccessTime';
-import PeopleIcon from '@mui/icons-material/People';
-import PetsIcon from '@mui/icons-material/Pets';
-import AccessibleIcon from '@mui/icons-material/Accessible';
 import HomeIcon from '@mui/icons-material/Home';
 import type { ShelterResponse } from '../types';
+import ShelterInfo from './ShelterInfo';
 
 interface Props {
   shelter: ShelterResponse | null;
@@ -35,28 +22,48 @@ export default function ShelterModal({ shelter, onClose }: Props) {
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
-          width: { xs: '90%', sm: 480 },
+          width: { xs: '95%', sm: '90%', md: 480 },
+          maxHeight: { xs: '90vh', md: '85vh' },
           bgcolor: 'background.paper',
-          borderRadius: 4,
+          borderRadius: { xs: 2, md: 4 },
           boxShadow: 24,
-          overflow: 'hidden',
+          overflow: 'auto',
           outline: 'none',
         }}
       >
+        {/* Header */}
         <Box
           sx={{
             bgcolor: isOpen ? '#e8f5e9' : '#fdecea',
-            px: 3,
-            py: 2.5,
+            px: { xs: 2, md: 3 },
+            py: { xs: 2, md: 2.5 },
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             justifyContent: 'space-between',
+            gap: 1,
+            position: 'sticky',
+            top: 0,
+            zIndex: 1,
           }}
         >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <HomeIcon sx={{ fontSize: 36, color: isOpen ? 'success.main' : 'error.light' }} />
-            <Box>
-              <Typography variant="h6" fontWeight={700} lineHeight={1.2}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, md: 1.5 }, minWidth: 0 }}>
+            <HomeIcon
+              sx={{
+                fontSize: { xs: 28, md: 36 },
+                color: isOpen ? 'success.main' : 'error.light',
+                flexShrink: 0,
+              }}
+            />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography
+                variant="h6"
+                fontWeight={700}
+                lineHeight={1.2}
+                sx={{
+                  fontSize: { xs: '1rem', md: '1.25rem' },
+                  wordBreak: 'break-word',
+                }}
+              >
                 {shelter.name}
               </Typography>
               <Chip
@@ -67,86 +74,14 @@ export default function ShelterModal({ shelter, onClose }: Props) {
               />
             </Box>
           </Box>
-          <IconButton onClick={onClose} size="small">
+          <IconButton onClick={onClose} size="small" sx={{ flexShrink: 0 }}>
             <CloseIcon />
           </IconButton>
         </Box>
 
-        <Box sx={{ px: 3, py: 2.5 }}>
-          <Stack spacing={2}>
-
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-              <LocationOnIcon sx={{ color: 'text.secondary', mt: 0.2 }} />
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                  Address
-                </Typography>
-                <Typography variant="body1">
-                  {shelter.address.street}, {shelter.address.city}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  ZIP: {shelter.address.zip_code}
-                </Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-              <PhoneIcon sx={{ color: 'text.secondary' }} />
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                  Contact
-                </Typography>
-                <Typography variant="body1">{shelter.contact_phone}</Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-              <AccessTimeIcon sx={{ color: 'text.secondary' }} />
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                  Opening Hours
-                </Typography>
-                <Typography variant="body1">{shelter.opening_hours}</Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
-              <PeopleIcon sx={{ color: 'text.secondary' }} />
-              <Box>
-                <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                  Capacity
-                </Typography>
-                <Typography variant="body1">{shelter.max_capacity} people</Typography>
-              </Box>
-            </Box>
-
-            <Divider />
-
-            <Box>
-              <Typography variant="body2" color="text.secondary" fontWeight={600} sx={{ mb: 1 }}>
-                Features
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                {shelter.is_wheelchair_accessible ? (
-                  <Chip icon={<AccessibleIcon />} label="Wheelchair Accessible" color="primary" variant="outlined" />
-                ) : (
-                  <Chip icon={<AccessibleIcon />} label="Not Accessible" variant="outlined" color="default" />
-                )}
-                {shelter.pet_friendly ? (
-                  <Chip icon={<PetsIcon />} label="Pet Friendly" color="primary" variant="outlined" />
-                ) : (
-                  <Chip icon={<PetsIcon />} label="No Pets" variant="outlined" color="default" />
-                )}
-              </Box>
-            </Box>
-
-          </Stack>
+        {/* Content */}
+        <Box sx={{ px: { xs: 2, md: 3 }, py: { xs: 2, md: 2.5 } }}>
+          <ShelterInfo shelter={shelter} />
         </Box>
       </Box>
     </Modal>

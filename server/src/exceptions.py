@@ -56,3 +56,4 @@ class PledgeNotFoundException(Exception):
 class PledgePendingAlreadyExistsException(Exception):
     """Raised when a citizen creates an overflow pledge but one already exists for this need."""
     pass
+
