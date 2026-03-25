@@ -81,20 +81,6 @@ class UserService:
                     raise PermissionDeniedException("Access denied")
                 return UpdateProfileResponseDTO.model_validate(user)
 
-    # async def _get_manager_shelter_id(self, session: AsyncSession, manager_id: uuid.UUID) -> uuid.UUID:
-    #     shelter = await self.shelter_repo.get_by_manager_id(session, str(manager_id))
-    #     if not shelter:
-    #         raise ShelterNotFoundException()
-    #     return uuid.UUID(str(shelter.id))
-
-    # async def _validate_citizen(self, session: AsyncSession, user_id: uuid.UUID):
-    #     user = await self.repo.get_by_id(session, user_id)
-    #     if not user:
-    #         raise UserNotFoundException()
-    #     if user.role != UserRole.CITIZEN:
-    #         raise PermissionDeniedException("Block can only be applied to citizens")
-    #     return user
-
     async def _expire_active_pledges(
         self, session: AsyncSession, shelter_id: uuid.UUID, user_id: uuid.UUID
     ) -> None:
