@@ -51,10 +51,9 @@ export default function NeedsList({ shelterId }: Props) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       {needs.map((need) => {
-        const progress = Math.min(
-          Math.round((need.current_quantity / need.quantity_needed) * 100),
-          100
-        );
+        const filled = need.current_quantity + need.quantity_pledged;
+        const progress = Math.min(Math.round((filled / need.quantity_needed) * 100), 100);
+        const remaining = Math.max(need.quantity_needed - filled, 0);
 
         return (
           <Card key={need.id} variant="outlined" sx={{ borderRadius: 2 }}>
@@ -63,7 +62,7 @@ export default function NeedsList({ shelterId }: Props) {
                 <Box sx={{ minWidth: 0 }}>
                   <Typography fontWeight={700} noWrap>{need.title}</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {need.current_quantity} / {need.quantity_needed} units
+                    {need.quantity_pledged} pledged · {remaining} still needed
                   </Typography>
                 </Box>
                 <Chip

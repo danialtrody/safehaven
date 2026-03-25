@@ -1,4 +1,4 @@
-import type { PledgeResponse } from '../types';
+import type { PledgeResponse, PledgesListResponse } from '../types';
 import api from './axiosInstance';
 
 export interface CreatePledgeRequest {
@@ -11,11 +11,11 @@ export const pledgeApi = {
     shelterId: string,
     needId: string,
     data: CreatePledgeRequest
-  ): Promise<PledgeResponse> {
-    const res = await api.post<PledgeResponse>(
+  ): Promise<PledgeResponse[]> {
+    const res = await api.post<PledgesListResponse>(
       `/shelters/${shelterId}/needs/${needId}/pledges`,
       data
     );
-    return res.data;
+    return res.data.pledges;
   },
 };
