@@ -10,6 +10,8 @@ from src.exceptions import (
     PermissionDeniedException,
     ShelterNotFoundException,
 )
+from src.models.category_model import Category
+from src.models.shelter_model import Shelter, ShelterStatus
 from src.models.need_model import NeedPriority
 from src.dto.need_dto import (
     CreateNeedRequestDTO,
@@ -68,11 +70,24 @@ async def test_create_need_success(
 ):
     manager_id = uuid4()
     shelter_id = uuid4()
-    mock_category_repo.get_by_id.return_value = SimpleNamespace(
+    mock_category_repo.get_by_id.return_value = Category(
         id=str(valid_need_dto.category_id),
         name="FOOD",
     )
-    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+    mock_shelter_repo.get_by_id.return_value = Shelter(
+        id=str(shelter_id),
+        name="Test Shelter",
+        street="Test Street",
+        city="Test City",
+        zip_code="00000",
+        latitude=0.0,
+        longitude=0.0,
+        max_capacity=100,
+        status=ShelterStatus.OPEN,
+        is_wheelchair_accessible=False,
+        contact_phone="0500000000",
+        pet_friendly=False,
+        opening_hours=None,
         manager_id=str(manager_id),
     )
     created_need = SimpleNamespace(
@@ -113,7 +128,20 @@ async def test_create_need_shelter_not_owned_by_manager(
 ):
     manager_id = uuid4()
     shelter_id = uuid4()
-    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+    mock_shelter_repo.get_by_id.return_value = Shelter(
+        id=str(shelter_id),
+        name="Test Shelter",
+        street="Test Street",
+        city="Test City",
+        zip_code="00000",
+        latitude=0.0,
+        longitude=0.0,
+        max_capacity=100,
+        status=ShelterStatus.OPEN,
+        is_wheelchair_accessible=False,
+        contact_phone="0500000000",
+        pet_friendly=False,
+        opening_hours=None,
         manager_id=str(uuid4()),
     )
     need_service.repo = mock_need_repo
@@ -304,7 +332,10 @@ async def test_update_need_success(
         id=str(need_id),
         shelter_id=str(shelter_id),
     )
-    mock_category_repo.get_by_id.return_value = SimpleNamespace(id=str(new_category_id), name="WATER")
+    mock_category_repo.get_by_id.return_value = Category(
+        id=str(new_category_id),
+        name="WATER",
+    )
     mock_need_repo.update.return_value = SimpleNamespace(
         id=str(need_id),
         title="Updated water",
@@ -404,7 +435,10 @@ async def test_update_need_all_allowed_fields(
         id=str(need_id),
         shelter_id=str(shelter_id),
     )
-    mock_category_repo.get_by_id.return_value = SimpleNamespace(id=str(category_id), name="MEDICAL")
+    mock_category_repo.get_by_id.return_value = Category(
+        id=str(category_id),
+        name="MEDICAL",
+    )
     mock_need_repo.update.return_value = SimpleNamespace(
         id=str(need_id),
         title="Updated title",

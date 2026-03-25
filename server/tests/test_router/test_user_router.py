@@ -62,7 +62,6 @@ def mock_service():
 @pytest.fixture
 def mock_shelter_service():
     service = AsyncMock()
-    service.get_shelter_by_manager_id.return_value = _mock_shelter
     return service
 
 

@@ -52,10 +52,11 @@ class NeedService:
         if shelter.manager_id != str(manager_id):
             raise PermissionDeniedException(denied_message)
 
-    async def _validate_category_or_raise(self, session: AsyncSession, category_id: UUID) -> None:
+    async def _validate_category_or_raise(self, session: AsyncSession, category_id: UUID):
         category = await self.category_repo.get_by_id(session, category_id)
         if category is None:
             raise CategoryNotFoundException()
+        return category
 
     async def _get_need_in_shelter_or_raise(
         self,
@@ -77,16 +78,16 @@ class NeedService:
                     manager_id,
                     "You can only add needs to shelters you manage.",
                 )
-                await self._validate_category_or_raise(session, data.category_id)
+                category = await self._validate_category_or_raise(session, data.category_id)
 
                 need = Need(
                     title=data.title,
                     description=data.description,
-                    category_id=str(data.category_id),
                     quantity_needed=data.quantity_needed,
                     current_quantity=data.current_quantity,
                     priority=data.priority,
-                    shelter_id=str(shelter_id),
+                    category=category,
+                    shelter=shelter,
                 )
                 created = await self.repo.create(session, need)
                 return NeedResponseDTO.model_validate(created)

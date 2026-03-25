@@ -14,6 +14,7 @@ from src.exceptions import (
     PledgePendingAlreadyExistsException,
     PermissionDeniedException,
     CitizenBlockedAtShelterException,
+    UserNotFoundException,
 )
 from src.models.pledge_model import PledgeStatus
 from src.models.user_model import User, UserRole
@@ -100,7 +101,7 @@ async def create_pledge(
 ):
     try:
         return await service.create_pledge(shelter_id, need_id, UUID(current_user.id), data)
-    except (ShelterNotFoundException, NeedNotFoundException) as error:
+    except (ShelterNotFoundException, NeedNotFoundException, UserNotFoundException) as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except (NeedFullyPledgedException, PledgePendingAlreadyExistsException) as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
