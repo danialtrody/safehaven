@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING, Optional
 from sqlalchemy import String, Float, Integer, Boolean, Enum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models.base import BaseEntity
-from src.database import Base
 import enum
 
 if TYPE_CHECKING:
@@ -25,7 +24,7 @@ class ShelterStatus(str, enum.Enum):
 # ------------------------------
 # Shelter Model
 # ------------------------------
-class Shelter(Base, BaseEntity):
+class Shelter(BaseEntity):
     __tablename__ = "shelters"
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)

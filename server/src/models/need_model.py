@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import String, Integer, ForeignKey, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models.base import BaseEntity
-from src.database import Base
 import enum
 
 if TYPE_CHECKING:
@@ -25,7 +24,7 @@ class NeedPriority(str, enum.Enum):
 # ------------------------------
 # Need Model
 # ------------------------------
-class Need(Base, BaseEntity):
+class Need(BaseEntity):
     __tablename__ = "needs"
 
     title: Mapped[str] = mapped_column(String(100), nullable=False)

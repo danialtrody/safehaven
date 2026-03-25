@@ -68,7 +68,7 @@ class ShelterService:
                     raise ShelterNotFoundException()
 
                 if shelter.manager_id != str(manager_id):
-                    raise PermissionDeniedException()
+                    raise PermissionDeniedException("You can only update shelters you manage.")
 
                 payload = data.model_dump(exclude_unset=True)
                 if "address" in payload and data.address:

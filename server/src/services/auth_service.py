@@ -90,9 +90,9 @@ class AuthService:
     async def _authenticate_user(self, session: AsyncSession, data: LoginRequestDTO) -> User:
         user = await self.repo.get_by_phone_number(session, data.phone_number)
         if not user:
-            raise UserNotFoundException("Invalid credentials")
+            raise UserNotFoundException()
         if not self.pwd_context.verify(data.password, user.password_hash):
-            raise UserNotFoundException("Invalid credentials")
+            raise UserNotFoundException()
         return user
 
     def _build_access_token(self, user: User) -> str:

@@ -40,7 +40,7 @@ class NeedService:
     async def _get_shelter_or_raise(self, session: AsyncSession, shelter_id: UUID):
         shelter = await self.shelter_repo.get_by_id(session, shelter_id)
         if shelter is None:
-            raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+            raise ShelterNotFoundException()
         return shelter
 
     @staticmethod
@@ -55,7 +55,7 @@ class NeedService:
     async def _validate_category_or_raise(self, session: AsyncSession, category_id: UUID) -> None:
         category = await self.category_repo.get_by_id(session, category_id)
         if category is None:
-            raise CategoryNotFoundException("Category not found.")
+            raise CategoryNotFoundException()
 
     async def _get_need_in_shelter_or_raise(
         self,
@@ -65,7 +65,7 @@ class NeedService:
     ):
         need = await self.repo.get_by_id(session, need_id)
         if need is None or need.shelter_id != str(shelter_id):
-            raise NeedNotFoundException(f"Need with id {need_id} not found.")
+            raise NeedNotFoundException()
         return need
 
     async def create_need(self, shelter_id: UUID, manager_id: UUID, data: CreateNeedRequestDTO) -> NeedResponseDTO:
@@ -151,7 +151,7 @@ class NeedService:
 
                 updated = await self.repo.update(session, need_id, payload)
                 if updated is None:
-                    raise NeedNotFoundException(f"Need with id {need_id} not found.")
+                    raise NeedNotFoundException()
                 return NeedResponseDTO.model_validate(updated)
 
 

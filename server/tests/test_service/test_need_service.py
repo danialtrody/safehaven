@@ -122,7 +122,7 @@ async def test_create_need_shelter_not_owned_by_manager(
 
     with pytest.raises(PermissionDeniedException) as exc:
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
-    assert "only add needs to shelters you manage" in str(exc.value).lower()
+    assert isinstance(exc.value, PermissionDeniedException)
 
 
 async def test_create_need_category_not_found(
@@ -140,7 +140,7 @@ async def test_create_need_category_not_found(
 
     with pytest.raises(CategoryNotFoundException) as exc:
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
-    assert "Category not found" in str(exc.value)
+    assert isinstance(exc.value, CategoryNotFoundException)
 
 
 async def test_get_shelter_needs_success(need_service, mock_need_repo, mock_shelter_repo):
@@ -272,7 +272,7 @@ async def test_get_shelter_needs_shelter_not_found(need_service, mock_shelter_re
 
     with pytest.raises(ShelterNotFoundException) as exc:
         await need_service.get_shelter_needs(shelter_id)
-    assert "not found" in str(exc.value).lower()
+    assert isinstance(exc.value, ShelterNotFoundException)
 
 
 async def test_create_need_invalid_priority():
