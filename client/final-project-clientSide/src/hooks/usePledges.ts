@@ -73,7 +73,7 @@ export function useAllMyPledges() {
   return { data, loading, error };
 }
 
-export function useShelterPledges(shelterId: string | undefined) {
+export function useShelterPledges(shelterId: string | undefined, params?: import('../types').PledgesParams) {
   const [pledges, setPledges] = useState<PledgeResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -81,7 +81,7 @@ export function useShelterPledges(shelterId: string | undefined) {
   useEffect(() => {
     async function load() {
       try {
-        const data = await pledgeApi.getAllForManager(shelterId!);
+        const data = await pledgeApi.getAllForManager(shelterId!, params);
         setPledges(data);
       } catch (err) {
         setError(err as Error);
@@ -95,7 +95,7 @@ export function useShelterPledges(shelterId: string | undefined) {
     } else {
       setLoading(false);
     }
-  }, [shelterId]);
+  }, [shelterId, params?.status]);
 
   return { pledges, loading, error };
 }

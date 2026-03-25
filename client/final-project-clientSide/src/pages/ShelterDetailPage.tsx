@@ -1,6 +1,7 @@
 import { Box, Typography, Chip, CircularProgress, Alert, Button, Paper } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
+import { useAuth } from '../context/AuthContext';
 import HomeIcon from '@mui/icons-material/Home';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ShelterInfo from '../components/ShelterInfo';
@@ -10,6 +11,7 @@ export default function ShelterDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
+  const { user } = useAuth();
 
 
   if (loading) {
@@ -93,9 +95,20 @@ export default function ShelterDetailPage() {
 
         <Box sx={{ px: 3, py: 2 }}>
           <ShelterInfo shelter={shelter} />
-          <Button variant="contained" color="primary" onClick={handleEdit} sx={{ mt: 2 }}>
-            Edit Shelter
-          </Button>
+          <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
+            <Button variant="contained" color="primary" onClick={handleEdit}>
+              Edit Shelter
+            </Button>
+            {user?.shelter_id && (
+              <Button
+                variant="outlined"
+                color="secondary"
+                onClick={() => navigate(`/manager/shelters/${user.shelter_id}/pledges`)}
+              >
+                Manage Pledges
+              </Button>
+            )}
+          </Box>
         </Box>
       </Paper>
     </Box>
