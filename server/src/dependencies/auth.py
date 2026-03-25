@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 from src.database import async_session_maker
 from src.repositories.user_repository import UserRepository, get_user_repository
-from src.models.user_model import UserRole
+from src.models.user_model import User, UserRole
 
 load_dotenv()
 JWT_SECRET = os.getenv("JWT_SECRET")
@@ -86,3 +86,19 @@ def require_role(required_role: UserRole):
             return user
 
     return role_checker
+
+
+# ------------------------------
+# Return full User regardless of role (authenticated only)
+# ------------------------------
+async def get_authenticated_user(
+    repo: UserRepository = Depends(get_user_repository),
+    user_id: UUID = Depends(extract_user_id_from_jwt),
+) -> User:
+    async with async_session_maker() as session:
+        user = await repo.get_by_id(session, user_id)
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+            )
+        return user
