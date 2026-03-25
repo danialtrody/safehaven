@@ -192,6 +192,16 @@ def test_block_user_permission_denied_returns_403(client_as_manager, mock_servic
     assert response.status_code == 403
 
 
+def test_block_manager_target_returns_403(client_as_manager, mock_service):
+    mock_service.set_block_status.side_effect = PermissionDeniedException("Block can only be applied to citizens")
+
+    response = client_as_manager.patch(
+        f"/users/{_target_user_id}/block", json={"is_blocked": True}
+    )
+
+    assert response.status_code == 403
+
+
 # ------------------------------
 # PATCH /users/{user_id}/no-show
 # ------------------------------
@@ -200,6 +210,7 @@ def test_record_no_show_success_as_manager(client_as_manager, mock_service):
         id=_target_user_id,
         full_name="Target User",
         phone_number="+9876543210",
+        no_show_count=1,
     )
 
     response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")
@@ -215,7 +226,7 @@ def test_record_no_show_as_citizen_returns_403(client_as_citizen):
     assert response.status_code == 403
 
 
-def test_record_no_show_on_blocked_citizen_returns_403(client_as_manager, mock_service):
+def test_record_no_show_permission_denied_returns_403(client_as_manager, mock_service):
     mock_service.record_no_show.side_effect = PermissionDeniedException("Cannot record no-show for an already blocked user")
 
     response = client_as_manager.patch(f"/users/{_target_user_id}/no-show")

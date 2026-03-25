@@ -21,8 +21,6 @@ from src.database import async_session_maker
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException, UserNotFoundException
 from src.models.user_model import UserRole
 
-_NO_SHOW_BLOCK_THRESHOLD = 3
-
 
 class UserService:
     def __init__(
@@ -69,6 +67,8 @@ class UserService:
                 user = await self.repo.get_by_id(session, user_id)
                 if not user:
                     raise UserNotFoundException()
+                if user.role != UserRole.CITIZEN:
+                    raise PermissionDeniedException("Block can only be applied to citizens")
                 shelter_id = uuid.UUID(str(shelter.id))
                 if data.is_blocked:
                     await self.shelter_block_repo.block(session, shelter_id, user_id)
@@ -90,16 +90,14 @@ class UserService:
                 if user.role != UserRole.CITIZEN:
                     raise PermissionDeniedException("No-show can only be recorded for citizens")
 
-                already_blocked = await self.shelter_block_repo.is_blocked(session, shelter_id, user_id)
-                if already_blocked:
-                    raise PermissionDeniedException("Citizen is already blocked at this shelter")
-
                 block_entry = await self.shelter_block_repo.increment_no_show(session, shelter_id, user_id)
 
-                if block_entry.no_show_count >= _NO_SHOW_BLOCK_THRESHOLD:
-                    await self.shelter_block_repo.block(session, shelter_id, user_id)
-
-                return RecordNoShowResponseDTO.model_validate(user)
+                return RecordNoShowResponseDTO(
+                    id=uuid.UUID(str(user.id)),
+                    full_name=user.full_name,
+                    phone_number=user.phone_number,
+                    no_show_count=block_entry.no_show_count,
+                )
 
 
 # ------------------------------

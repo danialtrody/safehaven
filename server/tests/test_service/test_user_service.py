@@ -139,6 +139,22 @@ async def test_set_block_status_user_not_found(user_service, mock_repo):
         await user_service.set_block_status(existing_user_id, existing_shelter_id, block_dto)
 
 
+async def test_set_block_status_on_manager_raises_permission_denied(user_service, mock_repo):
+    manager = User(
+        id=existing_user_id,
+        full_name="Manager",
+        phone_number="+1234567890",
+        password_hash="hashedpassword",
+        role=UserRole.MANAGER,
+    )
+    mock_repo.get_by_id.return_value = manager
+
+    block_dto = BlockUserRequestDTO(is_blocked=True)
+
+    with pytest.raises(PermissionDeniedException):
+        await user_service.set_block_status(existing_user_id, existing_shelter_id, block_dto)
+
+
 # ------------------------------
 # Tests for record_no_show
 # ------------------------------
@@ -151,7 +167,6 @@ async def test_record_no_show_success(user_service, mock_repo, mock_shelter_bloc
         role=UserRole.CITIZEN,
     )
     mock_repo.get_by_id.return_value = citizen
-    mock_shelter_block_repo.is_blocked.return_value = False
 
     block_entry = MagicMock()
     block_entry.no_show_count = 1
@@ -160,10 +175,11 @@ async def test_record_no_show_success(user_service, mock_repo, mock_shelter_bloc
     response = await user_service.record_no_show(existing_user_id, existing_shelter_id)
 
     assert isinstance(response, RecordNoShowResponseDTO)
+    assert response.no_show_count == 1
     mock_shelter_block_repo.increment_no_show.assert_awaited_once()
 
 
-async def test_record_no_show_auto_blocks_at_3(user_service, mock_repo, mock_shelter_block_repo):
+async def test_record_no_show_does_not_auto_block(user_service, mock_repo, mock_shelter_block_repo):
     citizen = User(
         id=existing_user_id,
         full_name="Old Name",
@@ -172,34 +188,15 @@ async def test_record_no_show_auto_blocks_at_3(user_service, mock_repo, mock_she
         role=UserRole.CITIZEN,
     )
     mock_repo.get_by_id.return_value = citizen
-    mock_shelter_block_repo.is_blocked.return_value = False
 
     block_entry = MagicMock()
     block_entry.no_show_count = 3
     mock_shelter_block_repo.increment_no_show.return_value = block_entry
 
-    await user_service.record_no_show(existing_user_id, existing_shelter_id)
+    response = await user_service.record_no_show(existing_user_id, existing_shelter_id)
 
-    mock_shelter_block_repo.block.assert_awaited_once()
-
-
-async def test_record_no_show_on_already_blocked_citizen_raises_permission_denied(
-    user_service, mock_repo, mock_shelter_block_repo
-):
-    citizen = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-    )
-    mock_repo.get_by_id.return_value = citizen
-    mock_shelter_block_repo.is_blocked.return_value = True
-
-    with pytest.raises(PermissionDeniedException):
-        await user_service.record_no_show(existing_user_id, existing_shelter_id)
-
-    mock_shelter_block_repo.increment_no_show.assert_not_awaited()
+    assert response.no_show_count == 3
+    mock_shelter_block_repo.block.assert_not_awaited()
 
 
 async def test_record_no_show_on_manager_raises_permission_denied(user_service, mock_repo):
