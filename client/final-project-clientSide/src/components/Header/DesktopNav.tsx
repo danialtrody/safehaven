@@ -1,14 +1,17 @@
 import { Box, Button, Typography } from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { Link } from "react-router-dom";
 import type { LoginResponse } from "../../types";
 
 interface DesktopNavProps {
   isLoggedIn: boolean;
   user: LoginResponse | null;
+  pathname: string;
   handleLogout: () => void;
 }
 
-export default function DesktopNav({ isLoggedIn, user, handleLogout }: DesktopNavProps) {
+export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }: DesktopNavProps) {
+  const isProfilePage = pathname === "/profile";
   return (
     <Box
       sx={{
@@ -54,10 +57,35 @@ export default function DesktopNav({ isLoggedIn, user, handleLogout }: DesktopNa
             </Box>
           </Box>
 
-          {user?.role === "MANAGER" && (
+          {!isProfilePage ? (
             <Button
               component={Link}
-              to={`/shelters/${user?.shelter_id}`}
+              to="/profile"
+              color="inherit"
+              variant="outlined"
+              size="small"
+              sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+            >
+              Update Profile
+            </Button>
+          ) : (
+            <Button
+              component={Link}
+              to="/dashboard"
+              color="inherit"
+              variant="outlined"
+              size="small"
+              startIcon={<ArrowBackIcon />}
+              sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+            >
+              Dashboard
+            </Button>
+          )}
+
+          {user?.role === "MANAGER" && user.shelter_id && (
+            <Button
+              component={Link}
+              to={`/shelters/${user.shelter_id}`}
               color="inherit"
               variant="outlined"
               size="small"

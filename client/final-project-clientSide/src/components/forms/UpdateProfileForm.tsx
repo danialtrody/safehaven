@@ -133,6 +133,7 @@ export default function UpdateProfileForm() {
   }
 
   const initials = initialsFromName(user.full_name);
+  const isCitizen = user.role === 'CITIZEN';
 
   return (
     <Box
@@ -218,16 +219,18 @@ export default function UpdateProfileForm() {
                   border: `1px solid ${alpha('#fff', 0.25)}`,
                 }}
               />
-              <Chip
-                icon={<EventBusyOutlined sx={{ color: 'inherit !important', fontSize: 18 }} />}
-                label={`${user.no_show_count} no-shows`}
-                size="small"
-                sx={{
-                  bgcolor: alpha('#000', 0.15),
-                  color: 'common.white',
-                  fontWeight: 500,
-                }}
-              />
+              {isCitizen && (
+                <Chip
+                  icon={<EventBusyOutlined sx={{ color: 'inherit !important', fontSize: 18 }} />}
+                  label={`${user.no_show_count} no-shows`}
+                  size="small"
+                  sx={{
+                    bgcolor: alpha('#000', 0.15),
+                    color: 'common.white',
+                    fontWeight: 500,
+                  }}
+                />
+              )}
             </Stack>
           </Stack>
         </Box>
