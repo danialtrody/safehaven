@@ -1,9 +1,15 @@
-import pytest
-from unittest.mock import ANY, AsyncMock
 from types import SimpleNamespace
+from unittest.mock import ANY, AsyncMock
 from uuid import uuid4
 
+import pytest
+from pydantic import ValidationError
 from src.services.need_service import NeedService
+from src.exceptions import (
+    CategoryNotFoundException,
+    PermissionDeniedException,
+    ShelterNotFoundException,
+)
 from src.models.need_model import NeedPriority
 from src.dto.need_dto import (
     CreateNeedRequestDTO,
@@ -13,7 +19,6 @@ from src.dto.need_dto import (
 )
 
 
-pytestmark = pytest.mark.asyncio
 
 # ------------------------------
 # Fixtures
@@ -100,12 +105,8 @@ async def test_create_need_shelter_not_found(need_service, mock_shelter_repo, mo
     need_service.shelter_repo = mock_shelter_repo
     need_service.category_repo = mock_category_repo
 
-    from src.exceptions import ShelterNotFoundException
-
     with pytest.raises(ShelterNotFoundException):
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
-
-
 
 async def test_create_need_shelter_not_owned_by_manager(
     need_service, mock_need_repo, mock_shelter_repo, mock_category_repo
@@ -118,8 +119,6 @@ async def test_create_need_shelter_not_owned_by_manager(
     need_service.repo = mock_need_repo
     need_service.shelter_repo = mock_shelter_repo
     need_service.category_repo = mock_category_repo
-
-    from src.exceptions import PermissionDeniedException
 
     with pytest.raises(PermissionDeniedException) as exc:
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
@@ -138,8 +137,6 @@ async def test_create_need_category_not_found(
     need_service.repo = mock_need_repo
     need_service.shelter_repo = mock_shelter_repo
     need_service.category_repo = mock_category_repo
-
-    from src.exceptions import CategoryNotFoundException
 
     with pytest.raises(CategoryNotFoundException) as exc:
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)
@@ -273,16 +270,12 @@ async def test_get_shelter_needs_shelter_not_found(need_service, mock_shelter_re
     mock_shelter_repo.get_by_id.return_value = None
     need_service.shelter_repo = mock_shelter_repo
 
-    from src.exceptions import ShelterNotFoundException
-
     with pytest.raises(ShelterNotFoundException) as exc:
         await need_service.get_shelter_needs(shelter_id)
     assert "not found" in str(exc.value).lower()
 
 
 async def test_create_need_invalid_priority():
-    from pydantic import ValidationError
-
     with pytest.raises(ValidationError):
         CreateNeedRequestDTO(
             title="Water bottles",

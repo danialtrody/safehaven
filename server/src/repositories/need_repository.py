@@ -1,11 +1,10 @@
 import uuid
+from functools import lru_cache
 from typing import Optional
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-
-from functools import lru_cache
 from src.repositories.base_repository import BaseRepository
 from src.models.category_model import Category
 from src.models.need_model import Need, NeedPriority
@@ -15,6 +14,13 @@ class NeedRepository(BaseRepository[Need]):
     def __init__(self):
         super().__init__(Need)
 
+
+    async def get_by_id_for_update(self, session: AsyncSession, id: uuid.UUID) -> Need | None:
+        result = await session.execute(
+            select(Need).where(Need.id == str(id)).with_for_update()
+        )
+        return result.scalar_one_or_none()
+    
     def _shelter_need_conditions(
         self,
         shelter_id: uuid.UUID,

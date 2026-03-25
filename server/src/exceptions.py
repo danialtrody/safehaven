@@ -8,11 +8,6 @@ class UserNotFoundException(Exception):
     pass
 
 
-class UserBlockedException(Exception):
-    """Raised when a blocked user tries to login."""
-    pass
-
-
 class PermissionDeniedException(Exception):
     """Raised when a user tries to perform an action without sufficient permissions."""
     pass
@@ -28,7 +23,6 @@ class CategoryAlreadyExistsException(Exception):
     pass
 
 
-
 class CategoryNotFoundException(Exception):
     """Raised when a category is not found."""
     pass
@@ -40,5 +34,26 @@ class ShelterNotFoundException(Exception):
 
 
 class NeedNotFoundException(Exception):
-    """Raised when a need is not found."""
+    """Raised when a need is not found or does not belong to the given shelter."""
     pass
+
+
+class NeedFullyPledgedException(Exception):
+    """Raised when a need has already reached its pledge capacity."""
+    pass
+
+
+class PledgeNotFoundException(Exception):
+    """Raised when a pledge is not found."""
+    pass
+
+
+class PledgePendingAlreadyExistsException(Exception):
+    """Raised when a citizen creates an overflow pledge but one already exists for this need."""
+    pass
+
+
+class CitizenBlockedAtShelterException(Exception):
+    """Raised when a blocked citizen tries to perform an action on the shelter that blocked them."""
+    pass
+

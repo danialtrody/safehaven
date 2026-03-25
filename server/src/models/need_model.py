@@ -9,6 +9,7 @@ import enum
 if TYPE_CHECKING:
     from src.models.category_model import Category
     from src.models.shelter_model import Shelter
+    from src.models.pledge_model import Pledge
 
 
 # ------------------------------
@@ -38,3 +39,4 @@ class Need(Base, BaseEntity):
     shelter_id: Mapped[str] = mapped_column(String(36), ForeignKey("shelters.id"), nullable=False)
     category: Mapped["Category"] = relationship("Category", back_populates="needs")
     shelter: Mapped["Shelter"] = relationship("Shelter", back_populates="needs")
+    pledges: Mapped[list["Pledge"]] = relationship("Pledge", back_populates="need")
