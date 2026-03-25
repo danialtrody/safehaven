@@ -10,18 +10,12 @@ from src.repositories.category_repository import CategoryRepository, get_categor
 from src.models.need_model import Need, NeedPriority
 from src.dto.need_dto import (
     CreateNeedRequestDTO,
-    UpdateNeedRequestDTO,
     NeedCategoryResponseDTO,
     NeedResponseDTO,
     NeedsListResponseDTO,
 )
 from src.database import async_session_maker
-from src.exceptions import (
-    PermissionDeniedException,
-    CategoryNotFoundException,
-    ShelterNotFoundException,
-    NeedNotFoundException,
-)
+from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException
 
 
 class NeedService:
@@ -101,7 +95,9 @@ class NeedService:
         limit: int = 20,
     ) -> NeedsListResponseDTO:
         async with self.session_maker() as session:
-            await self._get_shelter_or_raise(session, shelter_id)
+            shelter = await self.shelter_repo.get_by_id(session, shelter_id)
+            if shelter is None:
+                raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
             needs, total = await self.repo.get_shelter_needs(
                 session,
                 shelter_id,
