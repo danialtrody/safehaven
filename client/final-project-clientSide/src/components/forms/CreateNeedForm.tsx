@@ -69,7 +69,9 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         if (!cancelled) setCategories(res.categories ?? []);
       } catch (e) {
         if (!cancelled) {
-          setCategoriesError(e instanceof Error ? e.message : 'Could not load categories');
+          setCategoriesError(
+            e instanceof Error && e.message.trim() ? e.message.trim() : 'Could not load categories',
+          );
         }
       } finally {
         if (!cancelled) setCategoriesLoading(false);
@@ -84,7 +86,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
     setSubmitError(null);
     setSubmitLoading(true);
     try {
-      await needApi.createNeed(shelterId, {
+      const created = await needApi.createNeed(shelterId, {
         title: data.title,
         description: data.description,
         category_id: data.category_id,
@@ -100,10 +102,12 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         current_quantity: 0,
         priority: 'NORMAL',
       });
-      toast.success('Need created successfully.');
+      toast.success(created.title);
       onSuccess?.();
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : 'Failed to create need');
+      setSubmitError(
+        e instanceof Error && e.message.trim() ? e.message.trim() : 'Failed to create need',
+      );
     } finally {
       setSubmitLoading(false);
     }

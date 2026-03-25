@@ -1,6 +1,5 @@
 import { Box, Typography, Paper, Chip, Alert, Button, CircularProgress } from '@mui/material';
-import { HomeWork, Person, CheckCircleOutline, Refresh, PlaylistAddCheckOutlined } from '@mui/icons-material';
-import { Link } from 'react-router-dom';
+import { HomeWork, Person, CheckCircleOutline, Refresh } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
 import SheltersList from '../components/SheltersList';
 import { useShelters } from '../hooks/useShelters';
@@ -29,33 +28,15 @@ export default function DashboardPage() {
           />
         </Box>
 
-        {isManager && !user.shelter_id && (
-          <Alert severity="warning" sx={{ textAlign: 'left', mb: 2 }}>
-            No shelter is linked to this session. Log out and log in again so &quot;Create need&quot; and &quot;View My Shelter&quot; work.
-          </Alert>
-        )}
-        {isManager && user.shelter_id && (
-          <Button
-            component={Link}
-            to={`/shelters/${user.shelter_id}/needs/new`}
-            variant="contained"
-            color="secondary"
-            startIcon={<PlaylistAddCheckOutlined />}
-            sx={{ mb: 2 }}
-            fullWidth
-          >
-            Create a new need for your shelter
-          </Button>
-        )}
-        {isManager ? (
+        {isManager && user.shelter_id ? (
           <Alert
             severity="success"
             icon={<CheckCircleOutline />}
             sx={{ textAlign: 'left' }}
           >
-            Your shelter is registered and active. Use Create need above or open your shelter page.
+            Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
           </Alert>
-        ) : (
+        ) : !isManager ? (
           <>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
               You are registered as a citizen. You can browse and request shelters.
@@ -83,7 +64,7 @@ export default function DashboardPage() {
             )}
             {!loading && !error && <SheltersList shelters={shelters} />}
           </>
-        )}
+        ) : null}
       </Paper>
     </Box>
   );

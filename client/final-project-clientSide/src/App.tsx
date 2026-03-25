@@ -45,11 +45,9 @@ function AppRoutes() {
         <Route
           path="/shelters/:id/needs/new"
           element={(
-            <RequireAuth>
               <RequireManager>
                 <CreateNeedPage />
               </RequireManager>
-            </RequireAuth>
           )}
         />
         <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />

@@ -15,7 +15,7 @@ export default function CreateNeedPage() {
 
   if (
     user?.shelter_id &&
-    String(user.shelter_id).trim().toLowerCase() !== String(id).trim().toLowerCase()
+    String(user.shelter_id) !== String(id)
   ) {
     return <Navigate to="/dashboard" replace />;
   }
