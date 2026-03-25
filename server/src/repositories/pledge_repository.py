@@ -1,10 +1,8 @@
 import uuid
 from functools import lru_cache
 from typing import Optional
-
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from src.repositories.base_repository import BaseRepository
 from src.models.need_model import Need
 from src.models.pledge_model import Pledge, PledgeStatus
@@ -91,7 +89,6 @@ class PledgeRepository(BaseRepository[Pledge]):
         )
         result = await session.execute(query)
         return list(result.scalars().all()), total
-
 
 @lru_cache
 def get_pledge_repository() -> PledgeRepository:

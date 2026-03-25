@@ -1,5 +1,5 @@
 import uuid
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -20,25 +20,47 @@ from src.exceptions import PermissionDeniedException, UserNotFoundException
 # Fixtures
 # ------------------------------
 @pytest.fixture
+def mock_session_maker(mock_session):
+    session_cm = AsyncMock()
+    session_cm.__aenter__ = AsyncMock(return_value=mock_session)
+    session_cm.__aexit__ = AsyncMock(return_value=False)
+    maker = MagicMock(return_value=session_cm)
+    return maker
+
+@pytest.fixture
 def mock_repo():
     return AsyncMock()
 
 @pytest.fixture
-def user_service(mock_repo):
-    return UserService(repo=mock_repo)
+def mock_shelter_repo():
+    mock = AsyncMock()
+    mock.get_by_manager_id.return_value = MagicMock(id=str(existing_shelter_id))
+    return mock
+
+@pytest.fixture
+def mock_shelter_block_repo():
+    return AsyncMock()
+
+@pytest.fixture
+def user_service(mock_repo, mock_shelter_repo, mock_shelter_block_repo, mock_session_maker):
+    return UserService(
+        repo=mock_repo,
+        shelter_repo=mock_shelter_repo,
+        shelter_block_repo=mock_shelter_block_repo,
+        session_maker=mock_session_maker,
+    )
 
 # ------------------------------
 # Dummy user data
 # ------------------------------
 existing_user_id = uuid.uuid4()
+existing_shelter_id = uuid.uuid4()
 existing_user = User(
     id=existing_user_id,
     full_name="Old Name",
     phone_number="+1234567890",
     password_hash="hashedpassword",
     role=UserRole.CITIZEN,
-    is_blocked=False,
-    no_show_count=0
 )
 
 
@@ -63,7 +85,7 @@ async def test_update_profile_with_password(user_service, mock_repo):
 
     assert isinstance(response, UpdateProfileResponseDTO)
     mock_repo.update_profile.assert_awaited_once()
-    called_data = mock_repo.update_profile.call_args[0][2] 
+    called_data = mock_repo.update_profile.call_args[0][2]
     assert "password_hash" in called_data
 
 async def test_update_profile_permission_denied(user_service, mock_repo):
@@ -82,153 +104,99 @@ async def test_update_profile_integrity_error(user_service, mock_repo):
     with pytest.raises(PermissionDeniedException):
         await user_service.update_profile(existing_user_id, update_dto)
 
+
 # ------------------------------
 # Tests for set_block_status
 # ------------------------------
-async def test_set_block_status_block_success(user_service, mock_repo):
-    blocked_user = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-        is_blocked=True,
-        no_show_count=3,
-    )
-    mock_repo.set_block_status.return_value = blocked_user
+async def test_set_block_status_block_success(user_service, mock_repo, mock_shelter_block_repo):
+    mock_repo.get_by_id.return_value = existing_user
 
     block_dto = BlockUserRequestDTO(is_blocked=True)
-    response = await user_service.set_block_status(existing_user_id, block_dto)
+    response = await user_service.set_block_status(existing_user_id, existing_shelter_id, block_dto)
 
     assert isinstance(response, BlockUserResponseDTO)
-    assert response.is_blocked is True
-    called_data = mock_repo.set_block_status.call_args[0][2]
-    assert called_data == {"is_blocked": True}
+    mock_shelter_block_repo.block.assert_awaited_once()
+    mock_shelter_block_repo.unblock.assert_not_awaited()
 
 
-async def test_set_block_status_unblock_resets_no_show_count(user_service, mock_repo):
-    unblocked_user = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=0,
-    )
-    mock_repo.set_block_status.return_value = unblocked_user
+async def test_set_block_status_unblock_success(user_service, mock_repo, mock_shelter_block_repo):
+    mock_repo.get_by_id.return_value = existing_user
 
     unblock_dto = BlockUserRequestDTO(is_blocked=False)
-    response = await user_service.set_block_status(existing_user_id, unblock_dto)
+    response = await user_service.set_block_status(existing_user_id, existing_shelter_id, unblock_dto)
 
     assert isinstance(response, BlockUserResponseDTO)
-    assert response.is_blocked is False
-    assert response.no_show_count == 0
-    called_data = mock_repo.set_block_status.call_args[0][2]
-    assert called_data == {"is_blocked": False, "no_show_count": 0}
+    mock_shelter_block_repo.unblock.assert_awaited_once()
+    mock_shelter_block_repo.block.assert_not_awaited()
 
 
 async def test_set_block_status_user_not_found(user_service, mock_repo):
-    mock_repo.set_block_status.return_value = None
+    mock_repo.get_by_id.return_value = None
 
     block_dto = BlockUserRequestDTO(is_blocked=True)
 
     with pytest.raises(UserNotFoundException):
-        await user_service.set_block_status(existing_user_id, block_dto)
+        await user_service.set_block_status(existing_user_id, existing_shelter_id, block_dto)
+
+
+async def test_set_block_status_on_manager_raises_permission_denied(user_service, mock_repo):
+    manager = User(
+        id=existing_user_id,
+        full_name="Manager",
+        phone_number="+1234567890",
+        password_hash="hashedpassword",
+        role=UserRole.MANAGER,
+    )
+    mock_repo.get_by_id.return_value = manager
+
+    block_dto = BlockUserRequestDTO(is_blocked=True)
+
+    with pytest.raises(PermissionDeniedException):
+        await user_service.set_block_status(existing_user_id, existing_shelter_id, block_dto)
 
 
 # ------------------------------
 # Tests for record_no_show
 # ------------------------------
-async def test_record_no_show_success(user_service, mock_repo):
+async def test_record_no_show_success(user_service, mock_repo, mock_shelter_block_repo):
     citizen = User(
         id=existing_user_id,
         full_name="Old Name",
         phone_number="+1234567890",
         password_hash="hashedpassword",
         role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=0,
-    )
-    updated_citizen = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=1,
     )
     mock_repo.get_by_id.return_value = citizen
-    mock_repo.increment_no_show_count.return_value = updated_citizen
 
-    response = await user_service.record_no_show(existing_user_id)
+    block_entry = MagicMock()
+    block_entry.no_show_count = 1
+    mock_shelter_block_repo.increment_no_show.return_value = block_entry
+
+    response = await user_service.record_no_show(existing_user_id, existing_shelter_id)
 
     assert isinstance(response, RecordNoShowResponseDTO)
     assert response.no_show_count == 1
-    assert response.is_blocked is False
-    mock_repo.increment_no_show_count.assert_awaited_once()
-    mock_repo.set_block_status.assert_not_awaited()
+    mock_shelter_block_repo.increment_no_show.assert_awaited_once()
 
 
-async def test_record_no_show_auto_blocks_at_3(user_service, mock_repo):
+async def test_record_no_show_does_not_auto_block(user_service, mock_repo, mock_shelter_block_repo):
     citizen = User(
         id=existing_user_id,
         full_name="Old Name",
         phone_number="+1234567890",
         password_hash="hashedpassword",
         role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=2,
-    )
-    after_increment = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-        is_blocked=False,
-        no_show_count=3,
-    )
-    after_block = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-        is_blocked=True,
-        no_show_count=3,
     )
     mock_repo.get_by_id.return_value = citizen
-    mock_repo.increment_no_show_count.return_value = after_increment
-    mock_repo.set_block_status.return_value = after_block
 
-    response = await user_service.record_no_show(existing_user_id)
+    block_entry = MagicMock()
+    block_entry.no_show_count = 3
+    mock_shelter_block_repo.increment_no_show.return_value = block_entry
+
+    response = await user_service.record_no_show(existing_user_id, existing_shelter_id)
 
     assert response.no_show_count == 3
-    assert response.is_blocked is True
-    mock_repo.set_block_status.assert_awaited_once()
-    args = mock_repo.set_block_status.call_args[0]
-    assert args[1] == existing_user_id
-    assert args[2] == {"is_blocked": True}
-
-
-async def test_record_no_show_on_already_blocked_citizen_raises_permission_denied(user_service, mock_repo):
-    blocked_citizen = User(
-        id=existing_user_id,
-        full_name="Old Name",
-        phone_number="+1234567890",
-        password_hash="hashedpassword",
-        role=UserRole.CITIZEN,
-        is_blocked=True,
-        no_show_count=3,
-    )
-    mock_repo.get_by_id.return_value = blocked_citizen
-
-    with pytest.raises(PermissionDeniedException):
-        await user_service.record_no_show(existing_user_id)
-
-    mock_repo.increment_no_show_count.assert_not_awaited()
+    mock_shelter_block_repo.block.assert_not_awaited()
 
 
 async def test_record_no_show_on_manager_raises_permission_denied(user_service, mock_repo):
@@ -238,19 +206,16 @@ async def test_record_no_show_on_manager_raises_permission_denied(user_service, 
         phone_number="+1234567890",
         password_hash="hashedpassword",
         role=UserRole.MANAGER,
-        is_blocked=False,
-        no_show_count=0,
     )
     mock_repo.get_by_id.return_value = manager
 
     with pytest.raises(PermissionDeniedException):
-        await user_service.record_no_show(existing_user_id)
-
-    mock_repo.increment_no_show_count.assert_not_awaited()
+        await user_service.record_no_show(existing_user_id, existing_shelter_id)
 
 
 async def test_record_no_show_user_not_found(user_service, mock_repo):
     mock_repo.get_by_id.return_value = None
 
     with pytest.raises(UserNotFoundException):
-        await user_service.record_no_show(existing_user_id)
+        await user_service.record_no_show(existing_user_id, existing_shelter_id)
+

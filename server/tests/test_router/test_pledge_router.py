@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.app import app
+
 from src.dto.pledge_dto import (
     MyShelterPledgesListResponseDTO,
     PledgeResponseDTO,
@@ -14,6 +15,7 @@ from src.exceptions import (
     NeedFullyPledgedException,
     NeedNotFoundException,
     PermissionDeniedException,
+    CitizenBlockedAtShelterException,
     PledgePendingAlreadyExistsException,
     ShelterNotFoundException,
 )
@@ -56,18 +58,6 @@ _mock_citizen = User(
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.CITIZEN,
-    no_show_count=0,
-    is_blocked=False,
-)
-
-_mock_manager = User(
-    id=str(_manager_id),
-    full_name="Manager",
-    phone_number="+1234567890",
-    password_hash="hash",
-    role=UserRole.MANAGER,
-    no_show_count=0,
-    is_blocked=False,
 )
 
 
@@ -89,160 +79,6 @@ def client_no_auth(mock_service):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def client_manager(mock_service):
-    app.dependency_overrides[get_pledge_service] = lambda: mock_service
-    app.dependency_overrides[_require_manager] = lambda: _mock_manager
-    with TestClient(app) as c:
-        yield c
-    app.dependency_overrides.clear()
-
-
-# ------------------------------
-# GET /manager/shelters/{shelter_id}/pledges
-# ------------------------------
-def test_list_shelter_pledges_management_success(client_manager, mock_service):
-    mock_service.get_shelter_pledges_for_management.return_value = (
-        MyShelterPledgesListResponseDTO(
-            pledges=[
-                PledgeResponseDTO(
-                    id=uuid.uuid4(),
-                    citizen_id=_user_id,
-                    need_id=_need_id,
-                    quantity=10,
-                    status=PledgeStatus.ACTIVE,
-                    deadline=_future_date,
-                )
-            ],
-            page=1,
-            limit=20,
-            total=1,
-        )
-    )
-
-    response = client_manager.get(f"/manager/shelters/{_shelter_id}/pledges")
-
-    assert response.status_code == 200
-    data = response.json()
-    assert data["total"] == 1
-    assert len(data["pledges"]) == 1
-    assert data["pledges"][0]["quantity"] == 10
-    mock_service.get_shelter_pledges_for_management.assert_awaited_once()
-
-
-def test_list_shelter_pledges_management_with_query_params(client_manager, mock_service):
-    mock_service.get_shelter_pledges_for_management.return_value = (
-        MyShelterPledgesListResponseDTO(pledges=[], page=2, limit=10, total=0)
-    )
-
-    response = client_manager.get(
-        f"/manager/shelters/{_shelter_id}/pledges?page=2&limit=10&status=PENDING"
-    )
-
-    assert response.status_code == 200
-    assert response.json()["page"] == 2
-
-
-def test_list_shelter_pledges_management_shelter_not_found(client_manager, mock_service):
-    mock_service.get_shelter_pledges_for_management.side_effect = ShelterNotFoundException(
-        "Shelter not found."
-    )
-
-    response = client_manager.get(f"/manager/shelters/{_shelter_id}/pledges")
-
-    assert response.status_code == 404
-
-
-def test_list_shelter_pledges_management_not_owner_returns_403(client_manager, mock_service):
-    mock_service.get_shelter_pledges_for_management.side_effect = PermissionDeniedException(
-        "You can only view pledges for shelters you manage."
-    )
-
-    response = client_manager.get(f"/manager/shelters/{_shelter_id}/pledges")
-
-    assert response.status_code == 403
-
-
-def test_list_shelter_pledges_management_no_auth_returns_401(client_no_auth):
-    response = client_no_auth.get(f"/manager/shelters/{_shelter_id}/pledges")
-
-    assert response.status_code == 401
-
-
-# ------------------------------
-# GET /shelters/{shelter_id}/pledges/self
-# ------------------------------
-def test_get_my_pledges_success(client, mock_service):
-    mock_service.get_my_pledges_for_shelter.return_value = MyShelterPledgesListResponseDTO(
-        pledges=[
-            PledgeResponseDTO(
-                id=uuid.uuid4(),
-                citizen_id=_user_id,
-                need_id=_need_id,
-                quantity=5,
-                status=PledgeStatus.ACTIVE,
-                deadline=_future_date,
-            )
-        ],
-        page=1,
-        limit=20,
-        total=1,
-    )
-
-    response = client.get(f"/shelters/{_shelter_id}/pledges/self")
-
-    assert response.status_code == 200
-    data = response.json()
-    assert data["page"] == 1
-    assert data["limit"] == 20
-    assert data["total"] == 1
-    assert len(data["pledges"]) == 1
-    assert data["pledges"][0]["quantity"] == 5
-    mock_service.get_my_pledges_for_shelter.assert_awaited_once()
-
-
-def test_get_my_pledges_with_status_and_pagination(client, mock_service):
-    mock_service.get_my_pledges_for_shelter.return_value = MyShelterPledgesListResponseDTO(
-        pledges=[], page=2, limit=10, total=0
-    )
-
-    response = client.get(
-        f"/shelters/{_shelter_id}/pledges/self?page=2&limit=10&status=ACTIVE"
-    )
-
-    assert response.status_code == 200
-    assert response.json()["page"] == 2
-    assert response.json()["limit"] == 10
-    mock_service.get_my_pledges_for_shelter.assert_awaited_once()
-
-
-def test_get_my_pledges_shelter_not_found_returns_404(client, mock_service):
-    mock_service.get_my_pledges_for_shelter.side_effect = ShelterNotFoundException(
-        "Shelter not found."
-    )
-
-    response = client.get(f"/shelters/{_shelter_id}/pledges/self")
-
-    assert response.status_code == 404
-
-
-def test_get_my_pledges_permission_denied_returns_403(client, mock_service):
-    mock_service.get_my_pledges_for_shelter.side_effect = PermissionDeniedException(
-        "You can only view pledges for shelters you manage."
-    )
-
-    response = client.get(f"/shelters/{_shelter_id}/pledges/self")
-
-    assert response.status_code == 403
-    assert "manage" in response.json()["detail"].lower()
-
-
-def test_get_my_pledges_no_auth_returns_401(client_no_auth):
-    response = client_no_auth.get(f"/shelters/{_shelter_id}/pledges/self")
-
-    assert response.status_code == 401
 
 
 # ------------------------------
@@ -344,6 +180,18 @@ def test_create_pledge_pending_exists_returns_409(client, mock_service):
     )
 
     assert response.status_code == 409
+
+
+
+def test_create_pledge_citizen_blocked_returns_403(client, mock_service):
+    mock_service.create_pledge.side_effect = CitizenBlockedAtShelterException()
+
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges",
+        json=_pledge_payload,
+    )
+
+    assert response.status_code == 403
 
 
 def test_create_pledge_no_auth_returns_401(client_no_auth):

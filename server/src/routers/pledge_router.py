@@ -1,8 +1,6 @@
 from uuid import UUID
 from typing import Optional
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-
 from src.dependencies.auth import require_role
 from src.dto.pledge_dto import (
     CreatePledgeRequestDTO,
@@ -17,6 +15,8 @@ from src.exceptions import (
     PermissionDeniedException,
 )
 from src.models.pledge_model import PledgeStatus
+    CitizenBlockedAtShelterException,
+)
 from src.models.user_model import User, UserRole
 from src.services.pledge_service import PledgeService, get_pledge_service
 
@@ -83,6 +83,7 @@ async def get_my_pledges_for_shelter(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 
 
+
 # ------------------------------
 # POST /shelters/{shelter_id}/needs/{need_id}/pledges — CITIZEN only
 # ------------------------------
@@ -104,3 +105,6 @@ async def create_pledge(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except (NeedFullyPledgedException, PledgePendingAlreadyExistsException) as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+    except CitizenBlockedAtShelterException:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
+

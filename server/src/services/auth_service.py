@@ -2,6 +2,7 @@ import os
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Optional
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from passlib.context import CryptContext
@@ -23,7 +24,6 @@ from src.database import async_session_maker
 from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,
-    UserBlockedException,
     InvalidRegistrationDataException,
 )
 
@@ -93,8 +93,6 @@ class AuthService:
             raise UserNotFoundException("Invalid credentials")
         if not self.pwd_context.verify(data.password, user.password_hash):
             raise UserNotFoundException("Invalid credentials")
-        if user.is_blocked:
-            raise UserBlockedException("User is blocked")
         return user
 
     def _build_access_token(self, user: User) -> str:
@@ -108,11 +106,11 @@ class AuthService:
 
     async def _resolve_manager_shelter_id(
         self, session: AsyncSession, user: User
-    ) -> str | None:
+    ) -> UUID | None:
         if user.role != UserRole.MANAGER:
             return None
         shelter = await self.shelter_repo.get_by_manager_id(session, str(user.id))
-        return shelter.id if shelter else None
+        return UUID(str(shelter.id)) if shelter else None
 
     async def register(self, data: RegisterRequestDTO) -> RegisterResponseDTO:
         self._validate_register_payload(data)
@@ -162,8 +160,6 @@ class AuthService:
                 full_name=user.full_name,
                 phone_number=user.phone_number,
                 role=user.role,
-                is_blocked=user.is_blocked,
-                no_show_count=user.no_show_count,
                 shelter_id=shelter_id,
             ), token
 
