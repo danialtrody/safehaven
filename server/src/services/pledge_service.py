@@ -16,6 +16,7 @@ from src.dto.pledge_dto import (
 from src.exceptions import (
     ShelterNotFoundException,
     NeedNotFoundException,
+    UserNotFoundException,
     NeedFullyPledgedException,
     PledgeNotFoundException,
     PledgePendingAlreadyExistsException,
@@ -31,6 +32,8 @@ from src.repositories.need_repository import NeedRepository, get_need_repository
 from src.repositories.pledge_repository import PledgeRepository, get_pledge_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.repositories.shelter_block_repository import ShelterBlockRepository, get_shelter_block_repository
+from src.repositories.user_repository import UserRepository, get_user_repository
+from src.models.user_model import User
 
 
 
@@ -41,78 +44,121 @@ class PledgeService:
         need_repo: Optional[NeedRepository] = None,
         shelter_repo: Optional[ShelterRepository] = None,
         shelter_block_repo: Optional[ShelterBlockRepository] = None,
+        user_repo: Optional[UserRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
     ) -> None:
         self.repo = repo or PledgeRepository()
         self.need_repo = need_repo or NeedRepository()
         self.shelter_repo = shelter_repo or ShelterRepository()
         self.shelter_block_repo = shelter_block_repo or ShelterBlockRepository()
+        self.user_repo = user_repo or UserRepository()
         self.session_maker = session_maker or async_session_maker
 
-    async def _fetch_shelter_need(self, session: AsyncSession, shelter_id: UUID, need_id: UUID) -> tuple[Shelter, Need]:
+
+    async def _get_shelter_or_raise(
+        self,
+        session: AsyncSession,
+        shelter_id: UUID,
+    ) -> Shelter:
         shelter = await self.shelter_repo.get_by_id(session, shelter_id)
         if shelter is None:
             raise ShelterNotFoundException()
+        return shelter
+
+    async def _get_citizen_or_raise(
+        self,
+        session: AsyncSession,
+        citizen_id: UUID,
+    ) -> User:
+        citizen = await self.user_repo.get_by_id(session, citizen_id)
+        if citizen is None:
+            raise UserNotFoundException()
+        return citizen
+
+    async def _get_need_in_shelter_or_raise(
+        self,
+        session: AsyncSession,
+        shelter_id: UUID,
+        need_id: UUID,
+    ) -> Need:
         need = await self.need_repo.get_by_id_for_update(session, need_id)
         if need is None or need.shelter_id != str(shelter_id):
             raise NeedNotFoundException()
-        return shelter, need
+        return need
 
     async def _validate_and_get_remaining(
         self, session: AsyncSession, shelter_id: UUID, need_id: UUID
     ) -> tuple[Need, int]:
-        _, need = await self._fetch_shelter_need(session, shelter_id, need_id)
+        need = await self._get_need_in_shelter_or_raise(session, shelter_id, need_id)
+
         remaining = need.quantity_needed - need.current_quantity - need.quantity_pledged
         if remaining <= 0:
             raise NeedFullyPledgedException()
         return need, remaining
 
-    async def _handle_exact_pledge(
-        self, session: AsyncSession, need_id: UUID, citizen_id: UUID, data: CreatePledgeRequestDTO
-    ) -> list[Pledge]:
+    async def _create_pledge(
+        self,
+        session: AsyncSession,
+        need: Need,
+        citizen: User,
+        quantity: int,
+        deadline,
+        status: PledgeStatus,
+    ) -> Pledge:
         pledge = Pledge(
-            citizen_id=str(citizen_id),
-            need_id=str(need_id),
+            citizen=citizen,
+            need=need,
+            quantity=quantity,
+            deadline=deadline,
+            status=status,
+        )
+        return await self.repo.create(session, pledge)
+
+    async def _handle_exact_pledge(
+        self, session: AsyncSession, need: Need, citizen: User, data: CreatePledgeRequestDTO
+    ) -> list[Pledge]:
+        created = await self._create_pledge(
+            session=session,
+            need=need,
+            citizen=citizen,
             quantity=data.quantity,
             deadline=data.deadline,
             status=PledgeStatus.ACTIVE,
         )
-        created = await self.repo.create(session, pledge)
         await self.need_repo.update(
-            session, need_id, {"quantity_pledged": Need.quantity_pledged + data.quantity}
+            session, need.id, {"quantity_pledged": Need.quantity_pledged + data.quantity}
         )
         return [created]
 
     async def _handle_overflow_pledge(
-        self, session: AsyncSession, need_id: UUID, citizen_id: UUID, data: CreatePledgeRequestDTO, remaining: int
+        self, session: AsyncSession, need: Need, citizen: User, data: CreatePledgeRequestDTO, remaining: int
     ) -> list[Pledge]:
         
-        existing_pending = await self.repo.get_pending_pledge_for_need(session, need_id)
+        existing_pending = await self.repo.get_pending_pledge_for_need(session, need.id)
         if existing_pending is not None:
             raise PledgePendingAlreadyExistsException()
 
         overflow = data.quantity - remaining
 
-        active_pledge = Pledge(
-            citizen_id=str(citizen_id),
-            need_id=str(need_id),
+        created_active = await self._create_pledge(
+            session=session,
+            need=need,
+            citizen=citizen,
             quantity=remaining,
             deadline=data.deadline,
             status=PledgeStatus.ACTIVE,
         )
-        created_active = await self.repo.create(session, active_pledge)
-
-        pending_pledge = Pledge(
-            citizen_id=str(citizen_id),
-            need_id=str(need_id),
+        created_pending = await self._create_pledge(
+            session=session,
+            need=need,
+            citizen=citizen,
             quantity=overflow,
             deadline=data.deadline,
             status=PledgeStatus.PENDING,
         )
-        created_pending = await self.repo.create(session, pending_pledge)
 
         await self.need_repo.update(
-            session, need_id, {"quantity_pledged": Need.quantity_pledged + remaining}
+            session, need.id, {"quantity_pledged": Need.quantity_pledged + remaining}
         )
         return [created_active, created_pending]
 
@@ -125,15 +171,18 @@ class PledgeService:
     ) -> PledgesListResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
+                await self._get_shelter_or_raise(session, shelter_id)
+                citizen = await self._get_citizen_or_raise(session, citizen_id)
+
                 if await self.shelter_block_repo.is_blocked(session, shelter_id, citizen_id):
                     raise CitizenBlockedAtShelterException()
 
-                _, remaining = await self._validate_and_get_remaining(session, shelter_id, need_id)
+                need, remaining = await self._validate_and_get_remaining(session, shelter_id, need_id)
 
                 if data.quantity <= remaining:
-                    pledges = await self._handle_exact_pledge(session, need_id, citizen_id, data)
+                    pledges = await self._handle_exact_pledge(session, need, citizen, data)
                 else:
-                    pledges = await self._handle_overflow_pledge(session, need_id, citizen_id, data, remaining)
+                    pledges = await self._handle_overflow_pledge(session, need, citizen, data, remaining)
 
                 return PledgesListResponseDTO(
                     pledges=[PledgeResponseDTO.model_validate(p) for p in pledges]
@@ -149,9 +198,7 @@ class PledgeService:
         status: Optional[PledgeStatus] = None,
     ) -> MyShelterPledgesListResponseDTO:
         async with self.session_maker() as session:
-            shelter = await self.shelter_repo.get_by_id(session, shelter_id)
-            if shelter is None:
-                raise ShelterNotFoundException()
+            await self._get_shelter_or_raise(session, shelter_id)
 
             pledges, total = await self.repo.get_citizen_pledges_for_shelter(
                 session,
@@ -177,9 +224,7 @@ class PledgeService:
         status: Optional[PledgeStatus] = None,
     ) -> MyShelterPledgesListResponseDTO:
         async with self.session_maker() as session:
-            shelter = await self.shelter_repo.get_by_id(session, shelter_id)
-            if shelter is None:
-                raise ShelterNotFoundException(f"Shelter with id {shelter_id} not found.")
+            shelter = await self._get_shelter_or_raise(session, shelter_id)
             if shelter.manager_id != str(manager_id):
                 raise PermissionDeniedException(
                     "You can only view pledges for shelters you manage."
@@ -334,5 +379,5 @@ def get_pledge_service() -> PledgeService:
         need_repo=get_need_repository(),
         shelter_repo=get_shelter_repository(),
         shelter_block_repo=get_shelter_block_repository(),
-
+        user_repo=get_user_repository(),
     )

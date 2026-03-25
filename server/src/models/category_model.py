@@ -4,7 +4,6 @@ from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import BaseEntity
-from src.database import Base
 
 if TYPE_CHECKING:
     from src.models.need_model import Need
@@ -13,7 +12,7 @@ if TYPE_CHECKING:
 # ------------------------------
 # Category Model
 # ------------------------------
-class Category(Base, BaseEntity):
+class Category(BaseEntity):
     __tablename__ = "categories"
 
     name: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)

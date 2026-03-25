@@ -25,8 +25,10 @@ from src.exceptions import (
     PledgePendingAlreadyExistsException,
     ShelterNotFoundException,
 )
+from src.models.need_model import Need, NeedPriority
 from src.models.pledge_model import PledgeStatus
-from src.models.user_model import UserRole
+from src.models.user_model import User, UserRole
+
 
 
 # ------------------------------
@@ -54,7 +56,7 @@ def mock_shelter_block_repo():
     return repo
 
 @pytest.fixture
-def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_shelter_block_repo):
+def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_shelter_block_repo, mock_user_repo):
     session = AsyncMock()
     session.__aenter__ = AsyncMock(return_value=session)
     session.begin = MagicMock(return_value=AsyncMock())
@@ -63,6 +65,7 @@ def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_she
         need_repo=mock_need_repo,
         shelter_repo=mock_shelter_repo,
         shelter_block_repo=mock_shelter_block_repo,
+        user_repo=mock_user_repo,
         session_maker=MagicMock(return_value=session),
     )
 
@@ -113,13 +116,24 @@ async def test_create_pledge_success(
     shelter_id = uuid4()
     need_id = uuid4()
 
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(citizen_id),
+        full_name="Test Citizen",
+        phone_number="0500000000",
+        password_hash="hash",
+        role=UserRole.CITIZEN,
+    )
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
-    mock_need_repo.get_by_id_for_update.return_value = SimpleNamespace(
+    mock_need_repo.get_by_id_for_update.return_value = Need(
         id=str(need_id),
+        title="Need",
+        description="Need description",
+        category_id=str(uuid4()),
         shelter_id=str(shelter_id),
         quantity_needed=10,
         current_quantity=0,
         quantity_pledged=0,
+        priority=NeedPriority.NORMAL,
     )
     mock_pledge_repo.create.return_value = SimpleNamespace(
         id=str(uuid4()),
@@ -150,13 +164,24 @@ async def test_create_pledge_with_overflow(
     need_id = uuid4()
     citizen_id = uuid4()
 
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(citizen_id),
+        full_name="Test Citizen",
+        phone_number="0500000000",
+        password_hash="hash",
+        role=UserRole.CITIZEN,
+    )
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
-    mock_need_repo.get_by_id_for_update.return_value = SimpleNamespace(
+    mock_need_repo.get_by_id_for_update.return_value = Need(
         id=str(need_id),
+        title="Need",
+        description="Need description",
+        category_id=str(uuid4()),
         shelter_id=str(shelter_id),
         quantity_needed=10,
         current_quantity=0,
         quantity_pledged=8,  # only 2 remaining
+        priority=NeedPriority.NORMAL,
     )
     mock_pledge_repo.get_pending_pledge_for_need.return_value = None
     mock_pledge_repo.create.side_effect = [
@@ -383,6 +408,7 @@ async def test_get_my_pledges_for_shelter_shelter_not_found(
 
     with pytest.raises(ShelterNotFoundException):
         await pledge_service.get_my_pledges_for_shelter(uuid4(), uuid4())
+
 
 
 # ------------------------------
@@ -694,3 +720,16 @@ async def test_expire_overdue_pledges_pending_pledge(
     mock_pledge_repo.set_status.assert_awaited_once_with(ANY, pledge_id, PledgeStatus.EXPIRED)
     mock_need_repo.update.assert_not_awaited()  # PENDING → EXPIRED has no quantity side-effects
     mock_shelter_block_repo.increment_no_show.assert_not_awaited()  # no no-show for pending
+
+@pytest.fixture
+def mock_user_repo():
+    repo = AsyncMock()
+    repo.get_by_id.return_value = User(
+        id=str(uuid4()),
+        full_name="Test Citizen",
+        phone_number="0500000000",
+        password_hash="hash",
+        role=UserRole.CITIZEN,
+    )
+    return repo
+

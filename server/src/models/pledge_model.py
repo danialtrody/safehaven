@@ -7,7 +7,6 @@ from sqlalchemy import String, Integer, ForeignKey, Enum, Date
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import BaseEntity
-from src.database import Base
 
 if TYPE_CHECKING:
     from src.models.user_model import User
@@ -29,7 +28,7 @@ class PledgeStatus(str, enum.Enum):
 # ------------------------------
 # Pledge Model
 # ------------------------------
-class Pledge(Base, BaseEntity):
+class Pledge(BaseEntity):
     __tablename__ = "pledges"
 
     citizen_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), nullable=False)
