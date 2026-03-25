@@ -57,3 +57,8 @@ class CitizenBlockedAtShelterException(Exception):
     """Raised when a blocked citizen tries to perform an action on the shelter that blocked them."""
     pass
 
+
+class InvalidPledgeStatusTransitionException(Exception):
+    """Raised when a requested pledge status transition is not allowed."""
+    pass
+

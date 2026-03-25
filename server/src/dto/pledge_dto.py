@@ -1,9 +1,17 @@
+import enum
 import uuid
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.models.pledge_model import PledgeStatus
+
+
+class PledgeStatusUpdate(str, enum.Enum):
+    ACTIVE = "ACTIVE"
+    CANCELLED = "CANCELLED"
+    FULFILLED = "FULFILLED"
+    DECLINED = "DECLINED"
 
 
 # ------------------------------
@@ -50,3 +58,20 @@ class MyShelterPledgesListResponseDTO(BaseModel):
     page: int
     limit: int
     total: int
+
+
+# ------------------------------
+# Update Pledge Status Request
+# ------------------------------
+class UpdatePledgeStatusRequestDTO(BaseModel):
+    status: PledgeStatusUpdate
+
+
+# ------------------------------
+# Pledge Status Response (id + status only)
+# ------------------------------
+class PledgeStatusResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    status: PledgeStatus
