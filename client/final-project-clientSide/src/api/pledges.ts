@@ -1,10 +1,5 @@
-import type { PledgeResponse } from '../types';
+import type { CreatePledgeRequest, PledgeResponse, PledgesListResponse, PledgesParams } from '../types';
 import api from './axiosInstance';
-
-export interface CreatePledgeRequest {
-  quantity: number;
-  deadline: string;
-}
 
 export const pledgeApi = {
   async create(
@@ -17,5 +12,15 @@ export const pledgeApi = {
       data
     );
     return res.data;
+  },
+
+  async getSelf(shelterId: string, params?: PledgesParams): Promise<PledgeResponse[]> {
+    const res = await api.get<PledgesListResponse>(`/shelters/${shelterId}/pledges/self`, { params });
+    return res.data.pledges;
+  },
+
+  async getAllForManager(shelterId: string, params?: PledgesParams): Promise<PledgeResponse[]> {
+    const res = await api.get<PledgesListResponse>(`/manager/shelters/${shelterId}/pledges`, { params });
+    return res.data.pledges;
   },
 };

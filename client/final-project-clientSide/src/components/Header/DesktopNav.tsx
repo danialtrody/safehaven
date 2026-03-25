@@ -67,6 +67,19 @@ export default function DesktopNav({ isLoggedIn, user, handleLogout }: DesktopNa
             </Button>
           )}
 
+          {user?.role === "CITIZEN" && (
+            <Button
+              component={Link}
+              to="/my-pledges"
+              color="inherit"
+              variant="outlined"
+              size="small"
+              sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+            >
+              My Pledges
+            </Button>
+          )}
+
           <Button
             color="inherit"
             variant="outlined"

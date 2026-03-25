@@ -107,6 +107,17 @@ export interface PledgesListResponse {
   pledges: PledgeResponse[];
 }
 
+export interface CreatePledgeRequest {
+  quantity: number;
+  deadline: string;
+}
+
+export interface PledgesParams {
+  page?: number;
+  limit?: number;
+  status?: PledgeStatus;
+}
+
 export interface PledgeRequest {
   shelter_id: string;
   need_id: string

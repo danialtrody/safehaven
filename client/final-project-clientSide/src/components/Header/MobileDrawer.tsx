@@ -78,6 +78,19 @@ export default function MobileDrawer({
                 </Button>
               )}
 
+              {user?.role === "CITIZEN" && (
+                <Button
+                  component={Link}
+                  to="/my-pledges"
+                  variant="contained"
+                  size="small"
+                  fullWidth
+                  onClick={onClose}
+                >
+                  My Pledges
+                </Button>
+              )}
+
               <Button variant="outlined" color="error" fullWidth onClick={handleLogout}>
                 Logout
               </Button>
