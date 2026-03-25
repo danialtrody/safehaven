@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller, type FieldNamesMarkedBoolean } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Box,
@@ -26,7 +26,8 @@ import {
   EventBusyOutlined,
 } from '@mui/icons-material';
 import { updateProfileSchema, type UpdateProfileFormData } from '../../schemas/auth.schema';
-import { authApi } from '../../api/auth';
+import { userApi } from '../../api/user';
+import type { UpdateProfileRequest } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
 function initialsFromName(name: string) {
@@ -38,6 +39,19 @@ function initialsFromName(name: string) {
     .join('');
 }
 
+function buildUpdateProfilePayload(
+  data: UpdateProfileFormData,
+  dirty: FieldNamesMarkedBoolean<UpdateProfileFormData>,
+): UpdateProfileRequest | null {
+  const body: UpdateProfileRequest = {};
+  if (dirty.full_name) body.full_name = data.full_name;
+  if (dirty.phone_number) body.phone_number = data.phone_number;
+  if (dirty.new_password && data.new_password && data.new_password.length > 0) {
+    body.password = data.new_password;
+  }
+  return Object.keys(body).length > 0 ? body : null;
+}
+
 export default function UpdateProfileForm() {
   const theme = useTheme();
   const { user, updateUser: syncSession } = useAuth();
@@ -47,10 +61,10 @@ export default function UpdateProfileForm() {
   const [loading, setLoading] = useState(false);
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, dirtyFields, isDirty },
   } = useForm<UpdateProfileFormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(updateProfileSchema) as any,
@@ -76,16 +90,19 @@ export default function UpdateProfileForm() {
     if (!user) return;
     setSuccess(null);
     setError(null);
+    const patch = buildUpdateProfilePayload(data, dirtyFields);
+    if (!patch) {
+      setSuccess('No changes to save.');
+      return;
+    }
     setLoading(true);
     try {
-      const updated = await authApi.updateUser({
-        full_name: data.full_name,
-        phone_number: data.phone_number,
-        ...(data.new_password && data.new_password.length > 0
-          ? { password: data.new_password }
-          : {}),
+      const updated = await userApi.patchSelf(patch);
+      syncSession({
+        id: String(updated.id),
+        full_name: updated.full_name,
+        phone_number: updated.phone_number,
       });
-      syncSession(updated);
       reset({
         full_name: updated.full_name,
         phone_number: updated.phone_number,
@@ -246,79 +263,107 @@ export default function UpdateProfileForm() {
           )}
 
           <Stack spacing={2.25}>
-            <TextField
-              label="Full name"
-              fullWidth
-              {...register('full_name')}
-              error={!!errors.full_name}
-              helperText={errors.full_name?.message}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <PersonOutline color="action" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
+            <Controller
+              name="full_name"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  label="Full name"
+                  fullWidth
+                  disabled={loading}
+                  error={!!errors.full_name}
+                  helperText={errors.full_name?.message}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <PersonOutline color="action" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              )}
             />
-            <TextField
-              label="Phone number"
-              placeholder="0501234567"
-              fullWidth
-              {...register('phone_number')}
-              error={!!errors.phone_number}
-              helperText={errors.phone_number?.message}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Phone color="action" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
+            <Controller
+              name="phone_number"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  label="Phone number"
+                  placeholder="0501234567"
+                  fullWidth
+                  disabled={loading}
+                  error={!!errors.phone_number}
+                  helperText={errors.phone_number?.message}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <Phone color="action" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              )}
             />
-            <TextField
-              label="New password (optional)"
-              type={showPw ? 'text' : 'password'}
-              fullWidth
-              {...register('new_password')}
-              error={!!errors.new_password}
-              helperText={errors.new_password?.message ?? 'Leave blank to keep your current password'}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockOutlined color="action" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <IconButton onClick={() => setShowPw((v) => !v)} edge="end" aria-label="toggle password">
-                        {showPw ? <VisibilityOff /> : <Visibility />}
-                      </IconButton>
-                    </InputAdornment>
-                  ),
-                },
-              }}
+            <Controller
+              name="new_password"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  label="New password (optional)"
+                  type={showPw ? 'text' : 'password'}
+                  fullWidth
+                  disabled={loading}
+                  error={!!errors.new_password}
+                  helperText={errors.new_password?.message ?? 'Leave blank to keep your current password'}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockOutlined color="action" />
+                        </InputAdornment>
+                      ),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          <IconButton onClick={() => setShowPw((v) => !v)} edge="end" aria-label="toggle password">
+                            {showPw ? <VisibilityOff /> : <Visibility />}
+                          </IconButton>
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              )}
             />
-            <TextField
-              label="Confirm new password"
-              type={showPw ? 'text' : 'password'}
-              fullWidth
-              {...register('confirm_password')}
-              error={!!errors.confirm_password}
-              helperText={errors.confirm_password?.message}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <LockOutlined color="action" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
+            <Controller
+              name="confirm_password"
+              control={control}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  label="Confirm new password"
+                  type={showPw ? 'text' : 'password'}
+                  fullWidth
+                  disabled={loading}
+                  error={!!errors.confirm_password}
+                  helperText={errors.confirm_password?.message}
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <LockOutlined color="action" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              )}
             />
           </Stack>
 
@@ -327,7 +372,7 @@ export default function UpdateProfileForm() {
             variant="contained"
             size="large"
             fullWidth
-            disabled={loading}
+            disabled={loading || !isDirty}
             sx={{
               mt: 2,
               py: 1.5,
