@@ -1,6 +1,5 @@
 import pytest
 import uuid
-from unittest.mock import AsyncMock
 from fastapi.testclient import TestClient
 
 from src.app import app
@@ -48,19 +47,12 @@ _shelter_response = ShelterResponseDTO(
 # ------------------------------
 # Fixtures
 # ------------------------------
-@pytest.fixture
-def mock_service():
-    return AsyncMock()
-
-
 _mock_manager = User(
     id=str(_user_id),
     full_name="Manager",
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.MANAGER,
-    no_show_count=0,
-    is_blocked=False,
 )
 
 
