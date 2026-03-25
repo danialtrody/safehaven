@@ -1,6 +1,5 @@
 import pytest
 import uuid
-from unittest.mock import AsyncMock
 from fastapi.testclient import TestClient
 
 from src.app import app
@@ -40,8 +39,6 @@ _mock_manager = User(
     phone_number="+1234567890",
     password_hash="hash",
     role=UserRole.MANAGER,
-    no_show_count=0,
-    is_blocked=False,
 )
 
 
@@ -49,13 +46,8 @@ _mock_manager = User(
 # Fixtures
 # ------------------------------
 @pytest.fixture
-def mock_service():
-    return AsyncMock()
-
-
-@pytest.fixture
 def client_get(mock_service):
-    """Authenticated GET /categories."""
+    """Authenticated client (any user) with mocked category service."""
     app.dependency_overrides[get_category_service] = lambda: mock_service
     app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
     with TestClient(app) as c:
@@ -65,7 +57,7 @@ def client_get(mock_service):
 
 @pytest.fixture
 def client_manager(mock_service):
-    """Manager for POST /categories."""
+    """Authenticated manager client with mocked category service."""
     app.dependency_overrides[get_category_service] = lambda: mock_service
     app.dependency_overrides[_require_manager] = lambda: _mock_manager
     with TestClient(app) as c:

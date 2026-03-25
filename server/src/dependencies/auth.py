@@ -24,7 +24,7 @@ async def extract_user_id_from_jwt(
     request: Request,
     repo: UserRepository = Depends(get_user_repository),
 ) -> UUID:
-    """Decodes JWT from cookie, validates user exists and is not blocked; returns user id (UUID)."""
+    """Decodes JWT from cookie, validates user exists; returns user id (UUID)."""
     token = request.cookies.get("access_token")
     if not token:
         raise HTTPException(
@@ -51,11 +51,6 @@ async def extract_user_id_from_jwt(
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
                 )
-            if user.is_blocked:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN, detail="User is blocked"
-                )
-
             return UUID(user.id)
 
     except jwt.ExpiredSignatureError:

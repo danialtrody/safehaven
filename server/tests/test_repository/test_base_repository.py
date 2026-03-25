@@ -1,6 +1,6 @@
 import pytest
 import uuid
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 from src.repositories.base_repository import BaseRepository
 from src.models.user_model import User, UserRole
@@ -16,13 +16,6 @@ def repo():
     return BaseRepository(User)
 
 
-@pytest.fixture
-def mock_session():
-    session = AsyncMock()
-    session.add = MagicMock()
-    return session
-
-
 def make_user() -> User:
     return User(
         id=uuid.uuid4(),
@@ -30,7 +23,6 @@ def make_user() -> User:
         phone_number="+1234567890",
         password_hash="hash",
         role=UserRole.CITIZEN,
-        no_show_count=0,
     )
 
 

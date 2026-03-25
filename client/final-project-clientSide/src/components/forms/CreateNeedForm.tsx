@@ -17,6 +17,7 @@ import { createNeedSchema, type CreateNeedFormData } from '../../schemas/need.sc
 import { needApi } from '../../api/need';
 import { categoryApi } from '../../api/category';
 import type { CategoryResponse } from '../../types';
+import { toast } from 'sonner';
 
 export type CreateNeedFormProps = {
   /** Shelter id from route params (or pass explicitly when reusing the form). */
@@ -38,7 +39,6 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const {
     register,
@@ -82,7 +82,6 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
 
   const onSubmit = async (data: CreateNeedFormData) => {
     setSubmitError(null);
-    setSuccess(null);
     setSubmitLoading(true);
     try {
       await needApi.createNeed(shelterId, {
@@ -101,10 +100,9 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         current_quantity: 0,
         priority: 'NORMAL',
       });
-      setSuccess('Need created successfully.');
+      toast.success('Need created successfully.');
       onSuccess?.();
     } catch (e) {
-      setSuccess(null);
       setSubmitError(e instanceof Error ? e.message : 'Failed to create need');
     } finally {
       setSubmitLoading(false);
@@ -145,11 +143,6 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         {submitError && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSubmitError(null)}>
             {submitError}
-          </Alert>
-        )}
-        {success && (
-          <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess(null)}>
-            {success}
           </Alert>
         )}
 

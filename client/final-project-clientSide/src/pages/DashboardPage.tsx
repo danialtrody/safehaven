@@ -56,31 +56,34 @@ export default function DashboardPage() {
             Your shelter is registered and active. Use Create need above or open your shelter page.
           </Alert>
         ) : (
-          <Typography color="text.secondary">
-            You are registered as a citizen. You can browse and request shelters.
-          </Typography>
+          <>
+            <Typography color="text.secondary" sx={{ mb: 3 }}>
+              You are registered as a citizen. You can browse and request shelters.
+            </Typography>
+
+            {loading && (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                <CircularProgress />
+              </Box>
+            )}
+            {error && (
+              <Box sx={{ mb: 2 }}>
+                <Alert severity="error" sx={{ mb: 2 }}>
+                  {error.message}
+                </Alert>
+                <Button
+                  variant="contained"
+                  fullWidth
+                  startIcon={<Refresh />}
+                  onClick={() => refetch()}
+                >
+                  Try Again
+                </Button>
+              </Box>
+            )}
+            {!loading && !error && <SheltersList shelters={shelters} />}
+          </>
         )}
-        {loading && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-            <CircularProgress />
-          </Box>
-        )}
-        {error && (
-          <Box sx={{ mb: 2 }}>
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {error.message}
-            </Alert>
-            <Button
-              variant="contained"
-              fullWidth
-              startIcon={<Refresh />}
-              onClick={() => refetch()}
-            >
-              Try Again
-            </Button>
-          </Box>
-        )}
-        {!loading && !error && <SheltersList shelters={shelters} />}
       </Paper>
     </Box>
   );
