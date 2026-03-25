@@ -1,6 +1,6 @@
 import pytest
 import uuid
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 from src.repositories.shelter_repository import ShelterRepository
 from src.models.shelter_model import Shelter, ShelterStatus
@@ -14,13 +14,6 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture
 def repo():
     return ShelterRepository()
-
-
-@pytest.fixture
-def mock_session():
-    session = AsyncMock()
-    session.add = MagicMock()
-    return session
 
 
 def _exec_count_result(total: int) -> MagicMock:

@@ -34,7 +34,7 @@ class RegisterResponseDTO(BaseModel):
     full_name: str
     phone_number: str
     role: UserRole
-    no_show_count: int = 0
+
 
 
 # ------------------------------
@@ -47,6 +47,4 @@ class LoginResponseDTO(BaseModel):
     full_name: str
     phone_number: str
     role: UserRole
-    is_blocked: bool
-    no_show_count: int
     shelter_id: Optional[uuid.UUID] = None

@@ -10,7 +10,6 @@ from src.dto.auth_dto import (
 from src.exceptions import (
     UserAlreadyExistsException,
     UserNotFoundException,
-    UserBlockedException,
     InvalidRegistrationDataException,
 )
 
@@ -45,7 +44,7 @@ async def login(
 ):
     try:
         response, token = await service.login(data)
-    except (UserNotFoundException, UserBlockedException):
+    except UserNotFoundException:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     cookie_response.set_cookie(
