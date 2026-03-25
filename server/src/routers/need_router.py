@@ -4,21 +4,11 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from src.services.need_service import NeedService, get_need_service
-from src.dto.need_dto import (
-    CreateNeedRequestDTO,
-    UpdateNeedRequestDTO,
-    NeedResponseDTO,
-    NeedsListResponseDTO,
-)
+from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO, NeedsListResponseDTO, UpdateNeedRequestDTO
 from src.dependencies.auth import require_role, extract_user_id_from_jwt
 from src.models.user_model import User, UserRole
 from src.models.need_model import NeedPriority
-from src.exceptions import (
-    PermissionDeniedException,
-    CategoryNotFoundException,
-    ShelterNotFoundException,
-    NeedNotFoundException,
-)
+from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException, NeedNotFoundException
 
 router = APIRouter(prefix="/shelters/{shelter_id}/needs", tags=["Needs"])
 _require_manager = require_role(UserRole.MANAGER)
@@ -91,3 +81,4 @@ async def update_need(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+
