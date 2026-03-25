@@ -15,17 +15,20 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { pledgeSchema, type PledgeFormData } from '../../schemas/pledge.schema';
 import { pledgeApi } from '../../api/pledges';
-import type { Need } from '../../types';
+import type { NeedResponse, PledgeResponse } from '../../types';
 
-const MOCK_NEEDS: Need[] = [
-  { id: '1', name: 'Blankets', category: 'Clothing', required_quantity: 50 },
-  { id: '2', name: 'Canned Food', category: 'Food', required_quantity: 200 },
-  { id: '3', name: 'Water Bottles', category: 'Water', required_quantity: 100 },
-  { id: '4', name: 'First Aid Kits', category: 'Medical', required_quantity: 20 },
-  { id: '5', name: 'Winter Jackets', category: 'Clothing', required_quantity: 30 },
-  { id: '6', name: 'Baby Formula', category: 'Food', required_quantity: 40 },
-  { id: '7', name: 'Sleeping Bags', category: 'Bedding', required_quantity: 60 },
-  { id: '8', name: 'Hygiene Kits', category: 'Hygiene', required_quantity: 75 },
+const MOCK_NEEDS: NeedResponse[] = [
+  
+  { id: 'd99687ea-7a89-4ce8-9c37-b745dec656fa', title: 'Blankets', description: 'Winter blankets', category_id: 'cat-1', quantity_needed: 50, quantity_pledged: 10, current_quantity: 5, priority: 'HIGH' },
+  { id: '2', title: 'Canned Food', description: 'Non-perishable food items', category_id: 'cat-2', quantity_needed: 200, quantity_pledged: 50, current_quantity: 30, priority: 'CRITICAL' },
+  { id: '3', title: 'Water Bottles', description: 'Drinking water 1.5L', category_id: 'cat-2', quantity_needed: 100, quantity_pledged: 20, current_quantity: 15, priority: 'CRITICAL' },
+  { id: '4', title: 'First Aid Kits', description: 'Basic medical supplies', category_id: 'cat-3', quantity_needed: 20, quantity_pledged: 5, current_quantity: 3, priority: 'HIGH' },
+  { id: '5', title: 'Winter Jackets', description: 'Adult winter coats', category_id: 'cat-1', quantity_needed: 30, quantity_pledged: 8, current_quantity: 4, priority: 'NORMAL' },
+  { id: '6', title: 'Baby Formula', description: 'Infant formula 0-6 months', category_id: 'cat-2', quantity_needed: 40, quantity_pledged: 10, current_quantity: 6, priority: 'CRITICAL' },
+  { id: '7', title: 'Sleeping Bags', description: 'Insulated sleeping bags', category_id: 'cat-1', quantity_needed: 60, quantity_pledged: 15, current_quantity: 10, priority: 'HIGH' },
+  { id: '8', title: 'Hygiene Kits', description: 'Soap, toothbrush, shampoo', category_id: 'cat-4', quantity_needed: 75, quantity_pledged: 20, current_quantity: 12, priority: 'NORMAL' },
+  { id: '9', title: 'Diapers', description: 'Baby diapers size 2-4', category_id: 'cat-4', quantity_needed: 100, quantity_pledged: 30, current_quantity: 20, priority: 'HIGH' },
+  { id: '10', title: 'Medications', description: 'Basic OTC medications', category_id: 'cat-3', quantity_needed: 25, quantity_pledged: 5, current_quantity: 2, priority: 'CRITICAL' },
 ];
 
 // WILL USED WHEN CONNECT TO SERVER
@@ -45,10 +48,11 @@ const MOCK_NEEDS: Need[] = [
 interface Props {
   shelterId: string;
   onSuccess: (needName: string) => void;
+  setCreatedPledge: (pledge: PledgeResponse) => void
 }
 
-export default function CreatePledgeForm({ shelterId, onSuccess }: Props) {
-  const [selectedNeed, setSelectedNeed] = useState<Need | null>(null);
+export default function CreatePledgeForm({ shelterId, onSuccess, setCreatedPledge}: Props) {
+  const [selectedNeed, setSelectedNeed] = useState<NeedResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -65,8 +69,12 @@ export default function CreatePledgeForm({ shelterId, onSuccess }: Props) {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      await pledgeApi.create(shelterId, selectedNeed.id, data);
-      onSuccess(selectedNeed.name);
+      const pledge = await pledgeApi.create(shelterId, selectedNeed.id, data);
+      
+      console.log("Server response:", pledge);
+      onSuccess(selectedNeed.title);
+      setCreatedPledge(pledge)
+
     } catch (err: any) {
       setSubmitError(err?.message ?? 'Failed to create pledge.');
     } finally {
@@ -97,12 +105,12 @@ export default function CreatePledgeForm({ shelterId, onSuccess }: Props) {
             <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography fontWeight={600} noWrap>{need.name}</Typography>
+                  <Typography fontWeight={600} noWrap>{need.title}</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Needed: {need.required_quantity} units
+                    Needed: {need.quantity_needed} units
                   </Typography>
                 </Box>
-                <Chip label={need.category} size="small" variant="outlined" sx={{ flexShrink: 0 }} />
+                <Chip label={need.priority} size="small" variant="outlined" sx={{ flexShrink: 0 }} />
               </Box>
             </CardContent>
           </Card>

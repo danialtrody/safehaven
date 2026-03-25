@@ -11,6 +11,7 @@ export default function CreatePledgePage() {
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
   const [pledgedNeedName, setPledgedNeedName] = useState<string | null>(null);
+  const [createdPledge, setCreatedPledge] = useState<any>(null);
 
   if (loading) {
     return (
@@ -48,6 +49,7 @@ export default function CreatePledgePage() {
       </Box>
     );
   }
+  console.log(createdPledge)
 
   return (
     <Box sx={{ maxWidth: 600, mx: 'auto', py: 2, px: 2 }}>
@@ -65,6 +67,7 @@ export default function CreatePledgePage() {
 
         <CreatePledgeForm
           shelterId={shelter.id}
+          setCreatedPledge={setCreatedPledge}
           onSuccess={(needName) => setPledgedNeedName(needName)}
         />
       </Paper>
