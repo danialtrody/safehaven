@@ -32,7 +32,6 @@ class ShelterNotFoundException(Exception):
     """Raised when a shelter is not found."""
     pass
 
-
 class NeedNotFoundException(Exception):
     """Raised when a need is not found or does not belong to the given shelter."""
     pass
