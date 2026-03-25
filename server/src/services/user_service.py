@@ -36,6 +36,23 @@ class UserService:
         self.session_maker = session_maker or async_session_maker
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+    async def _get_shelter_and_citizen_or_raise(
+        self,
+        session: AsyncSession,
+        manager_id: uuid.UUID,
+        user_id: uuid.UUID,
+        denied_message: str,
+    ) -> tuple[uuid.UUID, object]:
+        shelter = await self.shelter_repo.get_by_manager_id(session, str(manager_id))
+        if not shelter:
+            raise ShelterNotFoundException()
+        user = await self.repo.get_by_id(session, user_id)
+        if not user:
+            raise UserNotFoundException()
+        if user.role != UserRole.CITIZEN:
+            raise PermissionDeniedException(denied_message)
+        return uuid.UUID(str(shelter.id)), user
+
     async def update_profile(
         self, user_id: uuid.UUID, data: UpdateProfileRequestDTO
     ) -> UpdateProfileResponseDTO:
@@ -61,15 +78,12 @@ class UserService:
     ) -> BlockUserResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self.shelter_repo.get_by_manager_id(session, str(manager_id))
-                if not shelter:
-                    raise ShelterNotFoundException()
-                user = await self.repo.get_by_id(session, user_id)
-                if not user:
-                    raise UserNotFoundException()
-                if user.role != UserRole.CITIZEN:
-                    raise PermissionDeniedException("Block can only be applied to citizens")
-                shelter_id = uuid.UUID(str(shelter.id))
+                shelter_id, user = await self._get_shelter_and_citizen_or_raise(
+                    session,
+                    manager_id,
+                    user_id,
+                    "Block can only be applied to citizens",
+                )
                 if data.is_blocked:
                     await self.shelter_block_repo.block(session, shelter_id, user_id)
                 else:
@@ -80,15 +94,12 @@ class UserService:
     async def record_no_show(self, user_id: uuid.UUID, manager_id: uuid.UUID) -> RecordNoShowResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self.shelter_repo.get_by_manager_id(session, str(manager_id))
-                if not shelter:
-                    raise ShelterNotFoundException()
-                shelter_id = uuid.UUID(str(shelter.id))
-                user = await self.repo.get_by_id(session, user_id)
-                if not user:
-                    raise UserNotFoundException()
-                if user.role != UserRole.CITIZEN:
-                    raise PermissionDeniedException("No-show can only be recorded for citizens")
+                shelter_id, user = await self._get_shelter_and_citizen_or_raise(
+                    session,
+                    manager_id,
+                    user_id,
+                    "No-show can only be recorded for citizens",
+                )
 
                 block_entry = await self.shelter_block_repo.increment_no_show(session, shelter_id, user_id)
 

@@ -39,7 +39,6 @@ class AuthService:
         shelter_repo: Optional[ShelterRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
         jwt_secret: Optional[str] = None,
-        jwt_algorithm: str = "HS256",
         jwt_expire_minutes: int = 60,
     ) -> None:
         self.repo = repo or UserRepository()
@@ -49,8 +48,11 @@ class AuthService:
         resolved_secret = jwt_secret or os.getenv("JWT_SECRET")
         if not resolved_secret:
             raise RuntimeError("JWT_SECRET environment variable is not set.")
+        resolved_algorithm = os.getenv("JWT_ALGORITHM")
+        if not resolved_algorithm:
+            raise RuntimeError("JWT_ALGORITHM environment variable is not set.")
         self.jwt_secret = resolved_secret
-        self.jwt_algorithm = jwt_algorithm
+        self.jwt_algorithm = resolved_algorithm
         self.jwt_expire_minutes = jwt_expire_minutes
 
     @staticmethod
@@ -83,16 +85,16 @@ class AuthService:
             contact_phone=shelter_data.contact_phone,
             pet_friendly=shelter_data.pet_friendly,
             opening_hours=shelter_data.opening_hours,
-            manager_id=str(manager.id),
+            manager=manager,
         )
         return await self.shelter_repo.create(session, shelter)
 
     async def _authenticate_user(self, session: AsyncSession, data: LoginRequestDTO) -> User:
         user = await self.repo.get_by_phone_number(session, data.phone_number)
         if not user:
-            raise UserNotFoundException("Invalid credentials")
+            raise UserNotFoundException()
         if not self.pwd_context.verify(data.password, user.password_hash):
-            raise UserNotFoundException("Invalid credentials")
+            raise UserNotFoundException()
         return user
 
     def _build_access_token(self, user: User) -> str:

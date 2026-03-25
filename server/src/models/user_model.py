@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import String, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models.base import BaseEntity
-from src.database import Base
 import enum
 
 if TYPE_CHECKING:
@@ -22,7 +21,7 @@ class UserRole(str, enum.Enum):
 # ------------------------------
 # User Model
 # ------------------------------
-class User(Base, BaseEntity):
+class User(BaseEntity):
     __tablename__ = "users"
 
     full_name: Mapped[str] = mapped_column(String(50), nullable=False)         

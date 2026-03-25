@@ -28,7 +28,7 @@ class CategoryService:
             async with session.begin():
                 existing_category = await self.repo.get_by_name(session, data.name)
                 if existing_category is not None:
-                    raise CategoryAlreadyExistsException("Category already exists.")
+                    raise CategoryAlreadyExistsException()
                 category = Category(name=data.name)
                 created = await self.repo.create(session, category)
                 return CategoryResponseDTO.model_validate(created)
