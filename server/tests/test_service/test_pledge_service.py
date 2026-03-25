@@ -274,3 +274,108 @@ async def test_create_pledge_pending_already_exists(
         await pledge_service.create_pledge(shelter_id, need_id, uuid4(), dto)
 
     mock_pledge_repo.create.assert_not_awaited()
+
+
+# ------------------------------
+# get_shelter_pledges_for_management
+# ------------------------------
+async def test_get_shelter_pledges_for_management_success(
+    pledge_service, mock_shelter_repo, mock_pledge_repo
+):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    future = date.today() + timedelta(days=10)
+
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id),
+        manager_id=str(manager_id),
+    )
+    mock_pledge_repo.get_all_pledges_for_shelter.return_value = (
+        [
+            SimpleNamespace(
+                id=str(uuid4()),
+                citizen_id=str(uuid4()),
+                need_id=str(need_id),
+                quantity=3,
+                status=PledgeStatus.ACTIVE,
+                deadline=future,
+            )
+        ],
+        1,
+    )
+
+    result = await pledge_service.get_shelter_pledges_for_management(
+        shelter_id, manager_id, page=1, limit=20
+    )
+
+    assert isinstance(result, MyShelterPledgesListResponseDTO)
+    assert result.total == 1
+    assert len(result.pledges) == 1
+    assert result.pledges[0].status == PledgeStatus.ACTIVE
+
+
+async def test_get_shelter_pledges_for_management_shelter_not_found(
+    pledge_service, mock_shelter_repo
+):
+    mock_shelter_repo.get_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await pledge_service.get_shelter_pledges_for_management(uuid4(), uuid4())
+
+
+async def test_get_shelter_pledges_for_management_permission_denied(
+    pledge_service, mock_shelter_repo
+):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id),
+        manager_id=str(uuid4()),  # different manager
+    )
+
+    with pytest.raises(PermissionDeniedException):
+        await pledge_service.get_shelter_pledges_for_management(shelter_id, uuid4())
+
+
+# ------------------------------
+# get_my_pledges_for_shelter
+# ------------------------------
+async def test_get_my_pledges_for_shelter_success(
+    pledge_service, mock_shelter_repo, mock_pledge_repo
+):
+    citizen_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    future = date.today() + timedelta(days=10)
+
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_pledge_repo.get_citizen_pledges_for_shelter.return_value = (
+        [
+            SimpleNamespace(
+                id=str(uuid4()),
+                citizen_id=str(citizen_id),
+                need_id=str(need_id),
+                quantity=4,
+                status=PledgeStatus.ACTIVE,
+                deadline=future,
+            )
+        ],
+        1,
+    )
+
+    result = await pledge_service.get_my_pledges_for_shelter(
+        shelter_id, citizen_id, page=1, limit=20
+    )
+
+    assert isinstance(result, MyShelterPledgesListResponseDTO)
+    assert result.total == 1
+    assert result.pledges[0].citizen_id == citizen_id
+
+
+async def test_get_my_pledges_for_shelter_shelter_not_found(
+    pledge_service, mock_shelter_repo
+):
+    mock_shelter_repo.get_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await pledge_service.get_my_pledges_for_shelter(uuid4(), uuid4())
