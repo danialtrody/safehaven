@@ -175,29 +175,14 @@ export default function RegisterForm() {
                 />
               </Box>
 
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <TextField
-                  label="Max Capacity"
-                  type="number"
-                  {...register('shelter.max_capacity')}
-                  error={!!errors.shelter?.max_capacity}
-                  helperText={errors.shelter?.max_capacity?.message}
-                  fullWidth
-                />
-                <TextField
-                  select
-                  label="Status"
-                  defaultValue=""
-                  {...register('shelter.status')}
-                  error={!!errors.shelter?.status}
-                  helperText={errors.shelter?.status?.message}
-                  fullWidth
-                >
-                  <MenuItem value="OPEN">Open</MenuItem>
-                  <MenuItem value="CLOSED">Closed</MenuItem>
-                  <MenuItem value="FULL">Full</MenuItem>
-                </TextField>
-              </Box>
+              <TextField
+                label="Max Capacity"
+                type="number"
+                {...register('shelter.max_capacity')}
+                error={!!errors.shelter?.max_capacity}
+                helperText={errors.shelter?.max_capacity?.message}
+                fullWidth
+              />
 
               <TextField
                 label="Contact Phone"

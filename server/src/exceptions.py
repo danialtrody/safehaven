@@ -8,7 +8,6 @@ class UserNotFoundException(Exception):
     pass
 
 
-
 class PermissionDeniedException(Exception):
     """Raised when a user tries to perform an action without sufficient permissions."""
     pass
@@ -43,7 +42,6 @@ class NeedFullyPledgedException(Exception):
     """Raised when a need has already reached its pledge capacity."""
     pass
 
-
 class PledgePendingAlreadyExistsException(Exception):
     """Raised when a citizen creates an overflow pledge but one already exists for this need."""
     pass
@@ -52,3 +50,4 @@ class PledgePendingAlreadyExistsException(Exception):
 class CitizenBlockedAtShelterException(Exception):
     """Raised when a blocked citizen tries to perform an action on the shelter that blocked them."""
     pass
+
