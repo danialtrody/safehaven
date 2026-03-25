@@ -1,5 +1,5 @@
 import { AppBar, Box, IconButton, Toolbar, Typography } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import MenuIcon from "@mui/icons-material/Menu";
 import FiberManualRecordIcon from "@mui/icons-material/FiberManualRecord";
 import { useState } from "react";
@@ -11,6 +11,7 @@ import MobileDrawer from "./MobileDrawer";
 export default function Header() {
   const { isLoggedIn, user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = () => {
@@ -28,6 +29,7 @@ export default function Header() {
           <DesktopNav
             isLoggedIn={isLoggedIn}
             user={user}
+            pathname={pathname}
             handleLogout={handleLogout}
           />
 
@@ -63,6 +65,7 @@ export default function Header() {
         onClose={() => setMobileOpen(false)}
         isLoggedIn={isLoggedIn}
         user={user}
+        pathname={pathname}
         handleLogout={handleLogout}
       />
     </>

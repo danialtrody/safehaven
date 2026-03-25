@@ -32,7 +32,6 @@ class ShelterNotFoundException(Exception):
     """Raised when a shelter is not found."""
     pass
 
-
 class NeedNotFoundException(Exception):
     """Raised when a need is not found or does not belong to the given shelter."""
     pass
@@ -56,4 +55,3 @@ class PledgePendingAlreadyExistsException(Exception):
 class CitizenBlockedAtShelterException(Exception):
     """Raised when a blocked citizen tries to perform an action on the shelter that blocked them."""
     pass
-
