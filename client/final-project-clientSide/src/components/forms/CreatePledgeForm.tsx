@@ -15,7 +15,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { pledgeSchema, type PledgeFormData } from '../../schemas/pledge.schema';
 import { pledgeApi } from '../../api/pledges';
-import type { NeedResponse, PledgeResponse } from '../../types';
+import type { NeedResponse } from '../../types';
 
 const MOCK_NEEDS: NeedResponse[] = [
   
@@ -48,10 +48,10 @@ const MOCK_NEEDS: NeedResponse[] = [
 interface Props {
   shelterId: string;
   onSuccess: (needName: string) => void;
-  setCreatedPledge: (pledge: PledgeResponse) => void
+
 }
 
-export default function CreatePledgeForm({ shelterId, onSuccess, setCreatedPledge}: Props) {
+export default function CreatePledgeForm({ shelterId, onSuccess }: Props) {
   const [selectedNeed, setSelectedNeed] = useState<NeedResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -69,12 +69,8 @@ export default function CreatePledgeForm({ shelterId, onSuccess, setCreatedPledg
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const pledge = await pledgeApi.create(shelterId, selectedNeed.id, data);
-      
-      console.log("Server response:", pledge);
+      await pledgeApi.create(shelterId, selectedNeed.id, data);
       onSuccess(selectedNeed.title);
-      setCreatedPledge(pledge)
-
     } catch (err: any) {
       setSubmitError(err?.message ?? 'Failed to create pledge.');
     } finally {
@@ -133,7 +129,6 @@ export default function CreatePledgeForm({ shelterId, onSuccess, setCreatedPledg
             {...register('quantity')}
             error={!!errors.quantity}
             helperText={errors.quantity?.message}
-            disabled={!selectedNeed}
             fullWidth
           />
           <TextField
@@ -142,7 +137,6 @@ export default function CreatePledgeForm({ shelterId, onSuccess, setCreatedPledg
             {...register('deadline')}
             error={!!errors.deadline}
             helperText={errors.deadline?.message}
-            disabled={!selectedNeed}
             fullWidth
             InputLabelProps={{ shrink: true }}
             inputProps={{ min: new Date().toISOString().split('T')[0] }}
@@ -154,7 +148,7 @@ export default function CreatePledgeForm({ shelterId, onSuccess, setCreatedPledg
             type="submit"
             variant="contained"
             size="large"
-            disabled={!selectedNeed || submitting}
+            disabled={submitting}
           >
             {submitting ? <CircularProgress size={22} /> : 'Submit Pledge'}
           </Button>
