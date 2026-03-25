@@ -4,12 +4,15 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
+import { useNeeds } from '../hooks/useNeeds';
 import CreatePledgeForm from '../components/forms/CreatePledgeForm';
 
 export default function CreatePledgePage() {
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
-  const { shelter, loading, error } = useShelter(id);
+  const { shelterId, needId } = useParams<{ shelterId: string; needId: string }>();
+  const { shelter, loading, error } = useShelter(shelterId);
+  const { needs } = useNeeds(shelterId);
+  const need = needs.find((n) => n.id === needId);
   const [pledgedNeedName, setPledgedNeedName] = useState<string | null>(null);
 
   if (loading) {
@@ -42,7 +45,7 @@ export default function CreatePledgePage() {
           Your pledge for <strong>{pledgedNeedName}</strong> at{' '}
           <strong>{shelter.name}</strong> has been submitted.
         </Typography>
-        <Button variant="contained" onClick={() => navigate('/')}>
+        <Button variant="contained" onClick={() => navigate(`/shelters/${shelterId}/needs`)}>
           Back to Shelters
         </Button>
       </Box>
@@ -58,12 +61,18 @@ export default function CreatePledgePage() {
         <Typography variant="h5" fontWeight={800} gutterBottom>
           Create Pledge
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        <Typography variant="body2" color="text.secondary">
           {shelter.name}
         </Typography>
+        {need && (
+          <Typography variant="body2" fontWeight={600} sx={{ mb: 3 }}>
+            {need.title}
+          </Typography>
+        )}
 
         <CreatePledgeForm
           shelterId={shelter.id}
+          needId={needId!}
           onSuccess={(needName) => setPledgedNeedName(needName)}
         />
       </Paper>

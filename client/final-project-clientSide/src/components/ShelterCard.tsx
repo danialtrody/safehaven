@@ -18,10 +18,10 @@ import type { ShelterResponse } from "../types";
 interface Props {
   shelter: ShelterResponse;
   onViewDetails: () => void;
-  onCreatePledge?: () => void;
+  onViewNeeds?: () => void;
 }
 
-export default function ShelterCard({ shelter, onViewDetails, onCreatePledge }: Props) {
+export default function ShelterCard({ shelter, onViewDetails, onViewNeeds }: Props) {
   const isOpen = shelter.status === "OPEN";
 
   return (
@@ -165,17 +165,18 @@ export default function ShelterCard({ shelter, onViewDetails, onCreatePledge }: 
           View Details
         </Button>
 
-        {onCreatePledge && (
+        {onViewNeeds && (
           <Button
             variant="outlined"
             size="small"
             fullWidth
             sx={{ mt: 1, fontSize: { xs: "0.8rem", md: "0.875rem" } }}
-            onClick={onCreatePledge}
+            onClick={onViewNeeds}
           >
-            Add Pledge
+            View Needs
           </Button>
         )}
+
       </CardContent>
     </Card>
   );
