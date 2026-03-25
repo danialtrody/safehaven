@@ -79,6 +79,8 @@ async def get_my_pledges_for_shelter(
         )
     except ShelterNotFoundException as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except PermissionDeniedException as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 
 
 # ------------------------------

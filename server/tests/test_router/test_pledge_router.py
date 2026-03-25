@@ -228,6 +228,17 @@ def test_get_my_pledges_shelter_not_found_returns_404(client, mock_service):
     assert response.status_code == 404
 
 
+def test_get_my_pledges_permission_denied_returns_403(client, mock_service):
+    mock_service.get_my_pledges_for_shelter.side_effect = PermissionDeniedException(
+        "You can only view pledges for shelters you manage."
+    )
+
+    response = client.get(f"/shelters/{_shelter_id}/pledges/self")
+
+    assert response.status_code == 403
+    assert "manage" in response.json()["detail"].lower()
+
+
 def test_get_my_pledges_no_auth_returns_401(client_no_auth):
     response = client_no_auth.get(f"/shelters/{_shelter_id}/pledges/self")
 
