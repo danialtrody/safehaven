@@ -8,6 +8,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Link } from "react-router-dom";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
 import type { LoginResponse } from "../../types";
 
@@ -16,6 +17,7 @@ interface MobileDrawerProps {
   onClose: () => void;
   isLoggedIn: boolean;
   user: LoginResponse | null;
+  pathname: string;
   handleLogout: () => void;
 }
 
@@ -24,8 +26,10 @@ export default function MobileDrawer({
   onClose,
   isLoggedIn,
   user,
+  pathname,
   handleLogout,
 }: MobileDrawerProps) {
+  const isProfilePage = pathname === "/profile";
   return (
     <Drawer
       anchor="right"
@@ -65,10 +69,35 @@ export default function MobileDrawer({
 
           {isLoggedIn ? (
             <>
-              {user?.role === "MANAGER" && (
+              {!isProfilePage ? (
                 <Button
                   component={Link}
-                  to={`/shelters/${user?.shelter_id}`}
+                  to="/profile"
+                  variant="outlined"
+                  fullWidth
+                  sx={{ justifyContent: "flex-start" }}
+                  onClick={onClose}
+                >
+                  Update Profile
+                </Button>
+              ) : (
+                <Button
+                  component={Link}
+                  to="/dashboard"
+                  variant="outlined"
+                  fullWidth
+                  startIcon={<ArrowBackIcon />}
+                  sx={{ justifyContent: "flex-start" }}
+                  onClick={onClose}
+                >
+                  Dashboard
+                </Button>
+              )}
+
+              {user?.role === "MANAGER" && user.shelter_id && (
+                <Button
+                  component={Link}
+                  to={`/shelters/${user.shelter_id}`}
                   variant="contained"
                   size="small"
                   fullWidth

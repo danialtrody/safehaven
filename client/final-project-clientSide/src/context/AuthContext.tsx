@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { LoginResponse } from "../types";
 
 interface AuthContextValue {
@@ -7,6 +7,7 @@ interface AuthContextValue {
   logout: () => void;
   isLoggedIn: boolean;
   isManager: boolean;
+  updateUser: (patch: Partial<LoginResponse>) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -25,26 +26,38 @@ function loadUser(): LoginResponse | null {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<LoginResponse | null>(loadUser);
 
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }, [user]);
+
   const login = (userData: LoginResponse) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
     setUser(userData);
   };
 
   const logout = () => {
-    localStorage.removeItem(STORAGE_KEY);
     setUser(null);
   };
 
+  const updateUser = (patch: Partial<LoginResponse>) => {
+    setUser((prev) => {
+      if (!prev) return null;
+      // Shallow merge: PATCH bodies usually omit unchanged keys — spread keeps the rest of the session
+      return { ...prev, ...patch };
+    });
+  };
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        login,
-        logout,
-        isLoggedIn: user !== null,
-        isManager: user?.role === "MANAGER",
-      }}
-    >
+    <AuthContext.Provider value={{
+      user,
+      login,
+      logout,
+      updateUser,
+      isLoggedIn: user !== null,
+      isManager: user?.role === 'MANAGER',
+    }}>
       {children}
     </AuthContext.Provider>
   );

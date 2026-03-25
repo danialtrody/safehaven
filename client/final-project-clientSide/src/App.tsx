@@ -5,8 +5,10 @@ import { Box } from '@mui/material';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
+import UpdateProfileForm from "./components/forms/UpdateProfileForm";
 import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
+
 import type { ReactNode } from 'react';
 import EditShelterPage from './pages/EditShelterPage';
 import CreatePledgePage from './pages/CreatePledgePage';
@@ -55,6 +57,7 @@ function AppRoutes() {
         <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
+        <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
         <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
         <Route path="/shelters/:shelterId/needs" element={<RequireCitizen><NeedsPage /></RequireCitizen>} />

@@ -35,6 +35,20 @@ export interface LoginResponse {
   shelter_id?: string;
 }
 
+/** PATCH /users/self — only send keys the user changed (all fields optional on wire). */
+export interface UpdateProfileRequest {
+  full_name?: string;
+  phone_number?: string;
+  password?: string;
+}
+
+/** Response from PATCH /users/self */
+export interface UpdateProfileResponse {
+  id: string;
+  full_name: string;
+  phone_number: string;
+}
+
 // ── Shelter ───────────────────────────────────────────────────
 
 export type ShelterStatus = 'OPEN' | 'CLOSED' | 'FULL';
