@@ -69,6 +69,7 @@ async def create_need(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 
 
+
 # ------------------------------
 # PATCH /shelters/{shelter_id}/needs/{need_id} — MANAGER only
 # ------------------------------
