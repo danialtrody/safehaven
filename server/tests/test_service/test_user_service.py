@@ -218,3 +218,4 @@ async def test_record_no_show_user_not_found(user_service, mock_repo):
 
     with pytest.raises(UserNotFoundException):
         await user_service.record_no_show(existing_user_id, existing_shelter_id)
+

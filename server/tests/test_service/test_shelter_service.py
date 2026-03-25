@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from src.services.shelter_service import ShelterService
 from src.models.shelter_model import Shelter, ShelterStatus
+
 from src.dto.shelter_dto import (
     AddressDTO,
     CreateShelterRequestDTO,
@@ -342,7 +343,6 @@ async def test_update_shelter_wrong_manager_raises_permission_denied(shelter_ser
 
     with pytest.raises(PermissionDeniedException):
         await shelter_service.update_shelter(shelter_id, UpdateShelterRequestDTO(name="Hack"), manager_id)
-
 
 # ------------------------------
 # Tests for get_shelter_by_manager_id

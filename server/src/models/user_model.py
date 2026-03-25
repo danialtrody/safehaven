@@ -29,6 +29,6 @@ class User(Base, BaseEntity):
     phone_number: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)  
     password_hash: Mapped[str] = mapped_column(String(128), nullable=False)   
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), nullable=False)
-
+      
     shelters: Mapped[list["Shelter"]] = relationship("Shelter", back_populates="manager")
     pledges: Mapped[list["Pledge"]] = relationship("Pledge", back_populates="citizen")

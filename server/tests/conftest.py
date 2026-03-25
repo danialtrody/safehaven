@@ -1,6 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
+
 # Import all SQLAlchemy models once so their mappers are registered
 # before any test instantiates a model object.
 from src.models.user_model import User  # noqa: F401
@@ -11,10 +12,10 @@ from src.models.pledge_model import Pledge  # noqa: F401
 from src.models.shelter_block_model import ShelterBlock  # noqa: F401
 
 
+
 @pytest.fixture
 def mock_service():
     return AsyncMock()
-
 
 @pytest.fixture
 def mock_session():
@@ -30,3 +31,4 @@ def mock_session():
     begin_cm.__aexit__ = AsyncMock(return_value=False)
     session.begin = MagicMock(return_value=begin_cm)
     return session
+

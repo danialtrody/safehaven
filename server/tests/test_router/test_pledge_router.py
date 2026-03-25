@@ -5,17 +5,23 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.app import app
-from src.dto.pledge_dto import PledgeResponseDTO, PledgesListResponseDTO
+
+from src.dto.pledge_dto import (
+    MyShelterPledgesListResponseDTO,
+    PledgeResponseDTO,
+    PledgesListResponseDTO,
+)
 from src.exceptions import (
-    CitizenBlockedAtShelterException,
     NeedFullyPledgedException,
     NeedNotFoundException,
+    PermissionDeniedException,
+    CitizenBlockedAtShelterException,
     PledgePendingAlreadyExistsException,
     ShelterNotFoundException,
 )
 from src.models.pledge_model import PledgeStatus
 from src.models.user_model import User, UserRole
-from src.routers.pledge_router import _require_citizen
+from src.routers.pledge_router import _require_citizen, _require_manager
 from src.services.pledge_service import get_pledge_service
 
 
@@ -23,6 +29,7 @@ from src.services.pledge_service import get_pledge_service
 # Shared dummy data
 # ------------------------------
 _user_id = uuid.uuid4()
+_manager_id = uuid.uuid4()
 _shelter_id = uuid.uuid4()
 _need_id = uuid.uuid4()
 _future_date = date.today() + timedelta(days=30)
@@ -173,6 +180,7 @@ def test_create_pledge_pending_exists_returns_409(client, mock_service):
     )
 
     assert response.status_code == 409
+
 
 
 def test_create_pledge_citizen_blocked_returns_403(client, mock_service):
