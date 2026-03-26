@@ -65,16 +65,6 @@ class NeedRepository(BaseRepository[Need]):
         result = await session.execute(query)
         return list(result.scalars().all())
 
-    async def get_need_ids_by_shelter_id(
-        self,
-        session: AsyncSession,
-        shelter_id: str,
-    ) -> list[str]:
-        result = await session.execute(
-            select(Need.id).where(Need.shelter_id == shelter_id)
-        )
-        return list(result.scalars().all())
-
 
 @lru_cache
 def get_need_repository() -> NeedRepository:

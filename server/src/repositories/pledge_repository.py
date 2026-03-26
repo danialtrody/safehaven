@@ -88,15 +88,6 @@ class PledgeRepository(BaseRepository[Pledge]):
         result = await session.execute(query)
         return list(result.scalars().all()), total
 
-    async def get_by_need_ids(
-        self,
-        session: AsyncSession,
-        need_ids: list[str],
-    ) -> list[Pledge]:
-        if not need_ids:
-            return []
-        result = await session.execute(select(Pledge).where(Pledge.need_id.in_(need_ids)))
-        return list(result.scalars().all())
 
     async def get_status_counts_by_shelter_id(
         self,
