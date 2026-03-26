@@ -3,7 +3,6 @@ from typing import TYPE_CHECKING
 from sqlalchemy import String, ForeignKey, UniqueConstraint, Integer, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from src.models.base import BaseEntity
-from src.database import Base
 
 if TYPE_CHECKING:
     from src.models.user_model import User
@@ -13,7 +12,7 @@ if TYPE_CHECKING:
 # ------------------------------
 # Shelter Block Model
 # ------------------------------
-class ShelterBlock(Base, BaseEntity):
+class ShelterBlock(BaseEntity):
     __tablename__ = "shelter_blocks"
     __table_args__ = (
         UniqueConstraint("shelter_id", "citizen_id", name="uq_shelter_citizen_block"),

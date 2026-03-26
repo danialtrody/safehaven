@@ -90,6 +90,7 @@ export interface SheltersListResponse {
   shelters: ShelterResponse[];
 }
 
+<<<<<<< feature/fe/lilian/create-need
 // ── Needs (POST /shelters/{shelter_id}/needs) ─────────────────
 
 export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
@@ -103,6 +104,10 @@ export interface CreateNeedRequest {
   current_quantity: number;
   priority: NeedPriority;
 }
+=======
+// ── Need ──────────────────────────────────────────────────────
+export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL'
+>>>>>>> main
 
 export interface NeedResponse {
   id: string;
@@ -112,6 +117,7 @@ export interface NeedResponse {
   quantity_needed: number;
   quantity_pledged: number;
   current_quantity: number;
+<<<<<<< feature/fe/lilian/create-need
   priority: NeedPriority;
 }
 
@@ -140,3 +146,29 @@ export interface NeedsListResponse {
   limit: number;
   total: number;
 }
+=======
+  priority: NeedPriority 
+}
+
+// ── Pledge ────────────────────────────────────────────────────
+
+export type PledgeStatus = 'ACTIVE' | 'CANCELLED' | 'FULFILLED' | 'PENDING' | 'EXPIRED';
+
+export interface PledgeResponse {
+  id: string;
+  citizen_id: string;
+  need_id: string;
+  quantity: number;
+  status: PledgeStatus;
+  deadline: string;
+}
+
+export interface PledgesListResponse {
+  pledges: PledgeResponse[];
+}
+
+export interface PledgeRequest {
+  shelter_id: string;
+  need_id: string
+}
+>>>>>>> main
