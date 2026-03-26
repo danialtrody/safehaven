@@ -6,7 +6,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from src.repositories.base_repository import BaseRepository
+from src.models.need_model import Need
 from src.models.pledge_model import Pledge, PledgeStatus
+from src.models.shelter_block_model import ShelterBlock
 from src.models.user_model import User
 
 
@@ -95,24 +97,36 @@ class PledgeRepository(BaseRepository[Pledge]):
         self,
         session: AsyncSession,
         shelter_id: str,
-    ) -> list[tuple[str, str, str, PledgeStatus, int]]:
+    ) -> list[tuple[str, str, str, bool, PledgeStatus, int]]:
         stmt = (
             select(
                 User.id,
                 User.full_name,
                 User.phone_number,
+                func.coalesce(ShelterBlock.is_blocked, False),
                 Pledge.status,
                 func.count(Pledge.id),
             )
             .select_from(Pledge)
             .join(User, User.id == Pledge.citizen_id)
+            .outerjoin(
+                ShelterBlock,
+                (ShelterBlock.shelter_id == Pledge.shelter_id)
+                & (ShelterBlock.citizen_id == Pledge.citizen_id),
+            )
             .where(Pledge.shelter_id == shelter_id)
-            .group_by(User.id, User.full_name, User.phone_number, Pledge.status)
+            .group_by(
+                User.id,
+                User.full_name,
+                User.phone_number,
+                ShelterBlock.is_blocked,
+                Pledge.status,
+            )
         )
         result = await session.execute(stmt)
         return [
-            (citizen_id, full_name, phone_number, pledge_status, int(count))
-            for citizen_id, full_name, phone_number, pledge_status, count in result.all()
+            (citizen_id, full_name, phone_number, is_blocked, pledge_status, int(count))
+            for citizen_id, full_name, phone_number, is_blocked, pledge_status, count in result.all()
         ]
 
     async def get_pledge_for_need(

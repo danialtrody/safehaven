@@ -109,6 +109,7 @@ _contributors_response = ManagerShelterContributorsListResponseDTO(
             id=_user_id,
             full_name="Citizen",
             phone_number="+1234567890",
+            is_blocked=False,
             pledge_counts=ContributorPledgeStatusCountsDTO(
                 active=2,
                 cancelled=0,
@@ -348,6 +349,7 @@ def test_get_my_shelter_contributors_success(client_manager, mock_service):
     assert len(data["contributors"]) == 1
     assert data["contributors"][0]["full_name"] == "Citizen"
     assert data["contributors"][0]["phone_number"] == "+1234567890"
+    assert data["contributors"][0]["is_blocked"] is False
     assert data["contributors"][0]["pledge_counts"]["active"] == 2
     assert data["contributors"][0]["pledge_counts"]["expired"] == 3
     assert "password_hash" not in data["contributors"][0]

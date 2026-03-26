@@ -70,6 +70,7 @@ class ManagerShelterContributorDTO(BaseModel):
     id: uuid.UUID
     full_name: str
     phone_number: str
+    is_blocked: bool
     pledge_counts: ContributorPledgeStatusCountsDTO
 
 

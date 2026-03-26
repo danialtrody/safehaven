@@ -262,12 +262,13 @@ class PledgeService:
                 return ManagerShelterContributorsListResponseDTO(contributors=[])
 
             contributors_map: dict[str, dict] = {}
-            for citizen_id, full_name, phone_number, pledge_status, count in status_rows:
+            for citizen_id, full_name, phone_number, is_blocked, pledge_status, count in status_rows:
                 contributor_entry = contributors_map.setdefault(
                     citizen_id,
                     {
                         "full_name": full_name,
                         "phone_number": phone_number,
+                        "is_blocked": is_blocked,
                         "status_counts": {},
                     },
                 )
@@ -281,6 +282,7 @@ class PledgeService:
                         id=UUID(user_id),
                         full_name=contributor_data["full_name"],
                         phone_number=contributor_data["phone_number"],
+                        is_blocked=contributor_data["is_blocked"],
                         pledge_counts=ContributorPledgeStatusCountsDTO(
                             active=user_status_counts.get(PledgeStatus.ACTIVE, 0),
                             cancelled=user_status_counts.get(PledgeStatus.CANCELLED, 0),

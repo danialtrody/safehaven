@@ -382,8 +382,8 @@ async def test_get_my_shelter_contributors_success(
         manager_id=str(manager_id),
     )
     mock_pledge_repo.get_status_counts_by_shelter_id.return_value = [
-        (str(citizen_id), "Citizen One", "0500000000", PledgeStatus.ACTIVE, 2),
-        (str(citizen_id), "Citizen One", "0500000000", PledgeStatus.EXPIRED, 1),
+        (str(citizen_id), "Citizen One", "0500000000", True, PledgeStatus.ACTIVE, 2),
+        (str(citizen_id), "Citizen One", "0500000000", True, PledgeStatus.EXPIRED, 1),
     ]
 
     result = await pledge_service.get_my_shelter_contributors(manager_id)
@@ -392,6 +392,7 @@ async def test_get_my_shelter_contributors_success(
     assert result.contributors[0].id == citizen_id
     assert result.contributors[0].full_name == "Citizen One"
     assert result.contributors[0].phone_number == "0500000000"
+    assert result.contributors[0].is_blocked is True
     assert result.contributors[0].pledge_counts.active == 2
     assert result.contributors[0].pledge_counts.expired == 1
     assert result.contributors[0].pledge_counts.pending == 0
