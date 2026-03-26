@@ -10,7 +10,7 @@ from src.models.pledge_model import PledgeStatus
 # Create Pledge Request
 # ------------------------------
 class CreatePledgeRequestDTO(BaseModel):
-    quantity: int = Field(..., ge=1)
+    quantity: int = Field(..., ge=1, le=1_000_000)
     deadline: date
 
     @field_validator("deadline")

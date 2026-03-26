@@ -378,17 +378,8 @@ async def test_get_my_shelter_contributors_success(
         manager_id=str(manager_id),
     )
     mock_pledge_repo.get_status_counts_by_shelter_id.return_value = [
-        (str(citizen_id), PledgeStatus.ACTIVE, 2),
-        (str(citizen_id), PledgeStatus.EXPIRED, 1),
-    ]
-    pledge_service.user_repo.get_by_ids.return_value = [
-        User(
-            id=str(citizen_id),
-            full_name="Citizen One",
-            phone_number="0500000000",
-            password_hash="hash",
-            role=UserRole.CITIZEN,
-        )
+        (str(citizen_id), "Citizen One", "0500000000", PledgeStatus.ACTIVE, 2),
+        (str(citizen_id), "Citizen One", "0500000000", PledgeStatus.EXPIRED, 1),
     ]
 
     result = await pledge_service.get_my_shelter_contributors(manager_id)

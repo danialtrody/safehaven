@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from src.repositories.base_repository import BaseRepository
 from src.models.pledge_model import Pledge, PledgeStatus
+from src.models.user_model import User
 
 
 class PledgeRepository(BaseRepository[Pledge]):
@@ -93,17 +94,25 @@ class PledgeRepository(BaseRepository[Pledge]):
         self,
         session: AsyncSession,
         shelter_id: str,
-    ) -> list[tuple[str, PledgeStatus, int]]:
-        result = await session.execute(
+    ) -> list[tuple[str, str, str, PledgeStatus, int]]:
+        stmt = (
             select(
-                Pledge.citizen_id,
+                User.id,
+                User.full_name,
+                User.phone_number,
                 Pledge.status,
                 func.count(Pledge.id),
             )
+            .select_from(Pledge)
+            .join(User, User.id == Pledge.citizen_id)
             .where(Pledge.shelter_id == shelter_id)
-            .group_by(Pledge.citizen_id, Pledge.status)
+            .group_by(User.id, User.full_name, User.phone_number, Pledge.status)
         )
-        return [(citizen_id, pledge_status, int(count)) for citizen_id, pledge_status, count in result.all()]
+        result = await session.execute(stmt)
+        return [
+            (citizen_id, full_name, phone_number, pledge_status, int(count))
+            for citizen_id, full_name, phone_number, pledge_status, count in result.all()
+        ]
 
 @lru_cache
 def get_pledge_repository() -> PledgeRepository:

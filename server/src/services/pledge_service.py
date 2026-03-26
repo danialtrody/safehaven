@@ -256,24 +256,26 @@ class PledgeService:
             if not status_rows:
                 return ManagerShelterContributorsListResponseDTO(contributors=[])
 
-            status_counts_by_user: dict[str, dict[PledgeStatus, int]] = {}
-            for citizen_id, pledge_status, count in status_rows:
-                user_status_counts = status_counts_by_user.setdefault(citizen_id, {})
-                user_status_counts[pledge_status] = count
-
-            users = await self.user_repo.get_by_ids(session, list(status_counts_by_user.keys()))
-            users_by_id = {user.id: user for user in users}
+            contributors_map: dict[str, dict] = {}
+            for citizen_id, full_name, phone_number, pledge_status, count in status_rows:
+                contributor_entry = contributors_map.setdefault(
+                    citizen_id,
+                    {
+                        "full_name": full_name,
+                        "phone_number": phone_number,
+                        "status_counts": {},
+                    },
+                )
+                contributor_entry["status_counts"][pledge_status] = count
 
             contributors: list[ManagerShelterContributorDTO] = []
-            for user_id, user_status_counts in status_counts_by_user.items():
-                user = users_by_id.get(user_id)
-                if user is None:
-                    continue
+            for user_id, contributor_data in contributors_map.items():
+                user_status_counts = contributor_data["status_counts"]
                 contributors.append(
                     ManagerShelterContributorDTO(
-                        id=UUID(user.id),
-                        full_name=user.full_name,
-                        phone_number=user.phone_number,
+                        id=UUID(user_id),
+                        full_name=contributor_data["full_name"],
+                        phone_number=contributor_data["phone_number"],
                         pledge_counts=ContributorPledgeStatusCountsDTO(
                             active=user_status_counts.get(PledgeStatus.ACTIVE, 0),
                             cancelled=user_status_counts.get(PledgeStatus.CANCELLED, 0),
