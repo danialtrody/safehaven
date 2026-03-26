@@ -9,12 +9,15 @@ from sqlalchemy.exc import IntegrityError
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.repositories.shelter_block_repository import ShelterBlockRepository, get_shelter_block_repository
+from src.repositories.pledge_repository import PledgeRepository, get_pledge_repository
+from src.repositories.need_repository import NeedRepository, get_need_repository
+from src.models.need_model import Need
+from src.models.pledge_model import PledgeStatus
 from src.dto.user_dto import (
     UpdateProfileRequestDTO,
     UpdateProfileResponseDTO,
     BlockUserRequestDTO,
     BlockUserResponseDTO,
-    RecordNoShowResponseDTO,
 )
 
 from src.database import async_session_maker
@@ -28,11 +31,15 @@ class UserService:
         repo: Optional[UserRepository] = None,
         shelter_repo: Optional[ShelterRepository] = None,
         shelter_block_repo: Optional[ShelterBlockRepository] = None,
+        pledge_repo: Optional[PledgeRepository] = None,
+        need_repo: Optional[NeedRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
     ):
         self.repo = repo or UserRepository()
         self.shelter_repo = shelter_repo or ShelterRepository()
         self.shelter_block_repo = shelter_block_repo or ShelterBlockRepository()
+        self.pledge_repo = pledge_repo or PledgeRepository()
+        self.need_repo = need_repo or NeedRepository()
         self.session_maker = session_maker or async_session_maker
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -73,6 +80,36 @@ class UserService:
                     raise PermissionDeniedException("Access denied")
                 return UpdateProfileResponseDTO.model_validate(user)
 
+    async def _expire_active_pledges(
+        self, session: AsyncSession, shelter_id: uuid.UUID, user_id: uuid.UUID
+    ) -> None:
+        active_pledges = await self.pledge_repo.get_pledges_for_citizen_at_shelter_by_status(
+            session, shelter_id, user_id, PledgeStatus.ACTIVE
+        )
+        for pledge in active_pledges:
+            await self.pledge_repo.set_status(session, uuid.UUID(pledge.id), PledgeStatus.EXPIRED)
+            await self.need_repo.update(
+                session,
+                uuid.UUID(pledge.need_id),
+                {"quantity_pledged": Need.quantity_pledged - pledge.quantity},
+            )
+
+    async def _expire_pending_pledges(
+        self, session: AsyncSession, shelter_id: uuid.UUID, user_id: uuid.UUID
+    ) -> None:
+        pending_pledges = await self.pledge_repo.get_pledges_for_citizen_at_shelter_by_status(
+            session, shelter_id, user_id, PledgeStatus.PENDING
+        )
+        for pledge in pending_pledges:
+            await self.pledge_repo.set_status(session, uuid.UUID(pledge.id), PledgeStatus.EXPIRED)
+
+    async def _apply_block(
+        self, session: AsyncSession, shelter_id: uuid.UUID, user_id: uuid.UUID
+    ) -> None:
+        await self.shelter_block_repo.block(session, shelter_id, user_id)
+        await self._expire_active_pledges(session, shelter_id, user_id)
+        await self._expire_pending_pledges(session, shelter_id, user_id)
+
     async def set_block_status(
         self, user_id: uuid.UUID, manager_id: uuid.UUID, data: BlockUserRequestDTO
     ) -> BlockUserResponseDTO:
@@ -85,30 +122,10 @@ class UserService:
                     "Block can only be applied to citizens",
                 )
                 if data.is_blocked:
-                    await self.shelter_block_repo.block(session, shelter_id, user_id)
+                    await self._apply_block(session, shelter_id, user_id)
                 else:
                     await self.shelter_block_repo.unblock(session, shelter_id, user_id)
                 return BlockUserResponseDTO.model_validate(user)
-
-
-    async def record_no_show(self, user_id: uuid.UUID, manager_id: uuid.UUID) -> RecordNoShowResponseDTO:
-        async with self.session_maker() as session:
-            async with session.begin():
-                shelter_id, user = await self._get_shelter_and_citizen_or_raise(
-                    session,
-                    manager_id,
-                    user_id,
-                    "No-show can only be recorded for citizens",
-                )
-
-                block_entry = await self.shelter_block_repo.increment_no_show(session, shelter_id, user_id)
-
-                return RecordNoShowResponseDTO(
-                    id=uuid.UUID(str(user.id)),
-                    full_name=user.full_name,
-                    phone_number=user.phone_number,
-                    no_show_count=block_entry.no_show_count,
-                )
 
 
 # ------------------------------
@@ -120,4 +137,6 @@ def get_user_service() -> UserService:
         repo=get_user_repository(),
         shelter_repo=get_shelter_repository(),
         shelter_block_repo=get_shelter_block_repository(),
+        pledge_repo=get_pledge_repository(),
+        need_repo=get_need_repository(),
     )

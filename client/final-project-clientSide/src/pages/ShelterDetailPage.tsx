@@ -1,20 +1,26 @@
-import { Box, Typography, Chip, CircularProgress, Alert, Button, Paper } from '@mui/material';
+import {
+  Box,
+  Typography,
+  Chip,
+  CircularProgress,
+  Alert,
+  Button,
+  Paper,
+} from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
 import HomeIcon from '@mui/icons-material/Home';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ShelterInfo from '../components/ShelterInfo';
 
-
 export default function ShelterDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
 
-
   if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
         <CircularProgress />
       </Box>
     );
@@ -22,60 +28,51 @@ export default function ShelterDetailPage() {
 
   if (error || !shelter) {
     return (
-      <Box sx={{ maxWidth: 600, mx: "auto", py: 6, px: 2 }}>
-        <Alert severity="error">{error?.message ?? "Shelter not found"}</Alert>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          sx={{ mt: 2 }}
-          onClick={() => navigate(-1)}
-        >
+      <Box sx={{ maxWidth: 600, mx: 'auto', py: 6, px: 2 }}>
+        <Alert severity="error">{error?.message ?? 'Shelter not found'}</Alert>
+        <Button startIcon={<ArrowBackIcon />} sx={{ mt: 2 }} onClick={() => navigate(-1)}>
           Go Back
         </Button>
       </Box>
     );
   }
 
-  const isOpen = shelter.status === "OPEN";
-
+  const isOpen = shelter.status === 'OPEN';
 
   const handleEdit = () => {
     return navigate(`/shelters/${shelter.id}/edit`);
   };
 
   return (
-    <Box sx={{ maxWidth: 700, mx: "auto", py: 2, px: 2 }}>
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={() => navigate(-1)}
-        sx={{ mb: 1 }}
-      >
+    <Box sx={{ maxWidth: 700, mx: 'auto', py: 2, px: 2 }}>
+      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
         Back to Dashboard
       </Button>
 
-      <Paper elevation={3} sx={{ borderRadius: 4, overflow: "hidden" }}>
+      <Paper elevation={3} sx={{ borderRadius: 4, overflow: 'hidden' }}>
         <Box
           sx={{
-            bgcolor: isOpen ? "#e8f5e9" : "#fdecea",
+            bgcolor: isOpen ? '#e8f5e9' : '#fdecea',
             px: 3,
             py: 2,
-            display: "flex",
-            alignItems: "center",
+            display: 'flex',
+            alignItems: 'center',
             gap: 2,
           }}
         >
           <Box
             sx={{
-              bgcolor: "white",
-              borderRadius: "50%",
+              bgcolor: 'white',
+              borderRadius: '50%',
               p: 1.5,
-              display: "flex",
+              display: 'flex',
               boxShadow: 2,
             }}
           >
             <HomeIcon
               sx={{
                 fontSize: 36,
-                color: isOpen ? "success.main" : "error.light",
+                color: isOpen ? 'success.main' : 'error.light',
               }}
             />
           </Box>
@@ -85,7 +82,7 @@ export default function ShelterDetailPage() {
             </Typography>
             <Chip
               label={shelter.status}
-              color={isOpen ? "success" : "error"}
+              color={isOpen ? 'success' : 'error'}
               sx={{ fontWeight: 700, mt: 0.5 }}
             />
           </Box>
