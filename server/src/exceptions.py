@@ -37,6 +37,11 @@ class NeedNotFoundException(Exception):
     pass
 
 
+class NeedHasPledgesException(Exception):
+    """Raised when a need cannot be deleted because pledges reference it."""
+    pass
+
+
 class NeedFullyPledgedException(Exception):
     """Raised when a need has already reached its pledge capacity."""
     pass

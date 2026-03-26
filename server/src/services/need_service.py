@@ -21,6 +21,7 @@ from src.exceptions import (
     CategoryNotFoundException,
     ShelterNotFoundException,
     NeedNotFoundException,
+    NeedHasPledgesException,
 )
 
 
@@ -154,6 +155,21 @@ class NeedService:
                 if updated is None:
                     raise NeedNotFoundException()
                 return NeedResponseDTO.model_validate(updated)
+
+    async def delete_need(self, shelter_id: UUID, need_id: UUID, manager_id: UUID) -> None:
+        async with self.session_maker() as session:
+            async with session.begin():
+                shelter = await self._get_shelter_or_raise(session, shelter_id)
+                self._ensure_manager_owns_shelter(
+                    shelter,
+                    manager_id,
+                    "You can only delete needs in shelters you manage.",
+                )
+                outcome = await self.repo.delete_need_if_no_pledges(session, shelter_id, need_id)
+                if outcome == "not_found":
+                    raise NeedNotFoundException()
+                if outcome == "has_pledges":
+                    raise NeedHasPledgesException("Cannot delete a need that has pledges.")
 
 
 # ------------------------------
