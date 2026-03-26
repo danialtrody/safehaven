@@ -14,6 +14,8 @@ import ShelterNeedsPage from './pages/ShelterNeedsPage';
 import NeedDetailsPage from './pages/NeedDetailsPage';
 import type { ReactNode } from 'react';
 import EditShelterPage from './pages/EditShelterPage';
+import CreatePledgePage from './pages/CreatePledgePage';
+import NeedsPage from './pages/NeedsPage';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
@@ -30,6 +32,13 @@ function RequireManager({ children }: { children: ReactNode }) {
 function GuestOnly({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
   return isLoggedIn ? <Navigate to="/dashboard" replace /> : <>{children}</>;
+}
+
+function RequireCitizen({ children }: { children: ReactNode }) {
+  const { isLoggedIn, user } = useAuth();
+  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (user?.role !== 'CITIZEN') return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
 }
 
 function AppRoutes() {
@@ -63,6 +72,8 @@ function AppRoutes() {
         <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
         <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
+        <Route path="/shelters/:shelterId/needs" element={<RequireCitizen><NeedsPage /></RequireCitizen>} />
+        <Route path="/shelters/:shelterId/needs/:needId/pledges" element={<RequireCitizen><CreatePledgePage /></RequireCitizen>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Box>

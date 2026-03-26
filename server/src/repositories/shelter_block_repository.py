@@ -25,7 +25,6 @@ class ShelterBlockRepository(BaseRepository[ShelterBlock]):
             entry = ShelterBlock(
                 shelter_id=str(shelter_id),
                 citizen_id=str(citizen_id),
-                no_show_count=0,
                 is_blocked=False,
             )
             session.add(entry)
@@ -51,15 +50,6 @@ class ShelterBlockRepository(BaseRepository[ShelterBlock]):
     async def unblock(self, session: AsyncSession, shelter_id: UUID, citizen_id: UUID) -> ShelterBlock:
         entry = await self._get_or_create(session, shelter_id, citizen_id)
         entry.is_blocked = False
-        entry.no_show_count = 0
-        await session.flush()
-        return entry
-
-    async def increment_no_show(
-        self, session: AsyncSession, shelter_id: UUID, citizen_id: UUID
-    ) -> ShelterBlock:
-        entry = await self._get_or_create(session, shelter_id, citizen_id)
-        entry.no_show_count += 1
         await session.flush()
         return entry
 

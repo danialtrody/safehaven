@@ -145,3 +145,25 @@ export interface NeedsListResponse {
   limit: number;
   total: number;
 }
+
+// ── Pledge ────────────────────────────────────────────────────
+
+export type PledgeStatus = 'ACTIVE' | 'CANCELLED' | 'FULFILLED' | 'PENDING' | 'EXPIRED';
+
+export interface PledgeResponse {
+  id: string;
+  citizen_id: string;
+  need_id: string;
+  quantity: number;
+  status: PledgeStatus;
+  deadline: string;
+}
+
+export interface PledgesListResponse {
+  pledges: PledgeResponse[];
+}
+
+export interface PledgeRequest {
+  shelter_id: string;
+  need_id: string
+}

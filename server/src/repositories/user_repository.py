@@ -17,6 +17,12 @@ class UserRepository(BaseRepository[User]):
     async def update_profile(self, session: AsyncSession, user_id: uuid.UUID, update_data: dict) -> User | None:
         return await self.update(session, user_id, update_data)
 
+    async def get_by_ids(self, session: AsyncSession, user_ids: list[str]) -> list[User]:
+        if not user_ids:
+            return []
+        result = await session.execute(select(User).where(User.id.in_(user_ids)))
+        return list(result.scalars().all())
+
 
 @lru_cache
 def get_user_repository() -> UserRepository:

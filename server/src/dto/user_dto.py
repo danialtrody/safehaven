@@ -39,13 +39,3 @@ class BlockUserResponseDTO(BaseModel):
     full_name: str
     phone_number: str
     role: str
-
-
-# ------------------------------
-# Record No Show Response
-# ------------------------------
-class RecordNoShowResponseDTO(BaseModel):
-    id: uuid.UUID
-    full_name: str
-    phone_number: str
-    no_show_count: int

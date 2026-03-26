@@ -4,7 +4,6 @@ from urllib.parse import quote_plus
 from dotenv import load_dotenv
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.orm import DeclarativeBase
 
 
 load_dotenv()
@@ -42,9 +41,3 @@ engine = create_async_engine(SQLALCHEMY_DATABASE_URL, echo=False)
 
 async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
-
-# ------------------------------
-# Declarative Base
-# ------------------------------
-class Base(DeclarativeBase):
-    """Base class for all ORM models."""
