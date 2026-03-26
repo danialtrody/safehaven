@@ -50,3 +50,27 @@ class MyShelterPledgesListResponseDTO(BaseModel):
     page: int
     limit: int
     total: int
+
+
+# ------------------------------
+# Update Pledge Status Request
+# ------------------------------
+class UpdatePledgeStatusRequestDTO(BaseModel):
+    status: PledgeStatus
+
+    @field_validator("status")
+    @classmethod
+    def status_cannot_be_expired(cls, status: PledgeStatus) -> PledgeStatus:
+        if status == PledgeStatus.EXPIRED:
+            raise ValueError("status cannot be EXPIRED")
+        return status
+
+
+# ------------------------------
+# Pledge Status Response (id + status only)
+# ------------------------------
+class PledgeStatusResponseDTO(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    status: PledgeStatus

@@ -1,7 +1,8 @@
 import uuid
+from datetime import date
 from functools import lru_cache
 from typing import Optional
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.repositories.base_repository import BaseRepository
 from src.models.need_model import Need
@@ -89,6 +90,66 @@ class PledgeRepository(BaseRepository[Pledge]):
         )
         result = await session.execute(query)
         return list(result.scalars().all()), total
+
+    async def get_pledge_for_need(
+        self, session: AsyncSession, pledge_id: uuid.UUID, need_id: uuid.UUID
+    ) -> Pledge | None:
+        result = await session.execute(
+            select(Pledge)
+            .where(
+                Pledge.id == str(pledge_id),
+                Pledge.need_id == str(need_id),
+            )
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def get_pledges_for_citizen_at_shelter_by_status(
+        self,
+        session: AsyncSession,
+        shelter_id: uuid.UUID,
+        citizen_id: uuid.UUID,
+        status: Optional[PledgeStatus] = None,
+    ) -> list[Pledge]:
+        conds = [
+            Need.shelter_id == str(shelter_id),
+            Pledge.citizen_id == str(citizen_id),
+        ]
+        if status is not None:
+            conds.append(Pledge.status == status)
+        result = await session.execute(
+            select(Pledge)
+            .join(Need, Pledge.need_id == Need.id)
+            .where(*conds)
+            .with_for_update()
+        )
+        return list(result.scalars().all())
+
+    async def get_active_expired_pledges(
+        self, session: AsyncSession
+    ) -> list[tuple[Pledge, str]]:
+        """Returns (pledge, shelter_id) for all ACTIVE or PENDING pledges past their deadline."""
+        today = date.today()
+        result = await session.execute(
+            select(Pledge, Need.shelter_id)
+            .join(Need, Pledge.need_id == Need.id)
+            .where(
+                Pledge.status.in_([PledgeStatus.ACTIVE, PledgeStatus.PENDING]),
+                Pledge.deadline < today,
+            )
+            .with_for_update()
+        )
+        return [(row[0], row[1]) for row in result.all()]
+
+    async def set_status(
+        self, session: AsyncSession, pledge_id: uuid.UUID, new_status: PledgeStatus
+    ) -> None:
+        await session.execute(
+            update(Pledge)
+            .where(Pledge.id == str(pledge_id))
+            .values(status=new_status)
+        )
+        await session.flush()
 
 @lru_cache
 def get_pledge_repository() -> PledgeRepository:
