@@ -351,16 +351,22 @@ class PledgeService:
                 return PledgeStatusResponseDTO(id=pledge_id, status=new_status)
 
     async def expire_overdue_pledges(self) -> int:
-        """Marks all ACTIVE/PENDING pledges past their deadline as EXPIRED.
-        Increments no_show only for previously ACTIVE pledges.
-        Returns the number of pledges expired."""
+        """Marks overdue pledges as terminal:
+        - ACTIVE → EXPIRED (citizen no-show, increments no_show counter)
+        - PENDING → DECLINED (manager never acted; no quantity adjustment needed)
+        Returns the number of pledges processed."""
         async with self.session_maker() as session:
             async with session.begin():
                 rows = await self.repo.get_active_expired_pledges(session)
                 for pledge, shelter_id_str in rows:
                     old_status = pledge.status
-                    await self.repo.set_status(session, UUID(pledge.id), PledgeStatus.EXPIRED)
-                    await self._sync_need_quantities(session, pledge, old_status, PledgeStatus.EXPIRED)
+                    if old_status == PledgeStatus.PENDING:
+                        new_status = PledgeStatus.DECLINED
+                    else:
+                        new_status = PledgeStatus.EXPIRED
+
+                    await self.repo.set_status(session, UUID(pledge.id), new_status)
+                    await self._sync_need_quantities(session, pledge, old_status, new_status)
                     if old_status == PledgeStatus.ACTIVE:
                         await self.shelter_block_repo.increment_no_show(
                             session, UUID(shelter_id_str), UUID(pledge.citizen_id)

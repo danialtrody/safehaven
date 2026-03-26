@@ -717,8 +717,8 @@ async def test_expire_overdue_pledges_pending_pledge(
     result = await pledge_service.expire_overdue_pledges()
 
     assert result == 1
-    mock_pledge_repo.set_status.assert_awaited_once_with(ANY, pledge_id, PledgeStatus.EXPIRED)
-    mock_need_repo.update.assert_not_awaited()  # PENDING → EXPIRED has no quantity side-effects
+    mock_pledge_repo.set_status.assert_awaited_once_with(ANY, pledge_id, PledgeStatus.DECLINED)
+    mock_need_repo.update.assert_not_awaited()  # PENDING → DECLINED has no quantity side-effects
     mock_shelter_block_repo.increment_no_show.assert_not_awaited()  # no no-show for pending
 
 @pytest.fixture
