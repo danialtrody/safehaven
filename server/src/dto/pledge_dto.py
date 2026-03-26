@@ -1,17 +1,9 @@
-import enum
 import uuid
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.models.pledge_model import PledgeStatus
-
-
-class PledgeStatusUpdate(str, enum.Enum):
-    ACTIVE = "ACTIVE"
-    CANCELLED = "CANCELLED"
-    FULFILLED = "FULFILLED"
-    DECLINED = "DECLINED"
 
 
 # ------------------------------
@@ -64,7 +56,14 @@ class MyShelterPledgesListResponseDTO(BaseModel):
 # Update Pledge Status Request
 # ------------------------------
 class UpdatePledgeStatusRequestDTO(BaseModel):
-    status: PledgeStatusUpdate
+    status: PledgeStatus
+
+    @field_validator("status")
+    @classmethod
+    def status_cannot_be_expired(cls, status: PledgeStatus) -> PledgeStatus:
+        if status == PledgeStatus.EXPIRED:
+            raise ValueError("status cannot be EXPIRED")
+        return status
 
 
 # ------------------------------

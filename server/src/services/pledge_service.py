@@ -1,5 +1,5 @@
 from functools import lru_cache
-from typing import Optional
+from typing import Callable, Optional
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -246,6 +246,14 @@ class PledgeService:
 
 
     
+    _QUANTITY_SYNC: dict[tuple[PledgeStatus, PledgeStatus], Callable[[int], dict]] = {
+        (PledgeStatus.ACTIVE, PledgeStatus.CANCELLED): lambda q: {"quantity_pledged": Need.quantity_pledged - q},
+        (PledgeStatus.ACTIVE, PledgeStatus.EXPIRED):   lambda q: {"quantity_pledged": Need.quantity_pledged - q},
+        (PledgeStatus.ACTIVE, PledgeStatus.FULFILLED): lambda q: {"quantity_pledged": Need.quantity_pledged - q,
+                                                                  "current_quantity": Need.current_quantity + q},
+        (PledgeStatus.PENDING, PledgeStatus.ACTIVE):   lambda q: {"quantity_pledged": Need.quantity_pledged + q},
+    }
+
     _MANAGER_TRANSITIONS: dict[PledgeStatus, set[PledgeStatus]] = {
         PledgeStatus.PENDING: {PledgeStatus.ACTIVE, PledgeStatus.DECLINED},
         PledgeStatus.ACTIVE: {PledgeStatus.FULFILLED},
@@ -305,27 +313,15 @@ class PledgeService:
         old_status: PledgeStatus,
         new_status: PledgeStatus,
     ) -> None:
-        """Adjust quantity_pledged / current_quantity on the Need after a status transition."""
+        """Adjust quantity_pledged / current_quantity on the Need after a status transition.
+        PENDING pledges are not counted in quantity_pledged, so transitions from PENDING to
+        CANCELLED/DECLINED/EXPIRED require no quantity adjustment."""
+        
+        action = self._QUANTITY_SYNC.get((old_status, new_status))
+        if action is None:
+            return
         need_id = UUID(pledge.need_id)
-
-        if old_status == PledgeStatus.ACTIVE:
-            if new_status in (PledgeStatus.CANCELLED, PledgeStatus.EXPIRED):
-                await self.need_repo.update(
-                    session, need_id, {"quantity_pledged": Need.quantity_pledged - pledge.quantity}
-                )
-            elif new_status == PledgeStatus.FULFILLED:
-                await self.need_repo.update(
-                    session,
-                    need_id,
-                    {
-                        "quantity_pledged": Need.quantity_pledged - pledge.quantity,
-                        "current_quantity": Need.current_quantity + pledge.quantity,
-                    },
-                )
-        elif old_status == PledgeStatus.PENDING and new_status == PledgeStatus.ACTIVE:
-            await self.need_repo.update(
-                session, need_id, {"quantity_pledged": Need.quantity_pledged + pledge.quantity}
-            )
+        await self.need_repo.update(session, need_id, action(pledge.quantity))
 
     async def update_pledge_status(
         self,

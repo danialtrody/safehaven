@@ -422,7 +422,7 @@ def test_update_pledge_status_invalid_transition_returns_422(client_manager_auth
 
 
 def test_update_pledge_status_invalid_status_value_returns_422(client_citizen_auth):
-    response = client_citizen_auth.patch(_patch_url, json={"status": "PENDING"})
+    response = client_citizen_auth.patch(_patch_url, json={"status": "INVALID_STATUS"})
 
     assert response.status_code == 422
 
