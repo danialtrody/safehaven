@@ -95,10 +95,10 @@ export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }:
             </Button>
           )}
 
-          {user?.role === "CITIZEN" && (
+          {/* {user?.role === "CITIZEN" && (
             <Button
               component={Link}
-              to="/my-pledges"
+              to="/shelters/:shelterId/pledges"
               color="inherit"
               variant="outlined"
               size="small"
@@ -106,7 +106,7 @@ export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }:
             >
               My Pledges
             </Button>
-          )}
+          )} */}
 
           <Button
             color="inherit"

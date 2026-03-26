@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { NeedResponse, PledgeResponse, ShelterResponse } from '../types';
+import type { NeedResponse, PledgeResponse, PledgeStatus, ShelterResponse } from '../types';
 import { pledgeApi } from '../api/pledges';
-import { shelterApi } from '../api/shelter';
-import { needsApi } from '../api/needs';
 
 export function useMyPledges(shelterId: string | undefined) {
   const [pledges, setPledges] = useState<PledgeResponse[]>([]);
@@ -10,7 +8,7 @@ export function useMyPledges(shelterId: string | undefined) {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    async function load() {
+    async function loadShelterPledges() {
       try {
         const data = await pledgeApi.getSelf(shelterId!);
         setPledges(data);
@@ -22,7 +20,7 @@ export function useMyPledges(shelterId: string | undefined) {
     }
 
     if (shelterId) {
-      load();
+      loadShelterPledges();
     } else {
       setLoading(false);
     }
@@ -37,65 +35,54 @@ export interface ShelterWithPledges {
   needs: NeedResponse[];
 }
 
-export function useAllMyPledges() {
-  const [data, setData] = useState<ShelterWithPledges[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const sheltersRes = await shelterApi.getAll();
-        const shelters = sheltersRes.shelters ?? [];
-        const results = await Promise.all(
-          shelters.map(async (shelter) => {
-            try {
-              const [pledges, needs] = await Promise.all([
-                pledgeApi.getSelf(shelter.id),
-                needsApi.getAll(shelter.id),
-              ]);
-              return { shelter, pledges, needs };
-            } catch {
-              return { shelter, pledges: [], needs: [] };
-            }
-          })
-        );
-        setData(results.filter((r) => r.pledges.length > 0));
-      } catch (err) {
-        setError(err as Error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
+const INFINITE_LIMIT = 6;
 
-  return { data, loading, error };
-}
-
-export function useShelterPledges(shelterId: string | undefined, params?: import('../types').PledgesParams) {
+export function useShelterPledgesInfinite(shelterId: string | undefined, status?: PledgeStatus) {
   const [pledges, setPledges] = useState<PledgeResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
+  // Reset when shelter or status filter changes
   useEffect(() => {
-    async function load() {
-      try {
-        const data = await pledgeApi.getAllForManager(shelterId!, params);
-        setPledges(data);
-      } catch (err) {
+    setPledges([]);
+    setPage(1);
+    setHasMore(true);
+    setError(null);
+  }, [shelterId, status]);
+
+  useEffect(() => {
+    if (!shelterId) return;
+
+    let cancelled = false;
+    setLoading(true);
+
+    pledgeApi
+      .getAllForManager(shelterId, { page, limit: INFINITE_LIMIT, status })
+      .then((data) => {
+        if (cancelled) return;
+        setPledges((prev) => (page === 1 ? data.pledges : [...prev, ...data.pledges]));
+        setHasMore(page * INFINITE_LIMIT < data.total);
+      })
+      .catch((err) => {
+        if (cancelled) return;
         setError(err as Error);
-      } finally {
-        setLoading(false);
-      }
-    }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    if (shelterId) {
-      load();
-    } else {
-      setLoading(false);
-    }
-  }, [shelterId, params?.status]);
+    return () => {
+      cancelled = true;
+    };
+  }, [shelterId, page, status]);
 
-  return { pledges, loading, error };
+  const loadMore = () => {
+    if (!loading && hasMore) setPage((p) => p + 1);
+  };
+  console.log("dd")
+
+  return { pledges, loading, error, hasMore, loadMore };
 }

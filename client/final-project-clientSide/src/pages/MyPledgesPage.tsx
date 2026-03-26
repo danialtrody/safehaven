@@ -10,6 +10,7 @@ export default function MyPledgesPage() {
   const navigate = useNavigate();
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(shelterId);
   const { pledges, loading: pledgesLoading, error: pledgesError } = useMyPledges(shelterId);
+  
 
   if (shelterLoading) {
     return (

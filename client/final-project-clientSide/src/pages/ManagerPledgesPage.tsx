@@ -1,23 +1,26 @@
 import { useState } from 'react';
 import { Box, Button, Typography, CircularProgress, Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate} from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
-import { useShelterPledges } from '../hooks/usePledges';
+import { useShelterPledgesInfinite } from '../hooks/usePledges';
 import { useNeeds } from '../hooks/useNeeds';
 import PledgesList from '../components/PledgesList';
 import type { PledgeStatus } from '../types';
+import { useAuth } from '../context/AuthContext';
 
 const STATUSES: PledgeStatus[] = ['ACTIVE', 'PENDING', 'FULFILLED', 'CANCELLED', 'EXPIRED'];
 
 export default function ManagePledgesPage() {
-  const { shelterId } = useParams<{ shelterId: string }>();
+  const {user} = useAuth()
+  const id = user?.shelter_id
   const navigate = useNavigate();
   const [statusFilter, setStatusFilter] = useState<PledgeStatus | undefined>(undefined);
 
-  const { shelter, loading: shelterLoading, error: shelterError } = useShelter(shelterId);
-  const { pledges, loading: pledgesLoading, error: pledgesError } = useShelterPledges(shelterId, { status: statusFilter });
-  const { needs } = useNeeds(shelterId);
+  const { shelter, loading: shelterLoading, error: shelterError } = useShelter(id);
+  const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore } = useShelterPledgesInfinite(id, statusFilter);
+  const { needs } = useNeeds(id);
+
 
   if (shelterLoading) {
     return (
@@ -64,7 +67,7 @@ export default function ManagePledgesPage() {
         ))}
       </ToggleButtonGroup>
 
-      <PledgesList pledges={pledges} loading={pledgesLoading} error={pledgesError} needs={needs} />
+      <PledgesList pledges={pledges} loading={pledgesLoading} error={pledgesError} needs={needs} hasMore={hasMore} onLoadMore={loadMore} />
     </Box>
   );
 }

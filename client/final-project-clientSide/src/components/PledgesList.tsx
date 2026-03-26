@@ -7,6 +7,7 @@ import {
   CircularProgress,
   Alert,
 } from '@mui/material';
+import { useEffect, useRef } from 'react';
 import type { NeedResponse, PledgeResponse, PledgeStatus } from '../types';
 
 const statusColor: Record<PledgeStatus, 'success' | 'error' | 'info' | 'warning' | 'default'> = {
@@ -15,6 +16,7 @@ const statusColor: Record<PledgeStatus, 'success' | 'error' | 'info' | 'warning'
   PENDING: 'warning',
   CANCELLED: 'error',
   EXPIRED: 'default',
+  DECLINED: 'error',
 };
 
 interface Props {
@@ -22,10 +24,24 @@ interface Props {
   loading: boolean;
   error: Error | null;
   needs?: NeedResponse[];
+  hasMore?: boolean;
+  onLoadMore?: () => void;
 }
 
-export default function PledgesList({ pledges, loading, error, needs = [] }: Props) {
-  if (loading) {
+export default function PledgesList({ pledges, loading, error, needs = [], hasMore, onLoadMore }: Props) {
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!onLoadMore || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) onLoadMore(); },
+      { threshold: 0.1 }
+    );
+    if (sentinelRef.current) observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore]);
+
+  if (loading && pledges.length === 0) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
         <CircularProgress size={28} />
@@ -74,6 +90,14 @@ export default function PledgesList({ pledges, loading, error, needs = [] }: Pro
           </CardContent>
         </Card>
       ))}
+
+      <div ref={sentinelRef} />
+
+      {loading && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
+          <CircularProgress size={24} />
+        </Box>
+      )}
     </Box>
   );
 }

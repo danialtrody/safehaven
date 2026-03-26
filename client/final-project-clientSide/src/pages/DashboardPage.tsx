@@ -1,12 +1,12 @@
 import { Box, Typography, Paper, Chip, Alert, Button, CircularProgress } from '@mui/material';
 import { HomeWork, Person, CheckCircleOutline, Refresh } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
-import SheltersList from '../components/SheltersList';
 import { useShelters } from '../hooks/useShelters';
+import ManagePledgesPage from './ManagerPledgesPage';
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
-  const { shelters, loading, error, refetch } = useShelters();
+  const { loading, error, refetch } = useShelters();
 
   if (!user) return null;
 
@@ -29,6 +29,7 @@ export default function DashboardPage() {
         </Box>
 
         {isManager ? (
+          <Box>
           <Alert
             severity="success"
             icon={<CheckCircleOutline />}
@@ -36,11 +37,16 @@ export default function DashboardPage() {
           >
             Your shelter is registered and active. You can manage it from the admin panel.
           </Alert>
+          <ManagePledgesPage/>
+
+          </Box>
+          
         ) : (
           <>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
               You are registered as a citizen. You can browse and request shelters.
             </Typography>
+            
 
             {loading && (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -62,7 +68,6 @@ export default function DashboardPage() {
                 </Button>
               </Box>
             )}
-            {!loading && !error && <SheltersList shelters={shelters} />}
           </>
         )}
       </Paper>
