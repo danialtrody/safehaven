@@ -142,6 +142,7 @@ async def test_create_pledge_success(
         quantity=valid_pledge_dto.quantity,
         status=PledgeStatus.ACTIVE,
         deadline=valid_pledge_dto.deadline,
+        citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
     )
 
     result = await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
@@ -192,6 +193,7 @@ async def test_create_pledge_with_overflow(
             quantity=2,
             status=PledgeStatus.ACTIVE,
             deadline=valid_pledge_dto.deadline,
+            citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
         ),
         SimpleNamespace(
             id=str(uuid4()),
@@ -200,6 +202,7 @@ async def test_create_pledge_with_overflow(
             quantity=3,
             status=PledgeStatus.PENDING,
             deadline=valid_pledge_dto.deadline,
+            citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
         ),
     ]
 
@@ -329,6 +332,7 @@ async def test_get_shelter_pledges_for_management_success(
                 quantity=3,
                 status=PledgeStatus.ACTIVE,
                 deadline=future,
+                citizen=SimpleNamespace(full_name="Citizen", phone_number="0500000000"),
             )
         ],
         1,
@@ -366,6 +370,43 @@ async def test_get_shelter_pledges_for_management_permission_denied(
         await pledge_service.get_shelter_pledges_for_management(shelter_id, uuid4())
 
 
+async def test_get_my_shelter_contributors_success(
+    pledge_service, mock_shelter_repo, mock_pledge_repo
+):
+    manager_id = uuid4()
+    citizen_id = uuid4()
+    shelter_id = uuid4()
+
+    mock_shelter_repo.get_by_manager_id.return_value = SimpleNamespace(
+        id=str(shelter_id),
+        manager_id=str(manager_id),
+    )
+    mock_pledge_repo.get_status_counts_by_shelter_id.return_value = [
+        (str(citizen_id), "Citizen One", "0500000000", True, PledgeStatus.ACTIVE, 2),
+        (str(citizen_id), "Citizen One", "0500000000", True, PledgeStatus.EXPIRED, 1),
+    ]
+
+    result = await pledge_service.get_my_shelter_contributors(manager_id)
+
+    assert len(result.contributors) == 1
+    assert result.contributors[0].id == citizen_id
+    assert result.contributors[0].full_name == "Citizen One"
+    assert result.contributors[0].phone_number == "0500000000"
+    assert result.contributors[0].is_blocked is True
+    assert result.contributors[0].pledge_counts.active == 2
+    assert result.contributors[0].pledge_counts.expired == 1
+    assert result.contributors[0].pledge_counts.pending == 0
+
+
+async def test_get_my_shelter_contributors_shelter_not_found(
+    pledge_service, mock_shelter_repo
+):
+    mock_shelter_repo.get_by_manager_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await pledge_service.get_my_shelter_contributors(uuid4())
+
+
 # ------------------------------
 # get_my_pledges_for_shelter
 # ------------------------------
@@ -387,6 +428,7 @@ async def test_get_my_pledges_for_shelter_success(
                 quantity=4,
                 status=PledgeStatus.ACTIVE,
                 deadline=future,
+                citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
             )
         ],
         1,

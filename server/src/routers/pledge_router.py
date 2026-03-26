@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.dependencies.auth import require_role, get_authenticated_user_by_jwt
 from src.dto.pledge_dto import (
     CreatePledgeRequestDTO,
+    ManagerShelterContributorsListResponseDTO,
     MyShelterPledgesListResponseDTO,
     PledgesListResponseDTO,
     PledgeStatusResponseDTO,
@@ -56,6 +57,23 @@ async def list_shelter_pledges_for_management(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+
+
+# ------------------------------
+# GET /manager/pledges/contributors — MANAGER only (all contributors for my shelter)
+# ------------------------------
+@router.get(
+    "/manager/pledges/contributors",
+    response_model=ManagerShelterContributorsListResponseDTO,
+)
+async def get_my_shelter_contributors(
+    current_user: User = Depends(_require_manager),
+    service: PledgeService = Depends(get_pledge_service),
+):
+    try:
+        return await service.get_my_shelter_contributors(UUID(current_user.id))
+    except ShelterNotFoundException as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
 
 
 # ------------------------------

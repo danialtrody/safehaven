@@ -6,7 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.database import async_session_maker
 from src.dto.pledge_dto import (
+    ContributorPledgeStatusCountsDTO,
     CreatePledgeRequestDTO,
+    ManagerShelterContributorDTO,
+    ManagerShelterContributorsListResponseDTO,
     MyShelterPledgesListResponseDTO,
     PledgeResponseDTO,
     PledgesListResponseDTO,
@@ -108,6 +111,7 @@ class PledgeService:
         pledge = Pledge(
             citizen=citizen,
             need=need,
+            shelter_id=need.shelter_id,
             quantity=quantity,
             deadline=deadline,
             status=status,
@@ -243,6 +247,55 @@ class PledgeService:
                 limit=limit,
                 total=total,
             )
+
+    async def get_my_shelter_contributors(
+        self,
+        manager_id: UUID,
+    ) -> ManagerShelterContributorsListResponseDTO:
+        async with self.session_maker() as session:
+            shelter = await self.shelter_repo.get_by_manager_id(session, str(manager_id))
+            if shelter is None:
+                raise ShelterNotFoundException()
+
+            status_rows = await self.repo.get_status_counts_by_shelter_id(session, shelter.id)
+            if not status_rows:
+                return ManagerShelterContributorsListResponseDTO(contributors=[])
+
+            contributors_map: dict[str, dict] = {}
+            for citizen_id, full_name, phone_number, is_blocked, pledge_status, count in status_rows:
+                contributor_entry = contributors_map.setdefault(
+                    citizen_id,
+                    {
+                        "full_name": full_name,
+                        "phone_number": phone_number,
+                        "is_blocked": is_blocked,
+                        "status_counts": {},
+                    },
+                )
+                contributor_entry["status_counts"][pledge_status] = count
+
+            contributors: list[ManagerShelterContributorDTO] = []
+            for user_id, contributor_data in contributors_map.items():
+                user_status_counts = contributor_data["status_counts"]
+                contributors.append(
+                    ManagerShelterContributorDTO(
+                        id=UUID(user_id),
+                        full_name=contributor_data["full_name"],
+                        phone_number=contributor_data["phone_number"],
+                        is_blocked=contributor_data["is_blocked"],
+                        pledge_counts=ContributorPledgeStatusCountsDTO(
+                            active=user_status_counts.get(PledgeStatus.ACTIVE, 0),
+                            cancelled=user_status_counts.get(PledgeStatus.CANCELLED, 0),
+                            fulfilled=user_status_counts.get(PledgeStatus.FULFILLED, 0),
+                            pending=user_status_counts.get(PledgeStatus.PENDING, 0),
+                            declined=user_status_counts.get(PledgeStatus.DECLINED, 0),
+                            expired=user_status_counts.get(PledgeStatus.EXPIRED, 0),
+                        ),
+                    )
+                )
+
+            contributors.sort(key=lambda c: c.full_name.lower())
+            return ManagerShelterContributorsListResponseDTO(contributors=contributors)
 
 
     

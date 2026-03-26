@@ -4,9 +4,12 @@ from functools import lru_cache
 from typing import Optional
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from src.repositories.base_repository import BaseRepository
 from src.models.need_model import Need
 from src.models.pledge_model import Pledge, PledgeStatus
+from src.models.shelter_block_model import ShelterBlock
+from src.models.user_model import User
 
 
 class PledgeRepository(BaseRepository[Pledge]):
@@ -31,7 +34,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
         conds = [
-            Need.shelter_id == str(shelter_id),
+            Pledge.shelter_id == str(shelter_id),
             Pledge.citizen_id == str(citizen_id),
         ]
         if status is not None:
@@ -40,7 +43,6 @@ class PledgeRepository(BaseRepository[Pledge]):
         count_stmt = (
             select(func.count())
             .select_from(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
             .where(*conds)
         )
         total_result = await session.execute(count_stmt)
@@ -49,7 +51,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         offset = (page - 1) * limit
         query = (
             select(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
+            .options(selectinload(Pledge.citizen))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
             .offset(offset)
@@ -66,14 +68,13 @@ class PledgeRepository(BaseRepository[Pledge]):
         page: int = 1,
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
-        conds = [Need.shelter_id == str(shelter_id)]
+        conds = [Pledge.shelter_id == str(shelter_id)]
         if status is not None:
             conds.append(Pledge.status == status)
 
         count_stmt = (
             select(func.count())
             .select_from(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
             .where(*conds)
         )
         total_result = await session.execute(count_stmt)
@@ -82,7 +83,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         offset = (page - 1) * limit
         query = (
             select(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
+            .options(selectinload(Pledge.citizen))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
             .offset(offset)
@@ -90,6 +91,43 @@ class PledgeRepository(BaseRepository[Pledge]):
         )
         result = await session.execute(query)
         return list(result.scalars().all()), total
+
+
+    async def get_status_counts_by_shelter_id(
+        self,
+        session: AsyncSession,
+        shelter_id: str,
+    ) -> list[tuple[str, str, str, bool, PledgeStatus, int]]:
+        stmt = (
+            select(
+                User.id,
+                User.full_name,
+                User.phone_number,
+                func.coalesce(ShelterBlock.is_blocked, False),
+                Pledge.status,
+                func.count(Pledge.id),
+            )
+            .select_from(Pledge)
+            .join(User, User.id == Pledge.citizen_id)
+            .outerjoin(
+                ShelterBlock,
+                (ShelterBlock.shelter_id == Pledge.shelter_id)
+                & (ShelterBlock.citizen_id == Pledge.citizen_id),
+            )
+            .where(Pledge.shelter_id == shelter_id)
+            .group_by(
+                User.id,
+                User.full_name,
+                User.phone_number,
+                ShelterBlock.is_blocked,
+                Pledge.status,
+            )
+        )
+        result = await session.execute(stmt)
+        return [
+            (citizen_id, full_name, phone_number, is_blocked, pledge_status, int(count))
+            for citizen_id, full_name, phone_number, is_blocked, pledge_status, count in result.all()
+        ]
 
     async def get_pledge_for_need(
         self, session: AsyncSession, pledge_id: uuid.UUID, need_id: uuid.UUID
@@ -150,6 +188,7 @@ class PledgeRepository(BaseRepository[Pledge]):
             .values(status=new_status)
         )
         await session.flush()
+
 
 @lru_cache
 def get_pledge_repository() -> PledgeRepository:
