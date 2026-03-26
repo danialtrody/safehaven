@@ -7,7 +7,7 @@ import {
   Button,
   Paper,
 } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelter';
 import HomeIcon from '@mui/icons-material/Home';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
@@ -90,9 +90,14 @@ export default function ShelterDetailPage() {
 
         <Box sx={{ px: 3, py: 2 }}>
           <ShelterInfo shelter={shelter} />
-          <Button variant="contained" color="primary" onClick={handleEdit} sx={{ mt: 2 }}>
-            Edit Shelter
-          </Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>
+            <Button variant="outlined" component={Link} to={`/shelters/${shelter.id}/needs`}>
+              View needs
+            </Button>
+            <Button variant="contained" color="primary" onClick={handleEdit}>
+              Edit Shelter
+            </Button>
+          </Box>
         </Box>
       </Paper>
     </Box>
