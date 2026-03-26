@@ -10,7 +10,7 @@ from src.dto.user_dto import (
     RecordNoShowResponseDTO,
 )
 from src.models.user_model import User, UserRole
-from src.dependencies.auth import extract_user_id_from_jwt, require_role
+from src.dependencies.auth import get_authenticated_user_by_jwt, require_role
 from src.exceptions import (
     PermissionDeniedException,
     UserNotFoundException,
@@ -27,11 +27,11 @@ _require_manager = require_role(UserRole.MANAGER)
 @router.patch("/self", response_model=UpdateProfileResponseDTO)
 async def update_self(
     data: UpdateProfileRequestDTO,
-    current_user_id: UUID = Depends(extract_user_id_from_jwt),
+    current_user: User = Depends(get_authenticated_user_by_jwt),
     service: UserService = Depends(get_user_service),
 ):
     try:
-        return await service.update_profile(current_user_id, data)
+        return await service.update_profile(UUID(current_user.id), data)
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 

@@ -1,7 +1,7 @@
 from uuid import UUID
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from src.dependencies.auth import require_role, get_authenticated_user
+from src.dependencies.auth import require_role, get_authenticated_user_by_jwt
 from src.dto.pledge_dto import (
     CreatePledgeRequestDTO,
     MyShelterPledgesListResponseDTO,
@@ -126,7 +126,7 @@ async def update_pledge_status(
     need_id: UUID,
     pledge_id: UUID,
     data: UpdatePledgeStatusRequestDTO,
-    current_user: User = Depends(get_authenticated_user),
+    current_user: User = Depends(get_authenticated_user_by_jwt),
     service: PledgeService = Depends(get_pledge_service),
 ):
     try:

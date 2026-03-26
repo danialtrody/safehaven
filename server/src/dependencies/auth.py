@@ -20,11 +20,11 @@ if not JWT_ALGORITHM:
 # ------------------------------
 # Extract current user ID from JWT
 # ------------------------------
-async def extract_user_id_from_jwt(
+async def get_authenticated_user_by_jwt(
     request: Request,
     repo: UserRepository = Depends(get_user_repository),
-) -> UUID:
-    """Decodes JWT from cookie, validates user exists; returns user id (UUID)."""
+) -> User:
+    """Decodes JWT from cookie, validates user exists; returns full User object."""
     token = request.cookies.get("access_token")
     if not token:
         raise HTTPException(
@@ -51,7 +51,7 @@ async def extract_user_id_from_jwt(
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
                 )
-            return UUID(user.id)
+            return user
 
     except jwt.ExpiredSignatureError:
         raise HTTPException(
@@ -70,35 +70,12 @@ def require_role(required_role: UserRole):
     """Returns a dependency that blocks the request if the current user does not have the required role."""
 
     async def role_checker(
-        repo: UserRepository = Depends(get_user_repository),
-        user_id: UUID = Depends(extract_user_id_from_jwt),
+        user: User = Depends(get_authenticated_user_by_jwt),
     ):
-        async with async_session_maker() as session:
-            user = await repo.get_by_id(session, user_id)
-            if not user:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
-                )
-            if user.role != required_role:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"
-                )
-            return user
-
-    return role_checker
-
-
-# ------------------------------
-# Return full User regardless of role (authenticated only)
-# ------------------------------
-async def get_authenticated_user(
-    repo: UserRepository = Depends(get_user_repository),
-    user_id: UUID = Depends(extract_user_id_from_jwt),
-) -> User:
-    async with async_session_maker() as session:
-        user = await repo.get_by_id(session, user_id)
-        if not user:
+        if user.role != required_role:
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
+                status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied"
             )
         return user
+
+    return role_checker

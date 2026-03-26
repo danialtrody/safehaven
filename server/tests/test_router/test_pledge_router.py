@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 
-from src.dependencies.auth import get_authenticated_user
+from src.dependencies.auth import get_authenticated_user_by_jwt
 from src.dto.pledge_dto import (
     MyShelterPledgesListResponseDTO,
     PledgeResponseDTO,
@@ -128,7 +128,7 @@ def client_manager(mock_service):
 def client_citizen_auth(mock_service):
     """For endpoints that use get_authenticated_user (PATCH status), acting as citizen."""
     app.dependency_overrides[get_pledge_service] = lambda: mock_service
-    app.dependency_overrides[get_authenticated_user] = lambda: _mock_citizen
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _mock_citizen
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -138,7 +138,7 @@ def client_citizen_auth(mock_service):
 def client_manager_auth(mock_service):
     """For endpoints that use get_authenticated_user (PATCH status), acting as manager."""
     app.dependency_overrides[get_pledge_service] = lambda: mock_service
-    app.dependency_overrides[get_authenticated_user] = lambda: _mock_manager
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _mock_manager
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
