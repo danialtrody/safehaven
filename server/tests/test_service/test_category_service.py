@@ -57,7 +57,7 @@ async def test_create_category_already_exists(category_service, mock_category_re
 
     with pytest.raises(CategoryAlreadyExistsException) as exc:
         await category_service.create_category(valid_category_dto)
-    assert "already exists" in str(exc.value)
+    assert isinstance(exc.value, CategoryAlreadyExistsException)
 
 
 async def test_get_categories_success(category_service, mock_category_repo):

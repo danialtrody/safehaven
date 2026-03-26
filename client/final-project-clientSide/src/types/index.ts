@@ -90,8 +90,19 @@ export interface SheltersListResponse {
   shelters: ShelterResponse[];
 }
 
-// ── Need ──────────────────────────────────────────────────────
-export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL'
+// ── Needs (POST /shelters/{shelter_id}/needs) ─────────────────
+
+export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
+
+
+export interface CreateNeedRequest {
+  title: string;
+  description: string;
+  category_id: string;
+  quantity_needed: number;
+  current_quantity: number;
+  priority: NeedPriority;
+}
 
 export interface NeedResponse {
   id: string;
@@ -101,7 +112,38 @@ export interface NeedResponse {
   quantity_needed: number;
   quantity_pledged: number;
   current_quantity: number;
-  priority: NeedPriority 
+  priority: NeedPriority;
+}
+
+export interface NeedCategory {
+  id: string;
+  name: string;
+}
+
+/** GET /categories — matches `CategoriesListResponseDTO` */
+export interface CategoryResponse {
+  id: string;
+  name: string;
+}
+
+/** POST /categories — matches `CreateCategoryRequestDTO` */
+export interface CreateCategoryRequest {
+  name: string;
+}
+
+export interface CategoriesListResponse {
+  categories: CategoryResponse[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface NeedsListResponse {
+  needs: NeedResponse[];
+  categories: NeedCategory[];
+  page: number;
+  limit: number;
+  total: number;
 }
 
 // ── Pledge ────────────────────────────────────────────────────

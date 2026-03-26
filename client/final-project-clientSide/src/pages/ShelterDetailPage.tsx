@@ -9,10 +9,12 @@ import CircularLoading from "../components/loading/CircularLoading";
 import ErrorMessage from "../components/errors/ErrorMessage";
 import ShelterManagerStatus from "../components/shelter/shelterManagerStatus";
 
+
 export default function ShelterDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { shelter, loading, error } = useShelter(id);
+
   const { user } = useAuth();
 
   if (loading) {
@@ -50,6 +52,7 @@ export default function ShelterDetailPage() {
                 Manage Pledges
               </Button>
             )}
+
           </Box>
         </Box>
       </Paper>

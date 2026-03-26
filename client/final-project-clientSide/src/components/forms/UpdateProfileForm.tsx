@@ -29,6 +29,7 @@ import { updateProfileSchema, type UpdateProfileFormData } from '../../schemas/a
 import { userApi } from '../../api/user';
 import type { UpdateProfileRequest } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from 'sonner';
 
 function initialsFromName(name: string) {
   return name
@@ -56,7 +57,6 @@ export default function UpdateProfileForm() {
   const theme = useTheme();
   const { user, updateUser: syncSession } = useAuth();
   const [showPw, setShowPw] = useState(false);
-  const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -88,11 +88,10 @@ export default function UpdateProfileForm() {
 
   const onSubmit = async (data: UpdateProfileFormData) => {
     if (!user) return;
-    setSuccess(null);
     setError(null);
     const patch = buildUpdateProfilePayload(data, dirtyFields);
     if (!patch) {
-      setSuccess('No changes to save.');
+      toast.info('No changes to save.');
       return;
     }
     setLoading(true);
@@ -109,9 +108,8 @@ export default function UpdateProfileForm() {
         new_password: '',
         confirm_password: '',
       });
-      setSuccess('Profile saved — you are all set.');
+      toast.success('Profile saved — you are all set.');
     } catch (err) {
-      setSuccess(null);
       setError(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setLoading(false);
@@ -257,11 +255,6 @@ export default function UpdateProfileForm() {
           {error && (
             <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setError(null)}>
               {error}
-            </Alert>
-          )}
-          {success && (
-            <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setSuccess(null)}>
-              {success}
             </Alert>
           )}
 

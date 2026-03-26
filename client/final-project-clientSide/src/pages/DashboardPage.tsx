@@ -28,20 +28,24 @@ export default function DashboardPage() {
           />
         </Box>
 
+
         {isManager ? (
           <Box>
+
           <Alert
             severity="success"
             icon={<CheckCircleOutline />}
             sx={{ textAlign: 'left' }}
           >
-            Your shelter is registered and active. You can manage it from the admin panel.
+            Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
           </Alert>
+
           <ManagePledgesPage/>
 
           </Box>
           
         ) : (
+
           <>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
               You are registered as a citizen. You can browse and request shelters.
