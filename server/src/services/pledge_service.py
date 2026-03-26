@@ -367,10 +367,6 @@ class PledgeService:
 
                     await self.repo.set_status(session, UUID(pledge.id), new_status)
                     await self._sync_need_quantities(session, pledge, old_status, new_status)
-                    if old_status == PledgeStatus.ACTIVE:
-                        await self.shelter_block_repo.increment_no_show(
-                            session, UUID(shelter_id_str), UUID(pledge.citizen_id)
-                        )
                 return len(rows)
 
 

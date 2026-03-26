@@ -18,7 +18,6 @@ from src.dto.user_dto import (
     UpdateProfileResponseDTO,
     BlockUserRequestDTO,
     BlockUserResponseDTO,
-    RecordNoShowResponseDTO,
 )
 
 from src.database import async_session_maker
@@ -94,7 +93,6 @@ class UserService:
                 uuid.UUID(pledge.need_id),
                 {"quantity_pledged": Need.quantity_pledged - pledge.quantity},
             )
-            await self.shelter_block_repo.increment_no_show(session, shelter_id, user_id)
 
     async def _expire_pending_pledges(
         self, session: AsyncSession, shelter_id: uuid.UUID, user_id: uuid.UUID
@@ -128,26 +126,6 @@ class UserService:
                 else:
                     await self.shelter_block_repo.unblock(session, shelter_id, user_id)
                 return BlockUserResponseDTO.model_validate(user)
-
-
-    async def record_no_show(self, user_id: uuid.UUID, manager_id: uuid.UUID) -> RecordNoShowResponseDTO:
-        async with self.session_maker() as session:
-            async with session.begin():
-                shelter_id, user = await self._get_shelter_and_citizen_or_raise(
-                    session,
-                    manager_id,
-                    user_id,
-                    "No-show can only be recorded for citizens",
-                )
-
-                block_entry = await self.shelter_block_repo.increment_no_show(session, shelter_id, user_id)
-
-                return RecordNoShowResponseDTO(
-                    id=uuid.UUID(str(user.id)),
-                    full_name=user.full_name,
-                    phone_number=user.phone_number,
-                    no_show_count=block_entry.no_show_count,
-                )
 
 
 # ------------------------------
