@@ -28,15 +28,15 @@ export default function DashboardPage() {
           />
         </Box>
 
-        {isManager ? (
+        {isManager && user.shelter_id ? (
           <Alert
             severity="success"
             icon={<CheckCircleOutline />}
             sx={{ textAlign: 'left' }}
           >
-            Your shelter is registered and active. You can manage it from the admin panel.
+            Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
           </Alert>
-        ) : (
+        ) : !isManager ? (
           <>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
               You are registered as a citizen. You can browse and request shelters.
@@ -64,7 +64,7 @@ export default function DashboardPage() {
             )}
             {!loading && !error && <SheltersList shelters={shelters} />}
           </>
-        )}
+        ) : null}
       </Paper>
     </Box>
   );
