@@ -89,3 +89,39 @@ export interface ShelterResponse {
 export interface SheltersListResponse {
   shelters: ShelterResponse[];
 }
+
+// ── Need ──────────────────────────────────────────────────────
+export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL'
+
+export interface NeedResponse {
+  id: string;
+  title: string;
+  description: string;
+  category_id: string;
+  quantity_needed: number;
+  quantity_pledged: number;
+  current_quantity: number;
+  priority: NeedPriority 
+}
+
+// ── Pledge ────────────────────────────────────────────────────
+
+export type PledgeStatus = 'ACTIVE' | 'CANCELLED' | 'FULFILLED' | 'PENDING' | 'EXPIRED';
+
+export interface PledgeResponse {
+  id: string;
+  citizen_id: string;
+  need_id: string;
+  quantity: number;
+  status: PledgeStatus;
+  deadline: string;
+}
+
+export interface PledgesListResponse {
+  pledges: PledgeResponse[];
+}
+
+export interface PledgeRequest {
+  shelter_id: string;
+  need_id: string
+}
