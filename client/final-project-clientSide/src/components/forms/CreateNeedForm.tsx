@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  Alert,
+  Autocomplete,
   Box,
   Button,
-  TextField,
-  Typography,
-  Paper,
-  Alert,
   CircularProgress,
   MenuItem,
+  Paper,
   Stack,
+  TextField,
+  Typography,
 } from '@mui/material';
 import { PlaylistAddCheckOutlined } from '@mui/icons-material';
 import { createNeedSchema, type CreateNeedFormData } from '../../schemas/need.schema';
@@ -39,12 +40,17 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [addCategoryLoading, setAddCategoryLoading] = useState(false);
+  const [addCategoryError, setAddCategoryError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     control,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<CreateNeedFormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,7 +71,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
       setCategoriesLoading(true);
       setCategoriesError(null);
       try {
-        const res = await categoryApi.list({ page: 1, limit: 100 });
+        const res = await categoryApi.list();
         if (!cancelled) setCategories(res.categories ?? []);
       } catch (e) {
         if (!cancelled) {
@@ -81,6 +87,34 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
       cancelled = true;
     };
   }, []);
+
+  const selectedCategoryId = watch('category_id');
+
+  const handleAddCategory = async () => {
+    const name = newCategoryName.trim();
+    if (name.length < 2 || name.length > 50) {
+      setAddCategoryError('Category name must be between 2 and 50 characters.');
+      return;
+    }
+    setAddCategoryLoading(true);
+    setAddCategoryError(null);
+    try {
+      const created = await categoryApi.create({ name });
+      setCategories((prev) => {
+        if (prev.some((c) => c.id === created.id)) return prev;
+        return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
+      });
+      setValue('category_id', created.id, { shouldValidate: true, shouldDirty: true });
+      setNewCategoryName('');
+      toast.success(`Category "${created.name}" added`);
+    } catch (e) {
+      setAddCategoryError(
+        e instanceof Error && e.message.trim() ? e.message.trim() : 'Could not add category',
+      );
+    } finally {
+      setAddCategoryLoading(false);
+    }
+  };
 
   const onSubmit = async (data: CreateNeedFormData) => {
     setSubmitError(null);
@@ -140,7 +174,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         )}
         {!categoriesLoading && categories.length === 0 && !categoriesError && (
           <Alert severity="info" sx={{ mb: 2 }}>
-            No categories returned from the server. Add categories (e.g. via POST /categories as a manager) first.
+            No categories yet — type a name below and click <strong>Add category</strong>, or pick one after it appears in the list.
           </Alert>
         )}
 
@@ -172,26 +206,64 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
             name="category_id"
             control={control}
             render={({ field }) => (
-              <TextField
-                {...field}
-                select
-                label="Category"
-                fullWidth
-                error={!!errors.category_id}
-                helperText={errors.category_id?.message}
-                disabled={categories.length === 0}
-              >
-                <MenuItem value="" disabled>
-                  Select category
-                </MenuItem>
-                {categories.map((c) => (
-                  <MenuItem key={c.id} value={c.id}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <Autocomplete<CategoryResponse, false, false, false>
+                options={categories}
+                getOptionLabel={(option) => option.name}
+                isOptionEqualToValue={(a, b) => a.id === b.id}
+                value={categories.find((c) => c.id === field.value) ?? null}
+                onChange={(_, value) => field.onChange(value?.id ?? '')}
+                disabled={categoriesLoading}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Category"
+                    error={!!errors.category_id}
+                    helperText={
+                      errors.category_id?.message ??
+                      'Choose from the list or add a new category below.'
+                    }
+                  />
+                )}
+              />
             )}
           />
+
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-start' }}>
+            <TextField
+              label="New category name"
+              placeholder="e.g. Hygiene kits"
+              fullWidth
+              size="small"
+              value={newCategoryName}
+              onChange={(e) => {
+                setNewCategoryName(e.target.value);
+                setAddCategoryError(null);
+              }}
+              disabled={categoriesLoading || addCategoryLoading}
+              inputProps={{ maxLength: 50 }}
+              helperText="2–50 characters."
+            />
+            <Button
+              type="button"
+              variant="outlined"
+              size="medium"
+              sx={{ flexShrink: 0, mt: { xs: 0, sm: 0.5 } }}
+              disabled={
+                categoriesLoading ||
+                addCategoryLoading ||
+                newCategoryName.trim().length < 2
+              }
+              onClick={() => void handleAddCategory()}
+              startIcon={addCategoryLoading ? <CircularProgress size={18} color="inherit" /> : null}
+            >
+              {addCategoryLoading ? 'Adding…' : 'Add category'}
+            </Button>
+          </Stack>
+          {addCategoryError && (
+            <Alert severity="error" sx={{ mt: -1 }} onClose={() => setAddCategoryError(null)}>
+              {addCategoryError}
+            </Alert>
+          )}
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
@@ -240,7 +312,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
             variant="contained"
             size="large"
             fullWidth
-            disabled={submitLoading || categoriesLoading || categories.length === 0}
+            disabled={submitLoading || categoriesLoading || !selectedCategoryId}
             sx={{ mt: 1 }}
             startIcon={submitLoading ? <CircularProgress size={20} color="inherit" /> : null}
           >

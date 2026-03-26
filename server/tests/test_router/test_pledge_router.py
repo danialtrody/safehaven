@@ -6,16 +6,23 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 
+from src.dependencies.auth import get_authenticated_user_by_jwt
 from src.dto.pledge_dto import (
+    ContributorPledgeStatusCountsDTO,
+    ManagerShelterContributorDTO,
+    ManagerShelterContributorsListResponseDTO,
     MyShelterPledgesListResponseDTO,
     PledgeResponseDTO,
     PledgesListResponseDTO,
+    PledgeStatusResponseDTO,
 )
 from src.exceptions import (
+    CitizenBlockedAtShelterException,
+    InvalidPledgeStatusTransitionException,
     NeedFullyPledgedException,
     NeedNotFoundException,
     PermissionDeniedException,
-    CitizenBlockedAtShelterException,
+    PledgeNotFoundException,
     PledgePendingAlreadyExistsException,
     ShelterNotFoundException,
 )
@@ -32,6 +39,7 @@ _user_id = uuid.uuid4()
 _manager_id = uuid.uuid4()
 _shelter_id = uuid.uuid4()
 _need_id = uuid.uuid4()
+_pledge_id = uuid.uuid4()
 _future_date = date.today() + timedelta(days=30)
 
 _pledge_payload = {
@@ -41,13 +49,16 @@ _pledge_payload = {
 
 _pledge_response = PledgesListResponseDTO(
     pledges=[
-        PledgeResponseDTO(
-            id=uuid.uuid4(),
-            citizen_id=_user_id,
-            need_id=_need_id,
-            quantity=5,
-            status=PledgeStatus.ACTIVE,
-            deadline=_future_date,
+        PledgeResponseDTO.model_validate(
+            {
+                "id": uuid.uuid4(),
+                "citizen_id": _user_id,
+                "need_id": _need_id,
+                "quantity": 5,
+                "status": PledgeStatus.ACTIVE,
+                "deadline": _future_date,
+                "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+            }
         )
     ]
 )
@@ -68,20 +79,47 @@ _mock_manager = User(
     role=UserRole.MANAGER,
 )
 
+_status_response = PledgeStatusResponseDTO(
+    id=_pledge_id,
+    status=PledgeStatus.ACTIVE,
+)
+
 _paginated_response = MyShelterPledgesListResponseDTO(
     pledges=[
-        PledgeResponseDTO(
-            id=uuid.uuid4(),
-            citizen_id=_user_id,
-            need_id=_need_id,
-            quantity=5,
-            status=PledgeStatus.ACTIVE,
-            deadline=_future_date,
+        PledgeResponseDTO.model_validate(
+            {
+                "id": uuid.uuid4(),
+                "citizen_id": _user_id,
+                "need_id": _need_id,
+                "quantity": 5,
+                "status": PledgeStatus.ACTIVE,
+                "deadline": _future_date,
+                "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+            }
         )
     ],
     page=1,
     limit=20,
     total=1,
+)
+
+_contributors_response = ManagerShelterContributorsListResponseDTO(
+    contributors=[
+        ManagerShelterContributorDTO(
+            id=_user_id,
+            full_name="Citizen",
+            phone_number="+1234567890",
+            is_blocked=False,
+            pledge_counts=ContributorPledgeStatusCountsDTO(
+                active=2,
+                cancelled=0,
+                fulfilled=1,
+                pending=0,
+                declined=0,
+                expired=3,
+            ),
+        )
+    ]
 )
 
 
@@ -114,6 +152,26 @@ def client_manager(mock_service):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture
+def client_citizen_auth(mock_service):
+    """For endpoints that use get_authenticated_user (PATCH status), acting as citizen."""
+    app.dependency_overrides[get_pledge_service] = lambda: mock_service
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _mock_citizen
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_manager_auth(mock_service):
+    """For endpoints that use get_authenticated_user (PATCH status), acting as manager."""
+    app.dependency_overrides[get_pledge_service] = lambda: mock_service
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _mock_manager
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
 # ------------------------------
 # POST /shelters/{shelter_id}/needs/{need_id}/pledges
 # ------------------------------
@@ -138,21 +196,27 @@ def test_create_pledge_success(client, mock_service):
 def test_create_pledge_with_overflow_returns_two_pledges(client, mock_service):
     overflow_response = PledgesListResponseDTO(
         pledges=[
-            PledgeResponseDTO(
-                id=uuid.uuid4(),
-                citizen_id=_user_id,
-                need_id=_need_id,
-                quantity=2,
-                status=PledgeStatus.ACTIVE,
-                deadline=_future_date,
+            PledgeResponseDTO.model_validate(
+                {
+                    "id": uuid.uuid4(),
+                    "citizen_id": _user_id,
+                    "need_id": _need_id,
+                    "quantity": 2,
+                    "status": PledgeStatus.ACTIVE,
+                    "deadline": _future_date,
+                    "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                }
             ),
-            PledgeResponseDTO(
-                id=uuid.uuid4(),
-                citizen_id=_user_id,
-                need_id=_need_id,
-                quantity=3,
-                status=PledgeStatus.PENDING,
-                deadline=_future_date,
+            PledgeResponseDTO.model_validate(
+                {
+                    "id": uuid.uuid4(),
+                    "citizen_id": _user_id,
+                    "need_id": _need_id,
+                    "quantity": 3,
+                    "status": PledgeStatus.PENDING,
+                    "deadline": _future_date,
+                    "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                }
             ),
         ]
     )
@@ -274,6 +338,38 @@ def test_list_shelter_pledges_for_management_no_auth_returns_401(client_no_auth)
     assert response.status_code == 401
 
 
+def test_get_my_shelter_contributors_success(client_manager, mock_service):
+    mock_service.get_my_shelter_contributors.return_value = _contributors_response
+
+    response = client_manager.get("/manager/pledges/contributors")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "contributors" in data
+    assert len(data["contributors"]) == 1
+    assert data["contributors"][0]["full_name"] == "Citizen"
+    assert data["contributors"][0]["phone_number"] == "+1234567890"
+    assert data["contributors"][0]["is_blocked"] is False
+    assert data["contributors"][0]["pledge_counts"]["active"] == 2
+    assert data["contributors"][0]["pledge_counts"]["expired"] == 3
+    assert "password_hash" not in data["contributors"][0]
+    mock_service.get_my_shelter_contributors.assert_awaited_once()
+
+
+def test_get_my_shelter_contributors_shelter_not_found_returns_404(client_manager, mock_service):
+    mock_service.get_my_shelter_contributors.side_effect = ShelterNotFoundException()
+
+    response = client_manager.get("/manager/pledges/contributors")
+
+    assert response.status_code == 404
+
+
+def test_get_my_shelter_contributors_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.get("/manager/pledges/contributors")
+
+    assert response.status_code == 401
+
+
 # ------------------------------
 # GET /shelters/{shelter_id}/pledges/self
 # ------------------------------
@@ -302,3 +398,102 @@ def test_get_my_pledges_for_shelter_no_auth_returns_401(client_no_auth):
     response = client_no_auth.get(f"/shelters/{_shelter_id}/pledges/self")
 
     assert response.status_code == 401
+
+
+# ------------------------------
+# PATCH /shelters/{shelter_id}/needs/{need_id}/pledges/{pledge_id}/status
+# ------------------------------
+_patch_url = f"/shelters/{_shelter_id}/needs/{_need_id}/pledges/{_pledge_id}/status"
+
+
+def test_update_pledge_status_as_citizen_success(client_citizen_auth, mock_service):
+    mock_service.update_pledge_status.return_value = PledgeStatusResponseDTO(
+        id=_pledge_id, status=PledgeStatus.CANCELLED
+    )
+
+    response = client_citizen_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "CANCELLED"
+    assert data["id"] == str(_pledge_id)
+    mock_service.update_pledge_status.assert_awaited_once()
+
+
+def test_update_pledge_status_as_manager_success(client_manager_auth, mock_service):
+    mock_service.update_pledge_status.return_value = PledgeStatusResponseDTO(
+        id=_pledge_id, status=PledgeStatus.ACTIVE
+    )
+
+    response = client_manager_auth.patch(_patch_url, json={"status": "ACTIVE"})
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ACTIVE"
+
+
+def test_update_pledge_status_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 401
+
+
+def test_update_pledge_status_shelter_not_found_returns_404(client_citizen_auth, mock_service):
+    mock_service.update_pledge_status.side_effect = ShelterNotFoundException()
+
+    response = client_citizen_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 404
+
+
+def test_update_pledge_status_need_not_found_returns_404(client_citizen_auth, mock_service):
+    mock_service.update_pledge_status.side_effect = NeedNotFoundException()
+
+    response = client_citizen_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 404
+
+
+def test_update_pledge_status_pledge_not_found_returns_404(client_citizen_auth, mock_service):
+    mock_service.update_pledge_status.side_effect = PledgeNotFoundException()
+
+    response = client_citizen_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 404
+
+
+def test_update_pledge_status_permission_denied_returns_403(client_citizen_auth, mock_service):
+    mock_service.update_pledge_status.side_effect = PermissionDeniedException()
+
+    response = client_citizen_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 403
+
+
+def test_update_pledge_status_citizen_blocked_returns_403(client_citizen_auth, mock_service):
+    mock_service.update_pledge_status.side_effect = CitizenBlockedAtShelterException()
+
+    response = client_citizen_auth.patch(_patch_url, json={"status": "CANCELLED"})
+
+    assert response.status_code == 403
+
+
+def test_update_pledge_status_invalid_transition_returns_422(client_manager_auth, mock_service):
+    mock_service.update_pledge_status.side_effect = InvalidPledgeStatusTransitionException(
+        "Cannot transition from ACTIVE to DECLINED."
+    )
+
+    response = client_manager_auth.patch(_patch_url, json={"status": "ACTIVE"})
+
+    assert response.status_code == 422
+
+
+def test_update_pledge_status_invalid_status_value_returns_422(client_citizen_auth):
+    response = client_citizen_auth.patch(_patch_url, json={"status": "INVALID_STATUS"})
+
+    assert response.status_code == 422
+
+
+def test_update_pledge_status_missing_body_returns_422(client_citizen_auth):
+    response = client_citizen_auth.patch(_patch_url, json={})
+
+    assert response.status_code == 422

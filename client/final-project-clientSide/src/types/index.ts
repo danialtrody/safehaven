@@ -104,7 +104,6 @@ export interface CreateNeedRequest {
   priority: NeedPriority;
 }
 
-
 export interface NeedResponse {
   id: string;
   title: string;
@@ -124,6 +123,11 @@ export interface NeedCategory {
 /** GET /categories — matches `CategoriesListResponseDTO` */
 export interface CategoryResponse {
   id: string;
+  name: string;
+}
+
+/** POST /categories — matches `CreateCategoryRequestDTO` */
+export interface CreateCategoryRequest {
   name: string;
 }
 

@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.category_service import get_category_service
-from src.dependencies.auth import extract_user_id_from_jwt
+from src.dependencies.auth import get_authenticated_user_by_jwt
 from src.routers.category_router import _require_manager
 from src.models.user_model import User, UserRole
 from src.dto.category_dto import CategoryResponseDTO, CategoriesListResponseDTO
@@ -49,7 +49,7 @@ _mock_manager = User(
 def client_get(mock_service):
     """Authenticated client (any user) with mocked category service."""
     app.dependency_overrides[get_category_service] = lambda: mock_service
-    app.dependency_overrides[extract_user_id_from_jwt] = lambda: _user_id
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _user_id
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

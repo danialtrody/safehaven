@@ -8,6 +8,7 @@ import enum
 if TYPE_CHECKING:
     from src.models.user_model import User
     from src.models.need_model import Need
+    from src.models.pledge_model import Pledge
 from types import SimpleNamespace
 
 
@@ -46,6 +47,7 @@ class Shelter(BaseEntity):
     
     manager: Mapped["User"] = relationship("User", back_populates="shelters")
     needs: Mapped[list["Need"]] = relationship("Need", back_populates="shelter")
+    pledges: Mapped[list["Pledge"]] = relationship("Pledge", back_populates="shelter")
 
     @property
     def address(self):
