@@ -126,6 +126,11 @@ export interface CategoryResponse {
   name: string;
 }
 
+/** POST /categories — matches `CreateCategoryRequestDTO` */
+export interface CreateCategoryRequest {
+  name: string;
+}
+
 export interface CategoriesListResponse {
   categories: CategoryResponse[];
   page: number;

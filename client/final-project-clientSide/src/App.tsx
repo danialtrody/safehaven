@@ -10,6 +10,8 @@ import UpdateProfileForm from "./components/forms/UpdateProfileForm";
 import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
 import CreateNeedPage from './pages/CreateNeedPage';
+import ShelterNeedsPage from './pages/ShelterNeedsPage';
+import NeedDetailsPage from './pages/NeedDetailsPage';
 import type { ReactNode } from 'react';
 import EditShelterPage from './pages/EditShelterPage';
 
@@ -49,6 +51,14 @@ function AppRoutes() {
                 <CreateNeedPage />
               </RequireManager>
           )}
+        />
+        <Route
+          path="/shelters/:id/needs/:needId"
+          element={<RequireAuth><NeedDetailsPage /></RequireAuth>}
+        />
+        <Route
+          path="/shelters/:id/needs"
+          element={<RequireAuth><ShelterNeedsPage /></RequireAuth>}
         />
         <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
