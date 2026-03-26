@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, field_validator
 
 from src.models.pledge_model import PledgeStatus
 
@@ -33,6 +33,8 @@ class PledgeResponseDTO(BaseModel):
     quantity: int
     status: PledgeStatus
     deadline: date
+    citizen_full_name: str = Field(validation_alias=AliasPath("citizen", "full_name"))
+    citizen_phone_number: str = Field(validation_alias=AliasPath("citizen", "phone_number"))
 
 
 # ------------------------------
@@ -50,3 +52,26 @@ class MyShelterPledgesListResponseDTO(BaseModel):
     page: int
     limit: int
     total: int
+
+
+# ------------------------------
+# Manager contributors summary
+# ------------------------------
+class ContributorPledgeStatusCountsDTO(BaseModel):
+    active: int
+    cancelled: int
+    fulfilled: int
+    pending: int
+    declined: int
+    expired: int
+
+
+class ManagerShelterContributorDTO(BaseModel):
+    id: uuid.UUID
+    full_name: str
+    phone_number: str
+    pledge_counts: ContributorPledgeStatusCountsDTO
+
+
+class ManagerShelterContributorsListResponseDTO(BaseModel):
+    contributors: list[ManagerShelterContributorDTO]

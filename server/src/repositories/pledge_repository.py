@@ -3,8 +3,8 @@ from functools import lru_cache
 from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from src.repositories.base_repository import BaseRepository
-from src.models.need_model import Need
 from src.models.pledge_model import Pledge, PledgeStatus
 
 
@@ -30,7 +30,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
         conds = [
-            Need.shelter_id == str(shelter_id),
+            Pledge.shelter_id == str(shelter_id),
             Pledge.citizen_id == str(citizen_id),
         ]
         if status is not None:
@@ -39,7 +39,6 @@ class PledgeRepository(BaseRepository[Pledge]):
         count_stmt = (
             select(func.count())
             .select_from(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
             .where(*conds)
         )
         total_result = await session.execute(count_stmt)
@@ -48,7 +47,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         offset = (page - 1) * limit
         query = (
             select(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
+            .options(selectinload(Pledge.citizen))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
             .offset(offset)
@@ -65,14 +64,13 @@ class PledgeRepository(BaseRepository[Pledge]):
         page: int = 1,
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
-        conds = [Need.shelter_id == str(shelter_id)]
+        conds = [Pledge.shelter_id == str(shelter_id)]
         if status is not None:
             conds.append(Pledge.status == status)
 
         count_stmt = (
             select(func.count())
             .select_from(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
             .where(*conds)
         )
         total_result = await session.execute(count_stmt)
@@ -81,7 +79,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         offset = (page - 1) * limit
         query = (
             select(Pledge)
-            .join(Need, Pledge.need_id == Need.id)
+            .options(selectinload(Pledge.citizen))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
             .offset(offset)
@@ -89,6 +87,32 @@ class PledgeRepository(BaseRepository[Pledge]):
         )
         result = await session.execute(query)
         return list(result.scalars().all()), total
+
+    async def get_by_need_ids(
+        self,
+        session: AsyncSession,
+        need_ids: list[str],
+    ) -> list[Pledge]:
+        if not need_ids:
+            return []
+        result = await session.execute(select(Pledge).where(Pledge.need_id.in_(need_ids)))
+        return list(result.scalars().all())
+
+    async def get_status_counts_by_shelter_id(
+        self,
+        session: AsyncSession,
+        shelter_id: str,
+    ) -> list[tuple[str, PledgeStatus, int]]:
+        result = await session.execute(
+            select(
+                Pledge.citizen_id,
+                Pledge.status,
+                func.count(Pledge.id),
+            )
+            .where(Pledge.shelter_id == shelter_id)
+            .group_by(Pledge.citizen_id, Pledge.status)
+        )
+        return [(citizen_id, pledge_status, int(count)) for citizen_id, pledge_status, count in result.all()]
 
 @lru_cache
 def get_pledge_repository() -> PledgeRepository:

@@ -7,6 +7,9 @@ from fastapi.testclient import TestClient
 from src.app import app
 
 from src.dto.pledge_dto import (
+    ContributorPledgeStatusCountsDTO,
+    ManagerShelterContributorDTO,
+    ManagerShelterContributorsListResponseDTO,
     MyShelterPledgesListResponseDTO,
     PledgeResponseDTO,
     PledgesListResponseDTO,
@@ -41,13 +44,16 @@ _pledge_payload = {
 
 _pledge_response = PledgesListResponseDTO(
     pledges=[
-        PledgeResponseDTO(
-            id=uuid.uuid4(),
-            citizen_id=_user_id,
-            need_id=_need_id,
-            quantity=5,
-            status=PledgeStatus.ACTIVE,
-            deadline=_future_date,
+        PledgeResponseDTO.model_validate(
+            {
+                "id": uuid.uuid4(),
+                "citizen_id": _user_id,
+                "need_id": _need_id,
+                "quantity": 5,
+                "status": PledgeStatus.ACTIVE,
+                "deadline": _future_date,
+                "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+            }
         )
     ]
 )
@@ -70,18 +76,39 @@ _mock_manager = User(
 
 _paginated_response = MyShelterPledgesListResponseDTO(
     pledges=[
-        PledgeResponseDTO(
-            id=uuid.uuid4(),
-            citizen_id=_user_id,
-            need_id=_need_id,
-            quantity=5,
-            status=PledgeStatus.ACTIVE,
-            deadline=_future_date,
+        PledgeResponseDTO.model_validate(
+            {
+                "id": uuid.uuid4(),
+                "citizen_id": _user_id,
+                "need_id": _need_id,
+                "quantity": 5,
+                "status": PledgeStatus.ACTIVE,
+                "deadline": _future_date,
+                "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+            }
         )
     ],
     page=1,
     limit=20,
     total=1,
+)
+
+_contributors_response = ManagerShelterContributorsListResponseDTO(
+    contributors=[
+        ManagerShelterContributorDTO(
+            id=_user_id,
+            full_name="Citizen",
+            phone_number="+1234567890",
+            pledge_counts=ContributorPledgeStatusCountsDTO(
+                active=2,
+                cancelled=0,
+                fulfilled=1,
+                pending=0,
+                declined=0,
+                expired=3,
+            ),
+        )
+    ]
 )
 
 
@@ -138,21 +165,27 @@ def test_create_pledge_success(client, mock_service):
 def test_create_pledge_with_overflow_returns_two_pledges(client, mock_service):
     overflow_response = PledgesListResponseDTO(
         pledges=[
-            PledgeResponseDTO(
-                id=uuid.uuid4(),
-                citizen_id=_user_id,
-                need_id=_need_id,
-                quantity=2,
-                status=PledgeStatus.ACTIVE,
-                deadline=_future_date,
+            PledgeResponseDTO.model_validate(
+                {
+                    "id": uuid.uuid4(),
+                    "citizen_id": _user_id,
+                    "need_id": _need_id,
+                    "quantity": 2,
+                    "status": PledgeStatus.ACTIVE,
+                    "deadline": _future_date,
+                    "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                }
             ),
-            PledgeResponseDTO(
-                id=uuid.uuid4(),
-                citizen_id=_user_id,
-                need_id=_need_id,
-                quantity=3,
-                status=PledgeStatus.PENDING,
-                deadline=_future_date,
+            PledgeResponseDTO.model_validate(
+                {
+                    "id": uuid.uuid4(),
+                    "citizen_id": _user_id,
+                    "need_id": _need_id,
+                    "quantity": 3,
+                    "status": PledgeStatus.PENDING,
+                    "deadline": _future_date,
+                    "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                }
             ),
         ]
     )
@@ -270,6 +303,37 @@ def test_list_shelter_pledges_for_management_permission_denied_returns_403(clien
 
 def test_list_shelter_pledges_for_management_no_auth_returns_401(client_no_auth):
     response = client_no_auth.get(f"/manager/shelters/{_shelter_id}/pledges")
+
+    assert response.status_code == 401
+
+
+def test_get_my_shelter_contributors_success(client_manager, mock_service):
+    mock_service.get_my_shelter_contributors.return_value = _contributors_response
+
+    response = client_manager.get("/manager/pledges/contributors")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "contributors" in data
+    assert len(data["contributors"]) == 1
+    assert data["contributors"][0]["full_name"] == "Citizen"
+    assert data["contributors"][0]["phone_number"] == "+1234567890"
+    assert data["contributors"][0]["pledge_counts"]["active"] == 2
+    assert data["contributors"][0]["pledge_counts"]["expired"] == 3
+    assert "password_hash" not in data["contributors"][0]
+    mock_service.get_my_shelter_contributors.assert_awaited_once()
+
+
+def test_get_my_shelter_contributors_shelter_not_found_returns_404(client_manager, mock_service):
+    mock_service.get_my_shelter_contributors.side_effect = ShelterNotFoundException()
+
+    response = client_manager.get("/manager/pledges/contributors")
+
+    assert response.status_code == 404
+
+
+def test_get_my_shelter_contributors_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.get("/manager/pledges/contributors")
 
     assert response.status_code == 401
 
