@@ -51,7 +51,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         offset = (page - 1) * limit
         query = (
             select(Pledge)
-            .options(selectinload(Pledge.citizen))
+            .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
             .offset(offset)
@@ -83,7 +83,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         offset = (page - 1) * limit
         query = (
             select(Pledge)
-            .options(selectinload(Pledge.citizen))
+            .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
             .offset(offset)

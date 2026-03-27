@@ -64,6 +64,14 @@ _mock_manager = User(
     role=UserRole.MANAGER,
 )
 
+_mock_citizen = User(
+    id=str(uuid.uuid4()),
+    full_name="Citizen",
+    phone_number="+1111111111",
+    password_hash="hash",
+    role=UserRole.CITIZEN,
+)
+
 
 # ------------------------------
 # Fixtures
@@ -72,7 +80,7 @@ _mock_manager = User(
 def client_auth(mock_service):
     """Authenticated client (any user) with mocked need service."""
     app.dependency_overrides[get_need_service] = lambda: mock_service
-    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _user_id
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _mock_citizen
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -119,6 +127,8 @@ def test_get_shelter_needs_success(client_auth, mock_service):
         priority=None,
         page=1,
         limit=20,
+        current_user_id=uuid.UUID(_mock_citizen.id),
+        current_user_role=UserRole.CITIZEN,
     )
 
 
@@ -140,6 +150,8 @@ def test_get_shelter_needs_with_filters(client_auth, mock_service):
         priority=NeedPriority.HIGH,
         page=2,
         limit=10,
+        current_user_id=uuid.UUID(_mock_citizen.id),
+        current_user_role=UserRole.CITIZEN,
     )
 
 
@@ -160,6 +172,8 @@ def test_get_shelter_needs_multiple_category_ids(client_auth, mock_service):
         priority=None,
         page=1,
         limit=20,
+        current_user_id=uuid.UUID(_mock_citizen.id),
+        current_user_role=UserRole.CITIZEN,
     )
 
 

@@ -1,5 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from "react";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -10,36 +10,42 @@ import {
   Paper,
   Stack,
   Typography,
-} from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { needApi } from '../api/need';
-import { categoryApi } from '../api/category';
-import type { NeedPriority, NeedResponse } from '../types';
+} from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { needApi } from "../api/need";
+import { categoryApi } from "../api/category";
+import type { NeedPriority, NeedResponse } from "../types";
 
-const PRIORITIES: NeedPriority[] = ['LOW', 'NORMAL', 'HIGH', 'CRITICAL'];
+const PRIORITIES: NeedPriority[] = ["LOW", "NORMAL", "HIGH", "CRITICAL"];
 
 function isNeedPriority(value: string): value is NeedPriority {
   return (PRIORITIES as readonly string[]).includes(value);
 }
 
-function priorityChipColor(priority: NeedPriority): 'default' | 'info' | 'warning' | 'error' {
+function priorityChipColor(
+  priority: NeedPriority,
+): "default" | "info" | "warning" | "error" {
   switch (priority) {
-    case 'LOW':
-      return 'default';
-    case 'NORMAL':
-      return 'info';
-    case 'HIGH':
-      return 'warning';
-    case 'CRITICAL':
-      return 'error';
+    case "LOW":
+      return "default";
+    case "NORMAL":
+      return "info";
+    case "HIGH":
+      return "warning";
+    case "CRITICAL":
+      return "error";
     default:
-      return 'default';
+      return "default";
   }
 }
 
 function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={0.5} sx={{ py: 0.75 }}>
+    <Stack
+      direction={{ xs: "column", sm: "row" }}
+      spacing={0.5}
+      sx={{ py: 0.75 }}
+    >
       <Typography
         component="span"
         variant="body2"
@@ -86,7 +92,9 @@ export default function NeedDetailsPage() {
         try {
           const catRes = await categoryApi.list();
           if (cancelled) return;
-          const match = catRes.categories?.find((c) => c.id === needData.category_id);
+          const match = catRes.categories?.find(
+            (c) => c.id === needData.category_id,
+          );
           setCategoryLabel(match?.name ?? null);
         } catch {
           if (!cancelled) setCategoryLabel(null);
@@ -96,7 +104,9 @@ export default function NeedDetailsPage() {
           setNeed(null);
           setCategoryLabel(null);
           setError(
-            e instanceof Error && e.message.trim() ? e.message.trim() : 'Could not load need details',
+            e instanceof Error && e.message.trim()
+              ? e.message.trim()
+              : "Could not load need details",
           );
         }
       } finally {
@@ -117,12 +127,16 @@ export default function NeedDetailsPage() {
   if (loading) {
     return (
       <Box>
-        <Box sx={{ maxWidth: 720, mx: 'auto', px: 2, pt: 2 }}>
-          <Button startIcon={<ArrowBackIcon />} onClick={backToNeeds} sx={{ mb: 1 }}>
+        <Box sx={{ maxWidth: 720, mx: "auto", px: 2, pt: 2 }}>
+          <Button
+            startIcon={<ArrowBackIcon />}
+            onClick={backToNeeds}
+            sx={{ mb: 1 }}
+          >
             Back to needs list
           </Button>
         </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+        <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
           <CircularProgress />
         </Box>
       </Box>
@@ -131,25 +145,41 @@ export default function NeedDetailsPage() {
 
   if (error || !need) {
     return (
-      <Box sx={{ maxWidth: 720, mx: 'auto', py: 4, px: 2 }}>
-        <Button startIcon={<ArrowBackIcon />} onClick={backToNeeds} sx={{ mb: 2 }}>
+      <Box sx={{ maxWidth: 720, mx: "auto", py: 4, px: 2 }}>
+        <Button
+          startIcon={<ArrowBackIcon />}
+          onClick={backToNeeds}
+          sx={{ mb: 2 }}
+        >
           Back to needs list
         </Button>
-        <Alert severity="error">{error ?? 'Need not found'}</Alert>
+        <Alert severity="error">{error ?? "Need not found"}</Alert>
       </Box>
     );
   }
 
-  const priority: NeedPriority = isNeedPriority(need.priority) ? need.priority : 'NORMAL';
+  const priority: NeedPriority = isNeedPriority(need.priority)
+    ? need.priority
+    : "NORMAL";
 
   return (
-    <Box sx={{ maxWidth: 720, mx: 'auto', py: 2, px: 2 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={backToNeeds} sx={{ mb: 1 }}>
+    <Box sx={{ maxWidth: 720, mx: "auto", py: 2, px: 2 }}>
+      <Button
+        startIcon={<ArrowBackIcon />}
+        onClick={backToNeeds}
+        sx={{ mb: 1 }}
+      >
         Back to needs list
       </Button>
 
       <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-        <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2} sx={{ mb: 2 }}>
+        <Stack
+          direction="row"
+          alignItems="flex-start"
+          justifyContent="space-between"
+          gap={2}
+          sx={{ mb: 2 }}
+        >
           <Typography variant="h5" fontWeight={700} sx={{ flex: 1 }}>
             {need.title}
           </Typography>
@@ -163,7 +193,7 @@ export default function NeedDetailsPage() {
         <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 0.5 }}>
           Description
         </Typography>
-        <Typography variant="body1" sx={{ mb: 2, whiteSpace: 'pre-wrap' }}>
+        <Typography variant="body1" sx={{ mb: 2, whiteSpace: "pre-wrap" }}>
           {need.description}
         </Typography>
 
@@ -173,6 +203,16 @@ export default function NeedDetailsPage() {
         <DetailRow label="Quantity needed" value={need.quantity_needed} />
         <DetailRow label="Quantity pledged" value={need.quantity_pledged} />
         <DetailRow label="Current quantity" value={need.current_quantity} />
+        <Button
+          variant="outlined"
+          size="small"
+          fullWidth
+          onClick={() =>
+            navigate(`/shelters/${shelterId}/needs/${need.id}/pledges`)
+          }
+        >
+          Add Pledge
+        </Button>
       </Paper>
     </Box>
   );

@@ -19,9 +19,10 @@ interface Props {
   shelter: ShelterResponse;
   onViewDetails: () => void;
   onViewNeeds?: () => void;
+  onViewMyPledges?: () => void;
 }
 
-export default function ShelterCard({ shelter, onViewDetails, onViewNeeds }: Props) {
+export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onViewMyPledges }: Props) {
   const isOpen = shelter.status === "OPEN";
 
   return (
@@ -174,6 +175,18 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds }: Pro
             onClick={onViewNeeds}
           >
             View Needs
+          </Button>
+        )}
+
+        {onViewMyPledges && (
+          <Button
+            variant="outlined"
+            size="small"
+            fullWidth
+            sx={{ mt: 1, fontSize: { xs: "0.8rem", md: "0.875rem" } }}
+            onClick={onViewMyPledges}
+          >
+            My Pledges
           </Button>
         )}
 

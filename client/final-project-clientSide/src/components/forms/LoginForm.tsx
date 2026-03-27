@@ -2,8 +2,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Box, Button, TextField, Typography, Paper,
-  InputAdornment, IconButton, Alert, CircularProgress,
+  InputAdornment, IconButton, Alert, CircularProgress, Divider,
 } from '@mui/material';
+import { Link } from 'react-router-dom';
 import { Visibility, VisibilityOff, LockOutlined } from '@mui/icons-material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -89,6 +90,15 @@ export default function LoginForm() {
             {loading ? 'Signing in…' : 'Sign In'}
           </Button>
         </Box>
+
+        <Divider sx={{ my: 2 }} />
+
+        <Typography variant="body2" align="center" color="text.secondary">
+          Don't have an account?{' '}
+          <Link to="/register" style={{ fontWeight: 600 }}>
+            Register
+          </Link>
+        </Typography>
 
       </Paper>
     </Box>

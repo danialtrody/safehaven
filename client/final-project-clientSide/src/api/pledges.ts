@@ -1,10 +1,7 @@
-import type { PledgeResponse, PledgesListResponse } from '../types';
-import api from './axiosInstance';
+import type { CreatePledgeRequest, PaginatedPledgesResponse, PledgeResponse, PledgesListResponse, PledgesParams, PledgeStatus, PledgeStatusResponse } from '../types';
 
-export interface CreatePledgeRequest {
-  quantity: number;
-  deadline: string;
-}
+
+import api from './axiosInstance';
 
 export const pledgeApi = {
   async create(
@@ -17,5 +14,29 @@ export const pledgeApi = {
       data
     );
     return res.data.pledges;
+  },
+
+  async getSelf(shelterId: string, params?: PledgesParams): Promise<PaginatedPledgesResponse> {
+    const res = await api.get<PaginatedPledgesResponse>(`/shelters/${shelterId}/pledges/self`, { params });
+    return res.data;
+  },
+
+  async getAllForManager(shelterId: string, params?: PledgesParams): Promise<PaginatedPledgesResponse> {
+    const res = await api.get<PaginatedPledgesResponse>(`/manager/shelters/${shelterId}/pledges`, { params });
+    return res.data;
+  },
+
+  
+  async updateStatus(
+    shelterId: string,
+    needId: string,
+    pledgeId: string,
+    status: PledgeStatus
+  ): Promise<PledgeStatusResponse> {
+    const res = await api.patch<PledgeStatusResponse>(
+      `/shelters/${shelterId}/needs/${needId}/pledges/${pledgeId}/status`,
+      { status }
+    );
+    return res.data;
   },
 };
