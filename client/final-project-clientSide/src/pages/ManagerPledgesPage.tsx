@@ -17,7 +17,7 @@ export default function ManagePledgesPage() {
   const [statusFilter, setStatusFilter] = useState<PledgeStatus | undefined>(undefined);
 
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(id);
-  const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore } = useShelterPledgesInfinite(id, statusFilter);
+  const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore, updatePledge } = useShelterPledgesInfinite(id, statusFilter);
 
 
   if (shelterLoading) {
@@ -65,7 +65,16 @@ export default function ManagePledgesPage() {
         ))}
       </ToggleButtonGroup>
 
-      <PledgesList pledges={pledges} loading={pledgesLoading} error={pledgesError} hasMore={hasMore} onLoadMore={loadMore} />
+      <PledgesList
+        pledges={pledges}
+        loading={pledgesLoading}
+        error={pledgesError}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        role="MANAGER"
+        shelterId={id}
+        onStatusUpdated={updatePledge}
+      />
     </Box>
   );
 }
