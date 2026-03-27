@@ -104,6 +104,16 @@ export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }:
               >
                 Create need
               </Button>
+              <Button
+                component={Link}
+                to="/manager/contributors"
+                color="inherit"
+                variant="outlined"
+                size="small"
+                sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+              >
+                Users
+              </Button>
             </>
           )}
 

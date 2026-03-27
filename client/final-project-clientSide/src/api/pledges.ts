@@ -1,4 +1,4 @@
-import type { CreatePledgeRequest, PaginatedPledgesResponse, PledgeResponse, PledgesListResponse, PledgesParams } from '../types';
+import type { Contributor, ContributorsListResponse, CreatePledgeRequest, PaginatedPledgesResponse, PledgeResponse, PledgesListResponse, PledgesParams } from '../types';
 
 
 import api from './axiosInstance';
@@ -24,5 +24,10 @@ export const pledgeApi = {
   async getAllForManager(shelterId: string, params?: PledgesParams): Promise<PaginatedPledgesResponse> {
     const res = await api.get<PaginatedPledgesResponse>(`/manager/shelters/${shelterId}/pledges`, { params });
     return res.data;
+  },
+
+  async getContributors(): Promise<Contributor[]> {
+    const res = await api.get<ContributorsListResponse>('/manager/pledges/contributors');
+    return res.data.contributors;
   },
 };
