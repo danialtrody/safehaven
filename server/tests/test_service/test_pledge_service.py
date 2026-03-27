@@ -836,6 +836,7 @@ async def test_create_pledge_sends_citizen_and_manager_notifications(
         status=PledgeStatus.ACTIVE,
         deadline=valid_pledge_dto.deadline,
         citizen=SimpleNamespace(full_name="Jane Citizen", phone_number="0501111111"),
+        need=SimpleNamespace(title="Blankets"),
     )
 
     await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
@@ -871,6 +872,7 @@ async def test_create_pledge_no_manager_notification_when_manager_missing(
         id=str(uuid4()), citizen_id=str(citizen_id), need_id=str(need_id),
         quantity=5, status=PledgeStatus.ACTIVE, deadline=valid_pledge_dto.deadline,
         citizen=SimpleNamespace(full_name="Jane", phone_number="0501111111"),
+        need=SimpleNamespace(title="Blankets"),
     )
 
     await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
