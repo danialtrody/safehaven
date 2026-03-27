@@ -4,7 +4,8 @@ from fastapi.testclient import TestClient
 
 from src.app import app
 from src.services.shelter_service import get_shelter_service
-from src.routers.shelter_router import _require_manager
+from src.dependencies.auth import get_authenticated_user_by_jwt
+from src.routers.shelter_router import _require_citizen, _require_manager
 from src.models.user_model import User, UserRole
 from src.dto.shelter_dto import ShelterResponseDTO, SheltersListResponseDTO
 from src.models.shelter_model import ShelterStatus
@@ -55,6 +56,15 @@ _mock_manager = User(
     role=UserRole.MANAGER,
 )
 
+_citizen_id = uuid.uuid4()
+_mock_citizen = User(
+    id=str(_citizen_id),
+    full_name="Citizen",
+    phone_number="+9876543210",
+    password_hash="hash",
+    role=UserRole.CITIZEN,
+)
+
 
 @pytest.fixture
 def client(mock_service):
@@ -70,6 +80,25 @@ def client(mock_service):
 def client_no_auth(mock_service):
     """Client with no authentication."""
     app.dependency_overrides[get_shelter_service] = lambda: mock_service
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_citizen(mock_service):
+    app.dependency_overrides[get_shelter_service] = lambda: mock_service
+    app.dependency_overrides[_require_citizen] = lambda: _mock_citizen
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_manager_jwt(mock_service):
+    """JWT user is manager — citizen-only routes return 403."""
+    app.dependency_overrides[get_shelter_service] = lambda: mock_service
+    app.dependency_overrides[get_authenticated_user_by_jwt] = lambda: _mock_manager
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
@@ -134,6 +163,38 @@ def test_get_shelters_with_filters(client, mock_service):
     mock_service.get_shelters.assert_awaited_once_with(
         city="Haifa", status=ShelterStatus.OPEN, wheelchair=True, page=1, limit=20
     )
+
+
+# ------------------------------
+# GET /shelters/self/pledged-shelters — CITIZEN
+# ------------------------------
+def test_get_pledged_shelters_success(client_citizen, mock_service):
+    mock_service.get_shelters_where_citizen_has_pledges.return_value = SheltersListResponseDTO(
+        shelters=[_shelter_response], page=1, limit=20, total=1
+    )
+
+    response = client_citizen.get("/shelters/self/pledged-shelters")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["shelters"]) == 1
+    assert data["shelters"][0]["name"] == "Test Shelter"
+    assert data["total"] == 1
+    mock_service.get_shelters_where_citizen_has_pledges.assert_awaited_once_with(
+        _citizen_id, page=1, limit=20
+    )
+
+
+def test_get_pledged_shelters_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.get("/shelters/self/pledged-shelters")
+
+    assert response.status_code == 401
+
+
+def test_get_pledged_shelters_manager_returns_403(client_manager_jwt):
+    response = client_manager_jwt.get("/shelters/self/pledged-shelters")
+
+    assert response.status_code == 403
 
 
 # ------------------------------

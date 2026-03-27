@@ -8,7 +8,13 @@ from src.dto.need_dto import CreateNeedRequestDTO, NeedResponseDTO, NeedsListRes
 from src.dependencies.auth import require_role, get_authenticated_user_by_jwt
 from src.models.user_model import User, UserRole
 from src.models.need_model import NeedPriority
-from src.exceptions import PermissionDeniedException, CategoryNotFoundException, ShelterNotFoundException, NeedNotFoundException
+from src.exceptions import (
+    PermissionDeniedException,
+    CategoryNotFoundException,
+    ShelterNotFoundException,
+    NeedNotFoundException,
+    NeedHasPledgesException,
+)
 
 router = APIRouter(prefix="/shelters/{shelter_id}/needs", tags=["Needs"])
 _require_manager = require_role(UserRole.MANAGER)
@@ -82,3 +88,24 @@ async def update_need(
     except PermissionDeniedException as error:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
 
+
+# ------------------------------
+# DELETE /shelters/{shelter_id}/needs/{need_id} — MANAGER only
+# ------------------------------
+@router.delete("/{need_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_need(
+    shelter_id: UUID,
+    need_id: UUID,
+    current_user: User = Depends(_require_manager),
+    service: NeedService = Depends(get_need_service),
+):
+    try:
+        await service.delete_need(shelter_id, need_id, UUID(current_user.id))
+    except ShelterNotFoundException as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except NeedNotFoundException as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+    except NeedHasPledgesException as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+    except PermissionDeniedException as error:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))

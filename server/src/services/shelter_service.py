@@ -5,7 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.models.shelter_model import Shelter, ShelterStatus
-from src.dto.shelter_dto import CreateShelterRequestDTO, UpdateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
+from src.dto.shelter_dto import (
+    CreateShelterRequestDTO,
+    UpdateShelterRequestDTO,
+    ShelterResponseDTO,
+    SheltersListResponseDTO,
+)
 from src.database import async_session_maker
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
@@ -55,6 +60,26 @@ class ShelterService:
             )
             return SheltersListResponseDTO(
                 shelters=[ShelterResponseDTO.model_validate(shelter) for shelter in shelters],
+                page=page,
+                limit=limit,
+                total=total,
+            )
+
+    async def get_shelters_where_citizen_has_pledges(
+        self,
+        citizen_id: UUID,
+        page: int = 1,
+        limit: int = 20,
+    ) -> SheltersListResponseDTO:
+        async with self.session_maker() as session:
+            shelters, total = await self.repo.get_shelters_where_citizen_has_pledges(
+                session,
+                citizen_id,
+                page=page,
+                limit=limit,
+            )
+            return SheltersListResponseDTO(
+                shelters=[ShelterResponseDTO.model_validate(s) for s in shelters],
                 page=page,
                 limit=limit,
                 total=total,

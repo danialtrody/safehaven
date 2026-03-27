@@ -1,9 +1,13 @@
+import uuid
 from functools import lru_cache
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-from .base_repository import BaseRepository
-from src.models.shelter_model import Shelter, ShelterStatus
 from typing import Optional
+
+from sqlalchemy import distinct, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .base_repository import BaseRepository
+from src.models.pledge_model import Pledge
+from src.models.shelter_model import Shelter, ShelterStatus
 
 
 class ShelterRepository(BaseRepository[Shelter]):
@@ -45,6 +49,30 @@ class ShelterRepository(BaseRepository[Shelter]):
 
         offset = (page - 1) * limit
         result = await session.execute(query.offset(offset).limit(limit))
+        return list(result.scalars().all()), total
+
+    async def get_shelters_where_citizen_has_pledges(
+        self,
+        session: AsyncSession,
+        citizen_id: uuid.UUID,
+        page: int = 1,
+        limit: int = 20,
+    ) -> tuple[list[Shelter], int]:
+        cid = str(citizen_id)
+        count_stmt = select(func.count(distinct(Pledge.shelter_id))).where(Pledge.citizen_id == cid)
+        total = int((await session.execute(count_stmt)).scalar_one())
+
+        offset = (page - 1) * limit
+        query = (
+            select(Shelter)
+            .join(Pledge, Shelter.id == Pledge.shelter_id)
+            .where(Pledge.citizen_id == cid)
+            .group_by(Shelter.id)
+            .order_by(Shelter.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await session.execute(query)
         return list(result.scalars().all()), total
 
     async def get_by_manager_id(self, session: AsyncSession, manager_id: str) -> Shelter | None:
