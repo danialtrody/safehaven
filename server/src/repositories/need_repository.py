@@ -27,12 +27,15 @@ class NeedRepository(BaseRepository[Need]):
         shelter_id: uuid.UUID,
         category_ids: Optional[list[uuid.UUID]] = None,
         priority: Optional[NeedPriority] = None,
+        only_not_full: bool = False,
     ) -> list:
         conds = [Need.shelter_id == str(shelter_id)]
         if category_ids:
             conds.append(Need.category_id.in_([str(cid) for cid in category_ids]))
         if priority is not None:
             conds.append(Need.priority == priority)
+        if only_not_full:
+            conds.append(Need.quantity_needed > (Need.current_quantity + Need.quantity_pledged))
         return conds
 
     async def get_shelter_needs(
@@ -43,8 +46,9 @@ class NeedRepository(BaseRepository[Need]):
         priority: Optional[NeedPriority] = None,
         page: int = 1,
         limit: int = 20,
+        only_not_full: bool = False,
     ) -> tuple[list[Need], int]:
-        conds = self._shelter_need_conditions(shelter_id, category_ids, priority)
+        conds = self._shelter_need_conditions(shelter_id, category_ids, priority, only_not_full)
         total = await self.count(session, *conds)
         query = select(Need).where(*conds).order_by(Need.created_at.desc())
         offset = (page - 1) * limit
@@ -55,11 +59,15 @@ class NeedRepository(BaseRepository[Need]):
         self,
         session: AsyncSession,
         shelter_id: uuid.UUID,
+        only_not_full: bool = False,
     ) -> list[Category]:
+        conds = [Need.shelter_id == str(shelter_id)]
+        if only_not_full:
+            conds.append(Need.quantity_needed > (Need.current_quantity + Need.quantity_pledged))
         query = (
             select(Category)
             .join(Need, Need.category_id == Category.id)
-            .where(Need.shelter_id == str(shelter_id))
+            .where(*conds)
             .order_by(Category.name.asc())
             .distinct()
         )
