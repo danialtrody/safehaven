@@ -30,16 +30,19 @@ export default function NeedsPage() {
 
   return (
     <Box sx={{ maxWidth: 600, mx: 'auto', py: 2, px: 2 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
-        Back
-      </Button>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)}>
+          Back
+        </Button>
+        <Button variant="outlined" size="small" onClick={() => navigate(`/shelters/${shelterId}/pledges`)}>
+          My Pledges
+        </Button>
+      </Box>
 
       <Typography variant="h5" fontWeight={800} gutterBottom>
         {shelter.name}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Select a need to pledge for
-      </Typography>
+
 
       <NeedsList shelterId={shelter.id} />
     </Box>

@@ -94,7 +94,7 @@ export interface SheltersListResponse {
 
 export type NeedPriority = 'LOW' | 'NORMAL' | 'HIGH' | 'CRITICAL';
 
-/** Matches server `CreateNeedRequestDTO` — `shelter_id` is only in the URL path. */
+
 export interface CreateNeedRequest {
   title: string;
   description: string;
@@ -148,7 +148,7 @@ export interface NeedsListResponse {
 
 // ── Pledge ────────────────────────────────────────────────────
 
-export type PledgeStatus = 'ACTIVE' | 'CANCELLED' | 'FULFILLED' | 'PENDING' | 'EXPIRED';
+export type PledgeStatus = 'ACTIVE' | 'CANCELLED' | 'FULFILLED' | 'PENDING' | 'EXPIRED' | 'DECLINED';
 
 export interface PledgeResponse {
   id: string;
@@ -161,6 +161,24 @@ export interface PledgeResponse {
 
 export interface PledgesListResponse {
   pledges: PledgeResponse[];
+}
+
+export interface PaginatedPledgesResponse {
+  pledges: PledgeResponse[];
+  page: number;
+  limit: number;
+  total: number;
+}
+
+export interface CreatePledgeRequest {
+  quantity: number;
+  deadline: string;
+}
+
+export interface PledgesParams {
+  page?: number;
+  limit?: number;
+  status?: PledgeStatus;
 }
 
 export interface PledgeRequest {

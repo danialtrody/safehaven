@@ -9,8 +9,9 @@ export function useShelter(id: string | undefined) {
 
   useEffect(() => {
     async function loadShelter() {
+      if (!id) return
       try {
-        const data = await shelterApi.getById(id!);
+        const data = await shelterApi.getById(id);
         setShelter(data);
       } catch (error) {
         setError(error as Error);

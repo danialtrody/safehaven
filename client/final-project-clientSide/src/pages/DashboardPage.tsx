@@ -1,12 +1,13 @@
 import { Box, Typography, Paper, Chip, Alert, Button, CircularProgress } from '@mui/material';
 import { HomeWork, Person, CheckCircleOutline, Refresh } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
+import { usePledgedShelters } from '../hooks/useShelters';
+import ManagePledgesPage from './ManagerPledgesPage';
 import SheltersList from '../components/SheltersList';
-import { useShelters } from '../hooks/useShelters';
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
-  const { shelters, loading, error, refetch } = useShelters();
+  const { shelters, loading, error, refetch } = usePledgedShelters();
 
   if (!user) return null;
 
@@ -28,7 +29,10 @@ export default function DashboardPage() {
           />
         </Box>
 
-        {isManager && user.shelter_id ? (
+
+        {isManager ? (
+          <Box>
+
           <Alert
             severity="success"
             icon={<CheckCircleOutline />}
@@ -36,10 +40,16 @@ export default function DashboardPage() {
           >
             Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
           </Alert>
-        ) : !isManager ? (
+
+          <ManagePledgesPage/>
+
+          </Box>
+          
+        ) : (
+
           <>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
-              You are registered as a citizen. You can browse and request shelters.
+              Shelters you have pledged to:
             </Typography>
 
             {loading && (
@@ -62,9 +72,14 @@ export default function DashboardPage() {
                 </Button>
               </Box>
             )}
-            {!loading && !error && <SheltersList shelters={shelters} />}
+            {!loading && !error && shelters.length === 0 && (
+              <Alert severity="info">You have not pledged to any shelter yet.</Alert>
+            )}
+            {!loading && !error && shelters.length > 0 && (
+              <SheltersList shelters={shelters} />
+            )}
           </>
-        ) : null}
+        )}
       </Paper>
     </Box>
   );
