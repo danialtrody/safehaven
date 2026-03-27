@@ -8,6 +8,7 @@ from src.repositories.need_repository import NeedRepository, get_need_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
 from src.repositories.category_repository import CategoryRepository, get_category_repository
 from src.models.need_model import Need, NeedPriority
+from src.models.user_model import UserRole
 from src.dto.need_dto import (
     CreateNeedRequestDTO,
     UpdateNeedRequestDTO,
@@ -100,9 +101,17 @@ class NeedService:
         priority: Optional[NeedPriority] = None,
         page: int = 1,
         limit: int = 20,
+        current_user_id: Optional[UUID] = None,
+        current_user_role: Optional[UserRole] = None,
     ) -> NeedsListResponseDTO:
         async with self.session_maker() as session:
-            await self._get_shelter_or_raise(session, shelter_id)
+            shelter = await self._get_shelter_or_raise(session, shelter_id)
+            is_shelter_manager = (
+                current_user_role == UserRole.MANAGER
+                and current_user_id is not None
+                and shelter.manager_id == str(current_user_id)
+            )
+            only_not_full = not is_shelter_manager
             needs, total = await self.repo.get_shelter_needs(
                 session,
                 shelter_id,
@@ -110,10 +119,12 @@ class NeedService:
                 priority=priority,
                 page=page,
                 limit=limit,
+                only_not_full=only_not_full,
             )
             categories = await self.repo.get_shelter_need_categories(
                 session,
                 shelter_id,
+                only_not_full=only_not_full,
             )
             return NeedsListResponseDTO(
                 needs=[NeedResponseDTO.model_validate(need) for need in needs],
