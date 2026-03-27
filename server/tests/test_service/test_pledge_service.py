@@ -1061,3 +1061,59 @@ async def test_update_pledge_status_no_notification_when_citizen_not_found(
 
     mock_notification_service.send_whatsapp_message.assert_not_awaited()
 
+
+# ------------------------------
+# update_pledge_status — missing invalid transition paths
+# ------------------------------
+async def test_update_pledge_status_manager_cannot_fulfill_pending(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo
+):
+    """PENDING → FULFILLED is not a valid manager transition (must go PENDING → ACTIVE first)."""
+    shelter_id, need_id, pledge_id, manager_id = uuid4(), uuid4(), uuid4(), uuid4()
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, manager_id)
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, uuid4(), PledgeStatus.PENDING
+    )
+
+    with pytest.raises(InvalidPledgeStatusTransitionException):
+        await pledge_service.update_pledge_status(
+            shelter_id, need_id, pledge_id, PledgeStatus.FULFILLED, manager_id, UserRole.MANAGER
+        )
+
+
+async def test_update_pledge_status_citizen_cannot_cancel_fulfilled(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo
+):
+    """FULFILLED → CANCELLED is not valid — the pledge is already done."""
+    shelter_id, need_id, pledge_id, citizen_id = uuid4(), uuid4(), uuid4(), uuid4()
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, uuid4())
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, citizen_id, PledgeStatus.FULFILLED
+    )
+
+    with pytest.raises(InvalidPledgeStatusTransitionException):
+        await pledge_service.update_pledge_status(
+            shelter_id, need_id, pledge_id, PledgeStatus.CANCELLED, citizen_id, UserRole.CITIZEN
+        )
+
+
+async def test_update_pledge_status_manager_cannot_act_on_fulfilled(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo
+):
+    """FULFILLED is a terminal state — no further transitions are valid for anyone."""
+    shelter_id, need_id, pledge_id, manager_id = uuid4(), uuid4(), uuid4(), uuid4()
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, manager_id)
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, uuid4(), PledgeStatus.FULFILLED
+    )
+
+    with pytest.raises(InvalidPledgeStatusTransitionException):
+        await pledge_service.update_pledge_status(
+            shelter_id, need_id, pledge_id, PledgeStatus.ACTIVE, manager_id, UserRole.MANAGER
+        )

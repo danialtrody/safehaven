@@ -12,7 +12,7 @@ from src.dto.user_dto import UpdateProfileResponseDTO, BlockUserResponseDTO
 from src.dto.shelter_dto import ShelterResponseDTO
 from src.models.user_model import User, UserRole
 from src.models.shelter_model import ShelterStatus
-from src.exceptions import PermissionDeniedException, UserNotFoundException
+from src.exceptions import PermissionDeniedException, UserNotFoundException, ShelterNotFoundException
 
 # ------------------------------
 # Shared dummy data
@@ -199,5 +199,32 @@ def test_block_manager_target_returns_403(client_as_manager, mock_service):
     )
 
     assert response.status_code == 403
+
+
+def test_block_user_shelter_not_found_returns_404(client_as_manager, mock_service):
+    mock_service.set_block_status.side_effect = ShelterNotFoundException("Shelter not found.")
+
+    response = client_as_manager.patch(
+        f"/users/{_target_user_id}/block", json={"is_blocked": True}
+    )
+
+    assert response.status_code == 404
+
+
+def test_unblock_user_success_as_manager(client_as_manager, mock_service):
+    mock_service.set_block_status.return_value = BlockUserResponseDTO(
+        id=_target_user_id,
+        full_name="Target User",
+        phone_number="+9876543210",
+        role="CITIZEN",
+    )
+
+    response = client_as_manager.patch(
+        f"/users/{_target_user_id}/block", json={"is_blocked": False}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["full_name"] == "Target User"
+    mock_service.set_block_status.assert_awaited_once()
 
 
