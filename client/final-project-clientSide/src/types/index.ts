@@ -154,6 +154,7 @@ export interface PledgeResponse {
   id: string;
   citizen_id: string;
   need_id: string;
+  need_title?: string;
   quantity: number;
   status: PledgeStatus;
   deadline: string;

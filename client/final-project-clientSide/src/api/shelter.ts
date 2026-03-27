@@ -24,8 +24,8 @@ export const shelterApi = {
     return res.data;
   },
 
-  async getPledgedShelters(): Promise<ShelterResponse[]> {
-    const res = await api.get<ShelterResponse[]>('/shelters/self/pledged-shelters');
+  async getPledgedShelters(): Promise<SheltersListResponse> {
+    const res = await api.get<SheltersListResponse>('/shelters/self/pledged-shelters');
     return res.data;
   },
 

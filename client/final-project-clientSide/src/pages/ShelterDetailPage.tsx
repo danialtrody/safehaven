@@ -1,6 +1,6 @@
 import { Box, Button, Paper } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
-import { useShelter } from "../hooks/useShelter";
+import { useShelter } from "../hooks/useShelters";
 import { useAuth } from "../context/AuthContext";
 import ShelterInfo from "../components/ShelterInfo";
 import BackToDaDashboard from "../components/buttons/BackToDashboard";

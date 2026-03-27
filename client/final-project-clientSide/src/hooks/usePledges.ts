@@ -82,7 +82,5 @@ export function useShelterPledgesInfinite(shelterId: string | undefined, status?
   const loadMore = () => {
     if (!loading && hasMore) setPage((p) => p + 1);
   };
-  console.log("dd")
-
   return { pledges, loading, error, hasMore, loadMore };
 }

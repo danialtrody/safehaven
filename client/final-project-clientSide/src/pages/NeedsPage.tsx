@@ -1,7 +1,7 @@
 import { Box, Button, Typography, CircularProgress, Alert } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useShelter } from '../hooks/useShelter';
+import { useShelter } from '../hooks/useShelters';
 import NeedsList from '../components/NeedsList';
 
 export default function NeedsPage() {
