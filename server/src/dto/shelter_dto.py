@@ -58,6 +58,17 @@ class SheltersListResponseDTO(BaseModel):
     total: int
 
 
+class PledgedShelterResponseDTO(ShelterResponseDTO):
+    is_blocked: bool
+
+
+class PledgedSheltersListResponseDTO(BaseModel):
+    shelters: List[PledgedShelterResponseDTO]
+    page: int
+    limit: int
+    total: int
+
+
 # ------------------------------
 # Update Shelter Request
 # ------------------------------

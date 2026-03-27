@@ -213,3 +213,8 @@ export interface ContributorsListResponse {
 export interface BlockUserRequest {
   is_blocked: boolean;
 }
+
+export interface PledgeStatusResponse {
+  id: string;
+  status: PledgeStatus;
+}

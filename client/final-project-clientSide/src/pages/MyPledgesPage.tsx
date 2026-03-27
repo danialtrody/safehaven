@@ -1,16 +1,21 @@
-import { Box, Button, Typography, CircularProgress, Alert } from '@mui/material';
+import { useState } from 'react';
+import { Box, Button, Typography, CircularProgress, Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelters';
-import { useMyPledges } from '../hooks/usePledges';
-
+import { useMyPledgesInfinite } from '../hooks/usePledges';
 import PledgesList from '../components/PledgesList';
+import type { PledgeStatus } from '../types';
+
+const STATUSES: PledgeStatus[] = ['ACTIVE', 'PENDING', 'FULFILLED', 'CANCELLED', 'DECLINED', 'EXPIRED'];
 
 export default function MyPledgesPage() {
   const { shelterId } = useParams<{ shelterId: string }>();
   const navigate = useNavigate();
+  const [statusFilter, setStatusFilter] = useState<PledgeStatus | undefined>(undefined);
+
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(shelterId);
-  const { pledges, loading: pledgesLoading, error: pledgesError } = useMyPledges(shelterId);
+  const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore, updatePledge } = useMyPledgesInfinite(shelterId, statusFilter);
 
   if (shelterLoading) {
     return (
@@ -40,11 +45,33 @@ export default function MyPledgesPage() {
       <Typography variant="h5" fontWeight={800} gutterBottom>
         My Pledges
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {shelter.name}
       </Typography>
 
-      <PledgesList pledges={pledges} loading={pledgesLoading} error={pledgesError} />
+      <ToggleButtonGroup
+        value={statusFilter ?? 'ALL'}
+        exclusive
+        size="small"
+        sx={{ flexWrap: 'wrap', mb: 2 }}
+        onChange={(_, val) => setStatusFilter(val === 'ALL' ? undefined : val as PledgeStatus)}
+      >
+        <ToggleButton value="ALL">All</ToggleButton>
+        {STATUSES.map((s) => (
+          <ToggleButton key={s} value={s}>{s}</ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+
+      <PledgesList
+        pledges={pledges}
+        loading={pledgesLoading}
+        error={pledgesError}
+        hasMore={hasMore}
+        onLoadMore={loadMore}
+        role="CITIZEN"
+        shelterId={shelterId}
+        onStatusUpdated={updatePledge}
+      />
     </Box>
   );
 }

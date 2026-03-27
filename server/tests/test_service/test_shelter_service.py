@@ -10,6 +10,7 @@ from src.models.shelter_model import Shelter, ShelterStatus
 from src.dto.shelter_dto import (
     AddressDTO,
     CreateShelterRequestDTO,
+    PledgedSheltersListResponseDTO,
     SheltersListResponseDTO,
     ShelterResponseDTO,
     UpdateAddressDTO,
@@ -162,7 +163,8 @@ async def test_get_shelters_where_citizen_has_pledges(shelter_service, mock_repo
     shelter_id = uuid4()
     mock_repo.get_shelters_where_citizen_has_pledges.return_value = (
         [
-            Shelter(
+            (
+                Shelter(
                 id=shelter_id,
                 name="Shelter A",
                 street="Main St",
@@ -177,6 +179,8 @@ async def test_get_shelters_where_citizen_has_pledges(shelter_service, mock_repo
                 pet_friendly=False,
                 opening_hours="9-5",
                 manager_id=str(uuid4()),
+                ),
+                True,
             )
         ],
         1,
@@ -184,8 +188,9 @@ async def test_get_shelters_where_citizen_has_pledges(shelter_service, mock_repo
 
     result = await shelter_service.get_shelters_where_citizen_has_pledges(citizen_id)
 
-    assert isinstance(result, SheltersListResponseDTO)
+    assert isinstance(result, PledgedSheltersListResponseDTO)
     assert len(result.shelters) == 1
+    assert result.shelters[0].is_blocked is True
     assert result.total == 1
     mock_repo.get_shelters_where_citizen_has_pledges.assert_awaited_once_with(
         ANY,
