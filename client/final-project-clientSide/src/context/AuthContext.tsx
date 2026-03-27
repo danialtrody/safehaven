@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import type { LoginResponse } from "../types";
+import { setUnauthorizedCallback } from "../api/authCallback";
 
 interface AuthContextValue {
   user: LoginResponse | null;
@@ -25,6 +27,7 @@ function loadUser(): LoginResponse | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<LoginResponse | null>(loadUser);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (user) {
@@ -33,6 +36,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem(STORAGE_KEY);
     }
   }, [user]);
+
+  useEffect(() => {
+    setUnauthorizedCallback(() => {
+      setUser(null);
+      navigate("/login");
+    });
+  }, [navigate]);
 
   const login = (userData: LoginResponse) => {
     setUser(userData);
