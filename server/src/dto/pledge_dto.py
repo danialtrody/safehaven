@@ -35,6 +35,7 @@ class PledgeResponseDTO(BaseModel):
     deadline: date
     full_name: str = Field(validation_alias=AliasPath("citizen", "full_name"))
     phone_number: str = Field(validation_alias=AliasPath("citizen", "phone_number"))
+    need_title: str = Field(validation_alias=AliasPath("need", "title"))
 
 
 # ------------------------------

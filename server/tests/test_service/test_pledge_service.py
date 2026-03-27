@@ -143,6 +143,7 @@ async def test_create_pledge_success(
         status=PledgeStatus.ACTIVE,
         deadline=valid_pledge_dto.deadline,
         citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+        need=SimpleNamespace(title="Need"),
     )
 
     result = await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
@@ -194,6 +195,7 @@ async def test_create_pledge_with_overflow(
             status=PledgeStatus.ACTIVE,
             deadline=valid_pledge_dto.deadline,
             citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+            need=SimpleNamespace(title="Need"),
         ),
         SimpleNamespace(
             id=str(uuid4()),
@@ -203,6 +205,7 @@ async def test_create_pledge_with_overflow(
             status=PledgeStatus.PENDING,
             deadline=valid_pledge_dto.deadline,
             citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+            need=SimpleNamespace(title="Need"),
         ),
     ]
 
@@ -333,6 +336,7 @@ async def test_get_shelter_pledges_for_management_success(
                 status=PledgeStatus.ACTIVE,
                 deadline=future,
                 citizen=SimpleNamespace(full_name="Citizen", phone_number="0500000000"),
+                need=SimpleNamespace(title="Need"),
             )
         ],
         1,
@@ -429,6 +433,7 @@ async def test_get_my_pledges_for_shelter_success(
                 status=PledgeStatus.ACTIVE,
                 deadline=future,
                 citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+                need=SimpleNamespace(title="Need"),
             )
         ],
         1,
