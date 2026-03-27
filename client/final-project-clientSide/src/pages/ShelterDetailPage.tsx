@@ -7,7 +7,7 @@ import BackToDaDashboard from "../components/buttons/BackToDashboard";
 
 import CircularLoading from "../components/loading/CircularLoading";
 import ErrorMessage from "../components/errors/ErrorMessage";
-import ShelterManagerStatus from "../components/shelter/shelterManagerStatus";
+import ShelterManagerStatus from "../components/shelter/ShelterManagerStatus"
 
 
 export default function ShelterDetailPage() {

@@ -36,7 +36,7 @@ export interface ShelterWithPledges {
 }
 
 
-const INFINITE_LIMIT = 6;
+const INFINITE_LIMIT = 5;
 
 export function useShelterPledgesInfinite(shelterId: string | undefined, status?: PledgeStatus) {
   const [pledges, setPledges] = useState<PledgeResponse[]>([]);

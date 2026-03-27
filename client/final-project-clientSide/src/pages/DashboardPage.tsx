@@ -1,12 +1,13 @@
 import { Box, Typography, Paper, Chip, Alert, Button, CircularProgress } from '@mui/material';
 import { HomeWork, Person, CheckCircleOutline, Refresh } from '@mui/icons-material';
 import { useAuth } from '../context/AuthContext';
-import { useShelters } from '../hooks/useShelters';
+import { usePledgedShelters } from '../hooks/useShelters';
 import ManagePledgesPage from './ManagerPledgesPage';
+import SheltersList from '../components/SheltersList';
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
-  const { loading, error, refetch } = useShelters();
+  const { shelters, loading, error, refetch } = usePledgedShelters();
 
   if (!user) return null;
 
@@ -48,9 +49,8 @@ export default function DashboardPage() {
 
           <>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
-              You are registered as a citizen. You can browse and request shelters.
+              Shelters you have pledged to:
             </Typography>
-            
 
             {loading && (
               <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -71,6 +71,12 @@ export default function DashboardPage() {
                   Try Again
                 </Button>
               </Box>
+            )}
+            {!loading && !error && shelters.length === 0 && (
+              <Alert severity="info">You have not pledged to any shelter yet.</Alert>
+            )}
+            {!loading && !error && shelters.length > 0 && (
+              <SheltersList shelters={shelters} />
             )}
           </>
         )}

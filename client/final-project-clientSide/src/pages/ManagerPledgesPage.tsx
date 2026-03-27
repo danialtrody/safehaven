@@ -20,6 +20,7 @@ export default function ManagePledgesPage() {
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(id);
   const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore } = useShelterPledgesInfinite(id, statusFilter);
   const { needs } = useNeeds(id);
+  console.log(needs)
 
 
   if (shelterLoading) {

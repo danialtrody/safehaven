@@ -123,7 +123,7 @@ export default function MobileDrawer({
               {user?.role === "CITIZEN" && (
                 <Button
                   component={Link}
-                  to="/my-pledges"
+                  to="/shelters/:shelterId/pledges"
                   variant="contained"
                   size="small"
                   fullWidth
