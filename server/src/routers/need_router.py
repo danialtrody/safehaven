@@ -30,7 +30,7 @@ async def get_shelter_needs(
     priority: Optional[NeedPriority] = Query(default=None),
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
-    _: User = Depends(get_authenticated_user_by_jwt),
+    current_user: User = Depends(get_authenticated_user_by_jwt),
     service: NeedService = Depends(get_need_service),
 ):
     try:
@@ -40,6 +40,8 @@ async def get_shelter_needs(
             priority=priority,
             page=page,
             limit=limit,
+            current_user_id=UUID(current_user.id),
+            current_user_role=current_user.role,
         )
     except ShelterNotFoundException as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))

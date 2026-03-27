@@ -14,6 +14,7 @@ from src.exceptions import (
 from src.models.category_model import Category
 from src.models.shelter_model import Shelter, ShelterStatus
 from src.models.need_model import NeedPriority
+from src.models.user_model import UserRole
 from src.dto.need_dto import (
     CreateNeedRequestDTO,
     UpdateNeedRequestDTO,
@@ -209,10 +210,12 @@ async def test_get_shelter_needs_success(need_service, mock_need_repo, mock_shel
         priority=None,
         page=1,
         limit=20,
+        only_not_full=True,
     )
     mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
         ANY,
         shelter_id,
+        only_not_full=True,
     )
 
 
@@ -261,10 +264,12 @@ async def test_get_shelter_needs_with_filters(need_service, mock_need_repo, mock
         priority=NeedPriority.HIGH,
         page=2,
         limit=10,
+        only_not_full=True,
     )
     mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
         ANY,
         shelter_id,
+        only_not_full=True,
     )
 
 
@@ -287,10 +292,45 @@ async def test_get_shelter_needs_multiple_categories(need_service, mock_need_rep
         priority=None,
         page=1,
         limit=20,
+        only_not_full=True,
     )
     mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
         ANY,
         shelter_id,
+        only_not_full=True,
+    )
+
+
+async def test_get_shelter_needs_as_shelter_manager_returns_all(
+    need_service, mock_need_repo, mock_shelter_repo
+):
+    shelter_id = uuid4()
+    manager_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.get_shelter_needs.return_value = ([], 0)
+    mock_need_repo.get_shelter_need_categories.return_value = []
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    await need_service.get_shelter_needs(
+        shelter_id,
+        current_user_id=manager_id,
+        current_user_role=UserRole.MANAGER,
+    )
+
+    mock_need_repo.get_shelter_needs.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+        category_ids=None,
+        priority=None,
+        page=1,
+        limit=20,
+        only_not_full=False,
+    )
+    mock_need_repo.get_shelter_need_categories.assert_awaited_once_with(
+        ANY,
+        shelter_id,
+        only_not_full=False,
     )
 
 
