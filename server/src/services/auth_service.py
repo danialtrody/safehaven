@@ -174,4 +174,5 @@ def get_auth_service() -> AuthService:
         repo=get_user_repository(),
         shelter_repo=get_shelter_repository(),
         jwt_secret=os.getenv("JWT_SECRET"),
+        jwt_expire_minutes=int(os.getenv("JWT_EXPIRE_MINUTES")),
     )
