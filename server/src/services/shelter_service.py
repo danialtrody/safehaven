@@ -10,6 +10,8 @@ from src.dto.shelter_dto import (
     UpdateShelterRequestDTO,
     ShelterResponseDTO,
     SheltersListResponseDTO,
+    PledgedShelterResponseDTO,
+    PledgedSheltersListResponseDTO,
 )
 from src.database import async_session_maker
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
@@ -70,16 +72,24 @@ class ShelterService:
         citizen_id: UUID,
         page: int = 1,
         limit: int = 20,
-    ) -> SheltersListResponseDTO:
+    ) -> PledgedSheltersListResponseDTO:
         async with self.session_maker() as session:
-            shelters, total = await self.repo.get_shelters_where_citizen_has_pledges(
+            shelter_rows, total = await self.repo.get_shelters_where_citizen_has_pledges(
                 session,
                 citizen_id,
                 page=page,
                 limit=limit,
             )
-            return SheltersListResponseDTO(
-                shelters=[ShelterResponseDTO.model_validate(s) for s in shelters],
+            return PledgedSheltersListResponseDTO(
+                shelters=[
+                    PledgedShelterResponseDTO.model_validate(
+                        {
+                            **ShelterResponseDTO.model_validate(shelter).model_dump(),
+                            "is_blocked": is_blocked,
+                        }
+                    )
+                    for shelter, is_blocked in shelter_rows
+                ],
                 page=page,
                 limit=limit,
                 total=total,

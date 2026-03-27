@@ -2,7 +2,13 @@ from uuid import UUID
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from src.services.shelter_service import ShelterService, get_shelter_service
-from src.dto.shelter_dto import CreateShelterRequestDTO, UpdateShelterRequestDTO, ShelterResponseDTO, SheltersListResponseDTO
+from src.dto.shelter_dto import (
+    CreateShelterRequestDTO,
+    UpdateShelterRequestDTO,
+    ShelterResponseDTO,
+    SheltersListResponseDTO,
+    PledgedSheltersListResponseDTO,
+)
 from src.models.shelter_model import ShelterStatus
 from src.dependencies.auth import require_role
 from src.models.user_model import User, UserRole
@@ -32,7 +38,7 @@ async def get_shelters(
 # ------------------------------
 # GET /shelters/self/pledged-shelters — CITIZEN only (shelters where I have pledges)
 # ------------------------------
-@router.get("/self/pledged-shelters", response_model=SheltersListResponseDTO)
+@router.get("/self/pledged-shelters", response_model=PledgedSheltersListResponseDTO)
 async def get_shelters_where_i_have_pledges(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=20, ge=1, le=100),
