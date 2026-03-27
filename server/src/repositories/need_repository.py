@@ -1,13 +1,14 @@
 import uuid
 from functools import lru_cache
-from typing import Optional
+from typing import Literal, Optional
 
-from sqlalchemy import select
+from sqlalchemy import delete, exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.repositories.base_repository import BaseRepository
 from src.models.category_model import Category
 from src.models.need_model import Need, NeedPriority
+from src.models.pledge_model import Pledge
 
 
 class NeedRepository(BaseRepository[Need]):
@@ -64,6 +65,43 @@ class NeedRepository(BaseRepository[Need]):
         )
         result = await session.execute(query)
         return list(result.scalars().all())
+
+    async def delete_need_if_no_pledges(
+        self,
+        session: AsyncSession,
+        shelter_id: uuid.UUID,
+        need_id: uuid.UUID,
+    ) -> Literal["deleted", "not_found", "has_pledges"]:
+        """Hard-delete the need only if no row exists in pledges for this need_id.
+
+        Uses a single DELETE ... WHERE NOT EXISTS (subquery); if no row was removed,
+        distinguishes missing/wrong shelter from blocked-by-pledges with one SELECT.
+        """
+        pledge_exists = exists(
+            select(Pledge.id).where(Pledge.need_id == str(need_id))
+        )
+        delete_stmt = (
+            delete(Need)
+            .where(
+                Need.id == str(need_id),
+                Need.shelter_id == str(shelter_id),
+                ~pledge_exists,
+            )
+        )
+        result = await session.execute(delete_stmt)
+        await session.flush()
+        if result.rowcount > 0:
+            return "deleted"
+
+        still_there = await session.execute(
+            select(Need.id).where(
+                Need.id == str(need_id),
+                Need.shelter_id == str(shelter_id),
+            )
+        )
+        if still_there.scalar_one_or_none() is None:
+            return "not_found"
+        return "has_pledges"
 
 
 @lru_cache

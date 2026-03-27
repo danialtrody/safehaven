@@ -11,6 +11,7 @@ from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
 router = APIRouter(prefix="/shelters", tags=["Shelters"])
 _require_manager = require_role(UserRole.MANAGER)
+_require_citizen = require_role(UserRole.CITIZEN)
 
 
 # ------------------------------
@@ -26,6 +27,23 @@ async def get_shelters(
     service: ShelterService = Depends(get_shelter_service),
 ):
     return await service.get_shelters(city=city, status=shelter_status, wheelchair=wheelchair, page=page, limit=limit)
+
+
+# ------------------------------
+# GET /shelters/self/pledged-shelters — CITIZEN only (shelters where I have pledges)
+# ------------------------------
+@router.get("/self/pledged-shelters", response_model=SheltersListResponseDTO)
+async def get_shelters_where_i_have_pledges(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100),
+    current_user: User = Depends(_require_citizen),
+    service: ShelterService = Depends(get_shelter_service),
+):
+    return await service.get_shelters_where_citizen_has_pledges(
+        UUID(current_user.id),
+        page=page,
+        limit=limit,
+    )
 
 
 # ------------------------------

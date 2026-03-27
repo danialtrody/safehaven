@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from src.services.need_service import NeedService
 from src.exceptions import (
     CategoryNotFoundException,
+    NeedHasPledgesException,
     PermissionDeniedException,
     ShelterNotFoundException,
 )
@@ -501,3 +502,59 @@ async def test_update_need_race_delete_returns_not_found(
             manager_id,
             UpdateNeedRequestDTO(title="Updated title"),
         )
+
+
+async def test_delete_need_success(need_service, mock_need_repo, mock_shelter_repo):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.delete_need_if_no_pledges.return_value = "deleted"
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    await need_service.delete_need(shelter_id, need_id, manager_id)
+
+    mock_need_repo.delete_need_if_no_pledges.assert_awaited_once_with(ANY, shelter_id, need_id)
+
+
+async def test_delete_need_has_pledges(need_service, mock_need_repo, mock_shelter_repo):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.delete_need_if_no_pledges.return_value = "has_pledges"
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    with pytest.raises(NeedHasPledgesException):
+        await need_service.delete_need(shelter_id, need_id, manager_id)
+
+
+async def test_delete_need_not_found(need_service, mock_need_repo, mock_shelter_repo):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.delete_need_if_no_pledges.return_value = "not_found"
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    from src.exceptions import NeedNotFoundException
+
+    with pytest.raises(NeedNotFoundException):
+        await need_service.delete_need(shelter_id, need_id, manager_id)
+
+
+async def test_delete_need_permission_denied(need_service, mock_need_repo, mock_shelter_repo):
+    manager_id = uuid4()
+    shelter_id = uuid4()
+    need_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(uuid4()))
+    need_service.repo = mock_need_repo
+    need_service.shelter_repo = mock_shelter_repo
+
+    with pytest.raises(PermissionDeniedException):
+        await need_service.delete_need(shelter_id, need_id, manager_id)
+
+    mock_need_repo.delete_need_if_no_pledges.assert_not_awaited()
