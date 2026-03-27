@@ -170,6 +170,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         today = date.today()
         result = await session.execute(
             select(Pledge, Need.shelter_id)
+            .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
             .join(Need, Pledge.need_id == Need.id)
             .where(
                 Pledge.status.in_([PledgeStatus.ACTIVE, PledgeStatus.PENDING]),

@@ -52,13 +52,19 @@ def mock_need_repo():
     return AsyncMock()
 
 @pytest.fixture
-def user_service(mock_repo, mock_shelter_repo, mock_shelter_block_repo, mock_pledge_repo, mock_need_repo, mock_session_maker):
+def mock_notification_service():
+    return AsyncMock()
+
+
+@pytest.fixture
+def user_service(mock_repo, mock_shelter_repo, mock_shelter_block_repo, mock_pledge_repo, mock_need_repo, mock_notification_service, mock_session_maker):
     return UserService(
         repo=mock_repo,
         shelter_repo=mock_shelter_repo,
         shelter_block_repo=mock_shelter_block_repo,
         pledge_repo=mock_pledge_repo,
         need_repo=mock_need_repo,
+        notification_service=mock_notification_service,
         session_maker=mock_session_maker,
     )
 
@@ -131,7 +137,7 @@ async def test_set_block_status_block_success(user_service, mock_repo, mock_shel
     mock_shelter_block_repo.unblock.assert_not_awaited()
 
 
-async def test_set_block_status_expires_pending_pledges(
+async def test_set_block_status_cancels_pending_pledges(
     user_service, mock_repo, mock_pledge_repo, mock_need_repo
 ):
     mock_repo.get_by_id.return_value = existing_user
@@ -146,10 +152,10 @@ async def test_set_block_status_expires_pending_pledges(
     mock_pledge_repo.set_status.assert_awaited_once()
     _, pledge_id, status = mock_pledge_repo.set_status.call_args[0]
     assert pledge_id == uuid.UUID(pending_pledge.id)
-    assert status == PledgeStatus.EXPIRED
+    assert status == PledgeStatus.CANCELLED
     mock_need_repo.update.assert_not_awaited()
 
-async def test_set_block_status_expires_active_pledges(
+async def test_set_block_status_cancels_active_pledges(
     user_service, mock_repo, mock_pledge_repo, mock_need_repo, mock_shelter_block_repo
 ):
     mock_repo.get_by_id.return_value = existing_user
@@ -165,7 +171,7 @@ async def test_set_block_status_expires_active_pledges(
     mock_pledge_repo.set_status.assert_awaited_once()
     _, pledge_id, status = mock_pledge_repo.set_status.call_args[0]
     assert pledge_id == uuid.UUID(active_pledge.id)
-    assert status == PledgeStatus.EXPIRED
+    assert status == PledgeStatus.CANCELLED
     mock_need_repo.update.assert_awaited_once()
 
 
@@ -203,5 +209,74 @@ async def test_set_block_status_on_manager_raises_permission_denied(user_service
 
     with pytest.raises(PermissionDeniedException):
         await user_service.set_block_status(existing_user_id, existing_shelter_id, block_dto)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Notification tests
+# ──────────────────────────────────────────────────────────────────────────────
+
+async def test_block_sends_citizen_and_manager_notifications(
+    user_service, mock_repo, mock_notification_service
+):
+    mock_repo.get_by_id.return_value = existing_user  # citizen + manager same mock
+
+    await user_service.set_block_status(
+        existing_user_id, existing_shelter_id, BlockUserRequestDTO(is_blocked=True)
+    )
+
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_unblock_sends_citizen_and_manager_notifications(
+    user_service, mock_repo, mock_notification_service
+):
+    mock_repo.get_by_id.return_value = existing_user
+
+    await user_service.set_block_status(
+        existing_user_id, existing_shelter_id, BlockUserRequestDTO(is_blocked=False)
+    )
+
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_block_citizen_notification_mentions_shelter(
+    user_service, mock_repo, mock_notification_service
+):
+    mock_repo.get_by_id.return_value = existing_user
+
+    await user_service.set_block_status(
+        existing_user_id, existing_shelter_id, BlockUserRequestDTO(is_blocked=True)
+    )
+
+    # first call is to the citizen — check it mentions blocking
+    first_call_message = mock_notification_service.send_whatsapp_message.call_args_list[0].args[1]
+    assert "blocked" in first_call_message.lower()
+
+
+async def test_unblock_citizen_notification_mentions_unblocked(
+    user_service, mock_repo, mock_notification_service
+):
+    mock_repo.get_by_id.return_value = existing_user
+
+    await user_service.set_block_status(
+        existing_user_id, existing_shelter_id, BlockUserRequestDTO(is_blocked=False)
+    )
+
+    first_call_message = mock_notification_service.send_whatsapp_message.call_args_list[0].args[1]
+    assert "unblocked" in first_call_message.lower()
+
+
+async def test_block_no_manager_notification_when_manager_not_found(
+    user_service, mock_repo, mock_notification_service
+):
+    # first get_by_id → citizen, second → manager not found
+    mock_repo.get_by_id.side_effect = [existing_user, None]
+
+    await user_service.set_block_status(
+        existing_user_id, existing_shelter_id, BlockUserRequestDTO(is_blocked=True)
+    )
+
+    # only citizen notified
+    assert mock_notification_service.send_whatsapp_message.await_count == 1
 
 

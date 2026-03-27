@@ -56,7 +56,25 @@ def mock_shelter_block_repo():
     return repo
 
 @pytest.fixture
-def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_shelter_block_repo, mock_user_repo):
+def mock_notification_service():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_user_repo():
+    repo = AsyncMock()
+    repo.get_by_id.return_value = User(
+        id=str(uuid4()),
+        full_name="Test Citizen",
+        phone_number="0500000000",
+        password_hash="hash",
+        role=UserRole.CITIZEN,
+    )
+    return repo
+
+
+@pytest.fixture
+def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_shelter_block_repo, mock_user_repo, mock_notification_service):
     session = AsyncMock()
     session.__aenter__ = AsyncMock(return_value=session)
     session.begin = MagicMock(return_value=AsyncMock())
@@ -66,6 +84,7 @@ def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_she
         shelter_repo=mock_shelter_repo,
         shelter_block_repo=mock_shelter_block_repo,
         user_repo=mock_user_repo,
+        notification_service=mock_notification_service,
         session_maker=MagicMock(return_value=session),
     )
 
@@ -114,6 +133,7 @@ async def test_create_pledge_success(
 ):
     citizen_id = uuid4()
     shelter_id = uuid4()
+    manager_id = uuid4()
     need_id = uuid4()
 
     pledge_service.user_repo.get_by_id.return_value = User(
@@ -123,7 +143,9 @@ async def test_create_pledge_success(
         password_hash="hash",
         role=UserRole.CITIZEN,
     )
-    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Test Shelter"
+    )
     mock_need_repo.get_by_id_for_update.return_value = Need(
         id=str(need_id),
         title="Need",
@@ -165,6 +187,7 @@ async def test_create_pledge_with_overflow(
     shelter_id = uuid4()
     need_id = uuid4()
     citizen_id = uuid4()
+    manager_id = uuid4()
 
     pledge_service.user_repo.get_by_id.return_value = User(
         id=str(citizen_id),
@@ -173,7 +196,9 @@ async def test_create_pledge_with_overflow(
         password_hash="hash",
         role=UserRole.CITIZEN,
     )
-    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Test Shelter"
+    )
     mock_need_repo.get_by_id_for_update.return_value = Need(
         id=str(need_id),
         title="Need",
@@ -462,11 +487,11 @@ async def test_get_my_pledges_for_shelter_shelter_not_found(
 # Helpers for update_pledge_status
 # ------------------------------
 def _make_shelter(shelter_id, manager_id):
-    return SimpleNamespace(id=str(shelter_id), manager_id=str(manager_id))
+    return SimpleNamespace(id=str(shelter_id), manager_id=str(manager_id), name="Test Shelter")
 
 
 def _make_need(need_id, shelter_id):
-    return SimpleNamespace(id=str(need_id), shelter_id=str(shelter_id))
+    return SimpleNamespace(id=str(need_id), shelter_id=str(shelter_id), title="Water bottles")
 
 
 def _make_pledge(pledge_id, need_id, citizen_id, status, quantity=3):
@@ -737,6 +762,8 @@ async def test_expire_overdue_pledges_active_pledge(
         need_id=str(need_id),
         quantity=3,
         status=PledgeStatus.ACTIVE,
+        citizen=None,
+        need=None,
     )
     mock_pledge_repo.get_active_expired_pledges.return_value = [(pledge, str(shelter_id))]
 
@@ -757,6 +784,8 @@ async def test_expire_overdue_pledges_pending_pledge(
         need_id=str(need_id),
         quantity=3,
         status=PledgeStatus.PENDING,
+        citizen=None,
+        need=None,
     )
     mock_pledge_repo.get_active_expired_pledges.return_value = [(pledge, str(shelter_id))]
 
@@ -766,15 +795,267 @@ async def test_expire_overdue_pledges_pending_pledge(
     mock_pledge_repo.set_status.assert_awaited_once_with(ANY, pledge_id, PledgeStatus.DECLINED)
     mock_need_repo.update.assert_not_awaited()  # PENDING → DECLINED has no quantity side-effects
 
-@pytest.fixture
-def mock_user_repo():
-    repo = AsyncMock()
-    repo.get_by_id.return_value = User(
-        id=str(uuid4()),
-        full_name="Test Citizen",
-        phone_number="0500000000",
+# ──────────────────────────────────────────────────────────────────────────────
+# Notification tests
+# ──────────────────────────────────────────────────────────────────────────────
+
+async def test_create_pledge_sends_citizen_and_manager_notifications(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_notification_service
+):
+    citizen_id = uuid4()
+    shelter_id = uuid4()
+    manager_id = uuid4()
+    need_id = uuid4()
+
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(citizen_id),
+        full_name="Jane Citizen",
+        phone_number="0501111111",
         password_hash="hash",
         role=UserRole.CITIZEN,
     )
-    return repo
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Main Shelter"
+    )
+    mock_need_repo.get_by_id_for_update.return_value = Need(
+        id=str(need_id),
+        title="Blankets",
+        description="desc",
+        category_id=str(uuid4()),
+        shelter_id=str(shelter_id),
+        quantity_needed=10,
+        current_quantity=0,
+        quantity_pledged=0,
+        priority=NeedPriority.NORMAL,
+    )
+    mock_pledge_repo.create.return_value = SimpleNamespace(
+        id=str(uuid4()),
+        citizen_id=str(citizen_id),
+        need_id=str(need_id),
+        quantity=5,
+        status=PledgeStatus.ACTIVE,
+        deadline=valid_pledge_dto.deadline,
+        citizen=SimpleNamespace(full_name="Jane Citizen", phone_number="0501111111"),
+    )
+
+    await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
+
+    # one call for citizen, one for manager
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_create_pledge_no_manager_notification_when_manager_missing(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_notification_service
+):
+    citizen_id = uuid4()
+    shelter_id = uuid4()
+    manager_id = uuid4()
+    need_id = uuid4()
+
+    # citizen found, manager not found
+    pledge_service.user_repo.get_by_id.side_effect = [
+        User(id=str(citizen_id), full_name="Jane", phone_number="0501111111",
+             password_hash="hash", role=UserRole.CITIZEN),
+        None,  # manager lookup returns None
+    ]
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Main Shelter"
+    )
+    mock_need_repo.get_by_id_for_update.return_value = Need(
+        id=str(need_id), title="Blankets", description="desc",
+        category_id=str(uuid4()), shelter_id=str(shelter_id),
+        quantity_needed=10, current_quantity=0, quantity_pledged=0,
+        priority=NeedPriority.NORMAL,
+    )
+    mock_pledge_repo.create.return_value = SimpleNamespace(
+        id=str(uuid4()), citizen_id=str(citizen_id), need_id=str(need_id),
+        quantity=5, status=PledgeStatus.ACTIVE, deadline=valid_pledge_dto.deadline,
+        citizen=SimpleNamespace(full_name="Jane", phone_number="0501111111"),
+    )
+
+    await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
+
+    # only citizen notification sent
+    assert mock_notification_service.send_whatsapp_message.await_count == 1
+
+
+async def test_update_pledge_status_manager_approve_sends_notifications(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo, mock_notification_service
+):
+    shelter_id, need_id, pledge_id, manager_id, citizen_id = (
+        uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    )
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, manager_id)
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, citizen_id, PledgeStatus.PENDING
+    )
+
+    await pledge_service.update_pledge_status(
+        shelter_id, need_id, pledge_id, PledgeStatus.ACTIVE, manager_id, UserRole.MANAGER
+    )
+
+    # citizen + manager both notified
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_update_pledge_status_manager_decline_sends_notifications(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo, mock_notification_service
+):
+    shelter_id, need_id, pledge_id, manager_id, citizen_id = (
+        uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    )
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, manager_id)
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, citizen_id, PledgeStatus.PENDING
+    )
+
+    await pledge_service.update_pledge_status(
+        shelter_id, need_id, pledge_id, PledgeStatus.DECLINED, manager_id, UserRole.MANAGER
+    )
+
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_update_pledge_status_citizen_cancel_sends_notifications(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo, mock_notification_service
+):
+    shelter_id, need_id, pledge_id, citizen_id = uuid4(), uuid4(), uuid4(), uuid4()
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, uuid4())
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, citizen_id, PledgeStatus.ACTIVE
+    )
+
+    await pledge_service.update_pledge_status(
+        shelter_id, need_id, pledge_id, PledgeStatus.CANCELLED, citizen_id, UserRole.CITIZEN
+    )
+
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_expire_overdue_pledges_sends_citizen_and_manager_notifications(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_notification_service
+):
+    shelter_id, citizen_id, need_id, pledge_id = uuid4(), uuid4(), uuid4(), uuid4()
+    manager_id = uuid4()
+
+    pledge = SimpleNamespace(
+        id=str(pledge_id),
+        citizen_id=str(citizen_id),
+        need_id=str(need_id),
+        quantity=3,
+        status=PledgeStatus.ACTIVE,
+        citizen=SimpleNamespace(full_name="John Citizen", phone_number="0501234567"),
+        need=SimpleNamespace(title="Food packs"),
+    )
+    mock_pledge_repo.get_active_expired_pledges.return_value = [(pledge, str(shelter_id))]
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Shelter One"
+    )
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(manager_id), full_name="Manager", phone_number="0509999999",
+        password_hash="hash", role=UserRole.MANAGER,
+    )
+
+    await pledge_service.expire_overdue_pledges()
+
+    # citizen + manager notified for the one pledge
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_expire_overdue_pledges_no_notifications_when_citizen_missing(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_notification_service
+):
+    shelter_id, citizen_id, need_id, pledge_id = uuid4(), uuid4(), uuid4(), uuid4()
+
+    pledge = SimpleNamespace(
+        id=str(pledge_id),
+        citizen_id=str(citizen_id),
+        need_id=str(need_id),
+        quantity=3,
+        status=PledgeStatus.ACTIVE,
+        citizen=None,  # no relationship loaded
+        need=None,
+    )
+    mock_pledge_repo.get_active_expired_pledges.return_value = [(pledge, str(shelter_id))]
+
+    await pledge_service.expire_overdue_pledges()
+
+    mock_notification_service.send_whatsapp_message.assert_not_awaited()
+
+
+async def test_update_pledge_status_manager_fulfill_sends_notifications(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo, mock_notification_service
+):
+    shelter_id, need_id, pledge_id, manager_id, citizen_id = (
+        uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    )
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, manager_id)
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, citizen_id, PledgeStatus.ACTIVE
+    )
+
+    await pledge_service.update_pledge_status(
+        shelter_id, need_id, pledge_id, PledgeStatus.FULFILLED, manager_id, UserRole.MANAGER
+    )
+
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_expire_overdue_pledges_pending_declined_sends_notifications(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo, mock_notification_service
+):
+    shelter_id, citizen_id, need_id, pledge_id, manager_id = (
+        uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    )
+
+    pledge = SimpleNamespace(
+        id=str(pledge_id),
+        citizen_id=str(citizen_id),
+        need_id=str(need_id),
+        quantity=2,
+        status=PledgeStatus.PENDING,
+        citizen=SimpleNamespace(full_name="Jane Citizen", phone_number="0501234567"),
+        need=SimpleNamespace(title="Blankets"),
+    )
+    mock_pledge_repo.get_active_expired_pledges.return_value = [(pledge, str(shelter_id))]
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Shelter One"
+    )
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(manager_id), full_name="Manager", phone_number="0509999999",
+        password_hash="hash", role=UserRole.MANAGER,
+    )
+
+    await pledge_service.expire_overdue_pledges()
+
+    assert mock_notification_service.send_whatsapp_message.await_count == 2
+
+
+async def test_update_pledge_status_no_notification_when_citizen_not_found(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo, mock_notification_service
+):
+    shelter_id, need_id, pledge_id, manager_id, citizen_id = (
+        uuid4(), uuid4(), uuid4(), uuid4(), uuid4()
+    )
+
+    mock_shelter_repo.get_by_id.return_value = _make_shelter(shelter_id, manager_id)
+    mock_need_repo.get_by_id_for_update.return_value = _make_need(need_id, shelter_id)
+    mock_pledge_repo.get_pledge_for_need.return_value = _make_pledge(
+        pledge_id, need_id, citizen_id, PledgeStatus.PENDING
+    )
+    pledge_service.user_repo.get_by_id.return_value = None  # both citizen and manager not found
+
+    await pledge_service.update_pledge_status(
+        shelter_id, need_id, pledge_id, PledgeStatus.ACTIVE, manager_id, UserRole.MANAGER
+    )
+
+    mock_notification_service.send_whatsapp_message.assert_not_awaited()
 
