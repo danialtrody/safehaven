@@ -14,6 +14,7 @@ from src.exceptions import (
     ShelterNotFoundException,
     NeedNotFoundException,
     NeedHasPledgesException,
+    CategoryNotFoundException,
 )
 
 # ------------------------------
@@ -230,6 +231,14 @@ def test_create_need_shelter_not_found_returns_404(client_manager, mock_service)
     assert "not found" in response.json()["detail"].lower()
 
 
+def test_create_need_category_not_found_returns_404(client_manager, mock_service):
+    mock_service.create_need.side_effect = CategoryNotFoundException("Category not found.")
+
+    response = client_manager.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
+
+    assert response.status_code == 404
+
+
 def test_create_need_no_auth_returns_401(client_no_auth):
     response = client_no_auth.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
 
@@ -264,6 +273,28 @@ def test_update_need_not_found_returns_404(client_manager, mock_service):
 
     assert response.status_code == 404
     assert "not found" in response.json()["detail"].lower()
+
+
+def test_update_need_shelter_not_found_returns_404(client_manager, mock_service):
+    mock_service.update_need.side_effect = ShelterNotFoundException("Shelter not found.")
+
+    response = client_manager.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}",
+        json=_update_need_payload,
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_need_category_not_found_returns_404(client_manager, mock_service):
+    mock_service.update_need.side_effect = CategoryNotFoundException("Category not found.")
+
+    response = client_manager.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}",
+        json=_update_need_payload,
+    )
+
+    assert response.status_code == 404
 
 
 def test_update_need_permission_denied_returns_403(client_manager, mock_service):
@@ -306,7 +337,31 @@ def test_delete_need_not_found_returns_404(client_manager, mock_service):
     assert response.status_code == 404
 
 
+def test_delete_need_permission_denied_returns_403(client_manager, mock_service):
+    mock_service.delete_need.side_effect = PermissionDeniedException("Not your shelter.")
+
+    response = client_manager.delete(f"/shelters/{_shelter_id}/needs/{_need_id}")
+
+    assert response.status_code == 403
+
+
+def test_delete_need_shelter_not_found_returns_404(client_manager, mock_service):
+    mock_service.delete_need.side_effect = ShelterNotFoundException("Shelter not found.")
+
+    response = client_manager.delete(f"/shelters/{_shelter_id}/needs/{_need_id}")
+
+    assert response.status_code == 404
+
+
 def test_delete_need_no_auth_returns_401(client_no_auth):
     response = client_no_auth.delete(f"/shelters/{_shelter_id}/needs/{_need_id}")
+
+    assert response.status_code == 401
+
+
+def test_update_need_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}", json=_update_need_payload
+    )
 
     assert response.status_code == 401

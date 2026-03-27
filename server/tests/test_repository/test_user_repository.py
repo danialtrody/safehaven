@@ -81,3 +81,36 @@ async def test_update_profile_user_not_found(repo, mock_session):
     assert returned is None
 
 
+# ------------------------------
+# get_by_ids
+# ------------------------------
+async def test_get_by_ids_returns_matching_users(repo, mock_session):
+    users = [make_user(), make_user()]
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = users
+    mock_session.execute.return_value = result
+
+    ids = [str(users[0].id), str(users[1].id)]
+    found = await repo.get_by_ids(mock_session, ids)
+
+    assert found == users
+    mock_session.execute.assert_awaited_once()
+
+
+async def test_get_by_ids_empty_list_returns_empty_without_db_call(repo, mock_session):
+    # The guard `if not user_ids: return []` must short-circuit before hitting DB.
+    found = await repo.get_by_ids(mock_session, [])
+
+    assert found == []
+    mock_session.execute.assert_not_awaited()
+
+
+async def test_get_by_ids_no_matches_returns_empty(repo, mock_session):
+    result = MagicMock()
+    result.scalars.return_value.all.return_value = []
+    mock_session.execute.return_value = result
+
+    found = await repo.get_by_ids(mock_session, [str(uuid.uuid4())])
+
+    assert found == []
+

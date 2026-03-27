@@ -157,3 +157,76 @@ async def test_get_shelter_by_id_not_found(repo, mock_session):
     found = await repo.get_by_id(mock_session, uuid.uuid4())
 
     assert found is None
+
+
+# ------------------------------
+# get_by_manager_id
+# ------------------------------
+async def test_get_by_manager_id_found(repo, mock_session):
+    shelter = make_shelter()
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = shelter
+    mock_session.execute.return_value = result
+
+    found = await repo.get_by_manager_id(mock_session, str(shelter.manager_id))
+
+    assert found is shelter
+    mock_session.execute.assert_awaited_once()
+
+
+async def test_get_by_manager_id_not_found(repo, mock_session):
+    result = MagicMock()
+    result.scalar_one_or_none.return_value = None
+    mock_session.execute.return_value = result
+
+    found = await repo.get_by_manager_id(mock_session, str(uuid.uuid4()))
+
+    assert found is None
+
+
+# ------------------------------
+# get_shelters_where_citizen_has_pledges
+# ------------------------------
+async def test_get_shelters_where_citizen_has_pledges_returns_rows(repo, mock_session):
+    citizen_id = uuid.uuid4()
+    shelter = make_shelter()
+    # First execute: count subquery; second execute: main SELECT with JOIN
+    count_result = MagicMock()
+    count_result.scalar_one.return_value = 1
+    list_result = MagicMock()
+    list_result.all.return_value = [(shelter, False)]
+    mock_session.execute.side_effect = [count_result, list_result]
+
+    rows, total = await repo.get_shelters_where_citizen_has_pledges(mock_session, citizen_id)
+
+    assert total == 1
+    assert len(rows) == 1
+    assert rows[0] == (shelter, False)
+    assert mock_session.execute.await_count == 2
+
+
+async def test_get_shelters_where_citizen_has_pledges_blocked_flag(repo, mock_session):
+    citizen_id = uuid.uuid4()
+    shelter = make_shelter()
+    count_result = MagicMock()
+    count_result.scalar_one.return_value = 1
+    list_result = MagicMock()
+    list_result.all.return_value = [(shelter, True)]  # citizen is blocked at this shelter
+    mock_session.execute.side_effect = [count_result, list_result]
+
+    rows, total = await repo.get_shelters_where_citizen_has_pledges(mock_session, citizen_id)
+
+    assert rows[0] == (shelter, True)
+
+
+async def test_get_shelters_where_citizen_has_pledges_empty(repo, mock_session):
+    count_result = MagicMock()
+    count_result.scalar_one.return_value = 0
+    list_result = MagicMock()
+    list_result.all.return_value = []
+    mock_session.execute.side_effect = [count_result, list_result]
+
+    rows, total = await repo.get_shelters_where_citizen_has_pledges(mock_session, uuid.uuid4())
+
+    assert rows == []
+    assert total == 0
