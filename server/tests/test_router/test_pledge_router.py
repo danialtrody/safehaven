@@ -58,6 +58,7 @@ _pledge_response = PledgesListResponseDTO(
                 "status": PledgeStatus.ACTIVE,
                 "deadline": _future_date,
                 "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                "need": {"title": "Blankets"},
             }
         )
     ]
@@ -95,6 +96,7 @@ _paginated_response = MyShelterPledgesListResponseDTO(
                 "status": PledgeStatus.ACTIVE,
                 "deadline": _future_date,
                 "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                "need": {"title": "Blankets"},
             }
         )
     ],
@@ -205,6 +207,7 @@ def test_create_pledge_with_overflow_returns_two_pledges(client, mock_service):
                     "status": PledgeStatus.ACTIVE,
                     "deadline": _future_date,
                     "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                    "need": {"title": "Blankets"},
                 }
             ),
             PledgeResponseDTO.model_validate(
@@ -216,6 +219,7 @@ def test_create_pledge_with_overflow_returns_two_pledges(client, mock_service):
                     "status": PledgeStatus.PENDING,
                     "deadline": _future_date,
                     "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                    "need": {"title": "Blankets"},
                 }
             ),
         ]
