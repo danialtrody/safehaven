@@ -8,7 +8,7 @@ import PledgesList from '../components/PledgesList';
 import type { PledgeStatus } from '../types';
 import { useAuth } from '../context/AuthContext';
 
-const STATUSES: PledgeStatus[] = ['ACTIVE', 'PENDING', 'FULFILLED', 'CANCELLED', 'EXPIRED'];
+const STATUSES: PledgeStatus[] = ['ACTIVE', 'PENDING', 'FULFILLED', 'CANCELLED', 'EXPIRED', 'DECLINED'];
 
 export default function ManagePledgesPage() {
   const {user} = useAuth()

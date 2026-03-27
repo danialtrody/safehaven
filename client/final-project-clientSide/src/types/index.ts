@@ -84,6 +84,7 @@ export interface ShelterResponse {
   contact_phone: string;
   pet_friendly: boolean;
   opening_hours: string;
+  is_blocked?: boolean;
 }
 
 export interface SheltersListResponse {
@@ -185,6 +186,33 @@ export interface PledgesParams {
 export interface PledgeRequest {
   shelter_id: string;
   need_id: string
+}
+
+// ── Contributors ───────────────────────────────────────────────
+
+export interface ContributorPledgeCounts {
+  active: number;
+  cancelled: number;
+  fulfilled: number;
+  pending: number;
+  declined: number;
+  expired: number;
+}
+
+export interface Contributor {
+  id: string;
+  full_name: string;
+  phone_number: string;
+  is_blocked: boolean;
+  pledge_counts: ContributorPledgeCounts;
+}
+
+export interface ContributorsListResponse {
+  contributors: Contributor[];
+}
+
+export interface BlockUserRequest {
+  is_blocked: boolean;
 }
 
 export interface PledgeStatusResponse {

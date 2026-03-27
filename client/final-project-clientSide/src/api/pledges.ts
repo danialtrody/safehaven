@@ -1,4 +1,5 @@
-import type { CreatePledgeRequest, PaginatedPledgesResponse, PledgeResponse, PledgesListResponse, PledgesParams, PledgeStatus, PledgeStatusResponse } from '../types';
+
+import type { Contributor, ContributorsListResponse, CreatePledgeRequest, PaginatedPledgesResponse, PledgeResponse, PledgesListResponse, PledgesParams, PledgeStatus, PledgeStatusResponse } from '../types';
 
 
 import api from './axiosInstance';
@@ -26,7 +27,12 @@ export const pledgeApi = {
     return res.data;
   },
 
-  
+
+  async getContributors(): Promise<Contributor[]> {
+    const res = await api.get<ContributorsListResponse>('/manager/pledges/contributors');
+    return res.data.contributors;
+  },
+
   async updateStatus(
     shelterId: string,
     needId: string,
@@ -38,5 +44,7 @@ export const pledgeApi = {
       { status }
     );
     return res.data;
+
   },
 };
+

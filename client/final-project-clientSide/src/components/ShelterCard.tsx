@@ -13,6 +13,7 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import PetsIcon from "@mui/icons-material/Pets";
 import AccessibleIcon from "@mui/icons-material/Accessible";
 import PeopleIcon from "@mui/icons-material/People";
+import BlockIcon from "@mui/icons-material/Block";
 import type { ShelterResponse } from "../types";
 
 interface Props {
@@ -124,6 +125,15 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
               size="small"
               variant="outlined"
               color="primary"
+              sx={{ fontSize: "0.75rem" }}
+            />
+          )}
+          {shelter.is_blocked && (
+            <Chip
+              icon={<BlockIcon />}
+              label="You are blocked"
+              size="small"
+              color="error"
               sx={{ fontSize: "0.75rem" }}
             />
           )}

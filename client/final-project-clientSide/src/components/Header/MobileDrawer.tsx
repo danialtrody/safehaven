@@ -117,6 +117,16 @@ export default function MobileDrawer({
                   >
                     Create need
                   </Button>
+                  <Button
+                    component={Link}
+                    to="/manager/contributors"
+                    variant="outlined"
+                    size="small"
+                    fullWidth
+                    onClick={onClose}
+                  >
+                    Users
+                  </Button>
                 </>
               )}
 
