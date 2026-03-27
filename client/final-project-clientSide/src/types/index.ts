@@ -186,3 +186,8 @@ export interface PledgeRequest {
   shelter_id: string;
   need_id: string
 }
+
+export interface PledgeStatusResponse {
+  id: string;
+  status: PledgeStatus;
+}

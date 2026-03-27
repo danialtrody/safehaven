@@ -11,7 +11,7 @@ export function useMyPledges(shelterId: string | undefined) {
     async function loadShelterPledges() {
       try {
         const data = await pledgeApi.getSelf(shelterId!);
-        setPledges(data);
+        setPledges(data.pledges);
       } catch (err) {
         setError(err as Error);
       } finally {
@@ -26,7 +26,11 @@ export function useMyPledges(shelterId: string | undefined) {
     }
   }, [shelterId]);
 
-  return { pledges, loading, error };
+  const updatePledge = (pledgeId: string, newStatus: PledgeStatus) => {
+    setPledges((prev) => prev.map((p) => (p.id === pledgeId ? { ...p, status: newStatus } : p)));
+  };
+
+  return { pledges, loading, error, updatePledge };
 }
 
 export interface ShelterWithPledges {
@@ -82,5 +86,61 @@ export function useShelterPledgesInfinite(shelterId: string | undefined, status?
   const loadMore = () => {
     if (!loading && hasMore) setPage((p) => p + 1);
   };
-  return { pledges, loading, error, hasMore, loadMore };
+
+  const updatePledge = (pledgeId: string, newStatus: PledgeStatus) => {
+    setPledges((prev) => prev.map((p) => (p.id === pledgeId ? { ...p, status: newStatus } : p)));
+  };
+
+  return { pledges, loading, error, hasMore, loadMore, updatePledge };
+}
+
+export function useMyPledgesInfinite(shelterId: string | undefined, status?: PledgeStatus) {
+  const [pledges, setPledges] = useState<PledgeResponse[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    setPledges([]);
+    setPage(1);
+    setHasMore(true);
+    setError(null);
+  }, [shelterId, status]);
+
+  useEffect(() => {
+    if (!shelterId) return;
+
+    let cancelled = false;
+    setLoading(true);
+
+    pledgeApi
+      .getSelf(shelterId, { page, limit: INFINITE_LIMIT, status })
+      .then((data) => {
+        if (cancelled) return;
+        setPledges((prev) => (page === 1 ? data.pledges : [...prev, ...data.pledges]));
+        setHasMore(page * INFINITE_LIMIT < data.total);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err as Error);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shelterId, page, status]);
+
+  const loadMore = () => {
+    if (!loading && hasMore) setPage((p) => p + 1);
+  };
+
+  const updatePledge = (pledgeId: string, newStatus: PledgeStatus) => {
+    setPledges((prev) => prev.map((p) => (p.id === pledgeId ? { ...p, status: newStatus } : p)));
+  };
+
+  return { pledges, loading, error, hasMore, loadMore, updatePledge };
 }
