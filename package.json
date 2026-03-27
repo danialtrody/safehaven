@@ -2,9 +2,13 @@
   "name": "bootcamp-finalproj-safehaven",
   "private": true,
   "scripts": {
+    "start": "concurrently --names server,client --prefix-colors cyan,yellow \"cd server && uvicorn src.app:app --reload\" \"npm run dev --prefix client/final-project-clientSide\"",
     "dev": "npm run dev --prefix client/final-project-clientSide",
     "build": "npm run build --prefix client/final-project-clientSide",
     "preview": "npm run preview --prefix client/final-project-clientSide",
     "lint": "npm run lint --prefix client/final-project-clientSide"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
   }
 }
