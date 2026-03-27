@@ -68,7 +68,7 @@ class ShelterService:
                     raise ShelterNotFoundException()
 
                 if shelter.manager_id != str(manager_id):
-                    raise PermissionDeniedException()
+                    raise PermissionDeniedException("You can only update shelters you manage.")
 
                 payload = data.model_dump(exclude_unset=True)
                 if "address" in payload and data.address:
@@ -86,13 +86,6 @@ class ShelterService:
     async def get_shelter_by_id(self, shelter_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
             shelter = await self.repo.get_by_id(session, shelter_id)
-            if shelter is None:
-                raise ShelterNotFoundException()
-            return ShelterResponseDTO.model_validate(shelter)
-
-    async def get_shelter_by_manager_id(self, manager_id: UUID) -> ShelterResponseDTO:
-        async with self.session_maker() as session:
-            shelter = await self.repo.get_by_manager_id(session, str(manager_id))
             if shelter is None:
                 raise ShelterNotFoundException()
             return ShelterResponseDTO.model_validate(shelter)

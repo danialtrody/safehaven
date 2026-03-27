@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Header from './components/Header';
 import { Box } from '@mui/material';
@@ -8,27 +9,25 @@ import DashboardPage from './pages/DashboardPage';
 import UpdateProfileForm from "./components/forms/UpdateProfileForm";
 import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
-
+import CreateNeedPage from './pages/CreateNeedPage';
+import ShelterNeedsPage from './pages/ShelterNeedsPage';
+import NeedDetailsPage from './pages/NeedDetailsPage';
 import type { ReactNode } from 'react';
 import EditShelterPage from './pages/EditShelterPage';
 import CreatePledgePage from './pages/CreatePledgePage';
 import NeedsPage from './pages/NeedsPage';
+import MyPledgesPage from './pages/MyPledgesPage';
+import ManagePledgesPage from './pages/ManagerPledgesPage';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
   return isLoggedIn ? <>{children}</> : <Navigate to="/login" replace />;
 }
+
 function RequireManager({ children }: { children: ReactNode }) {
-  const { isLoggedIn, user } = useAuth();
-
-  if (!isLoggedIn) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (user?.role !== "MANAGER") {
-    return <Navigate to="/dashboard" replace />;
-  }
-
+  const { isLoggedIn, isManager } = useAuth();
+  if (!isLoggedIn) return <Navigate to="/login" replace />;
+  if (!isManager) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
@@ -54,11 +53,31 @@ function AppRoutes() {
         <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
+
+        {/* More specific path first so "needs/new" is not captured as :id */}
+        <Route
+          path="/shelters/:id/needs/new"
+          element={(
+              <RequireManager>
+                <CreateNeedPage />
+              </RequireManager>
+          )}
+        />
+        <Route
+          path="/shelters/:id/needs/:needId"
+          element={<RequireAuth><NeedDetailsPage /></RequireAuth>}
+        />
+        <Route
+          path="/shelters/:id/needs"
+          element={<RequireAuth><ShelterNeedsPage /></RequireAuth>}
+        />
         <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
         <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
         <Route path="/shelters/:shelterId/needs" element={<RequireCitizen><NeedsPage /></RequireCitizen>} />
         <Route path="/shelters/:shelterId/needs/:needId/pledges" element={<RequireCitizen><CreatePledgePage /></RequireCitizen>} />
+        <Route path="/shelters/:shelterId/pledges" element={<RequireCitizen><MyPledgesPage /></RequireCitizen>} />
+        <Route path="/manager/shelters/:shelterId/pledges" element={<RequireManager><ManagePledgesPage /></RequireManager>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Box>
@@ -71,6 +90,7 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <AppRoutes />
+        <Toaster position="bottom-center" richColors closeButton />
       </AuthProvider>
     </BrowserRouter>
   );

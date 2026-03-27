@@ -83,17 +83,42 @@ export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }:
           )}
 
           {user?.role === "MANAGER" && user.shelter_id && (
+            <>
+              <Button
+                component={Link}
+                to={`/shelters/${user.shelter_id}`}
+                color="inherit"
+                variant="outlined"
+                size="small"
+                sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+              >
+                My Shelter
+              </Button>
+              <Button
+                component={Link}
+                to={`/shelters/${user.shelter_id}/needs/new`}
+                color="inherit"
+                variant="outlined"
+                size="small"
+                sx={{ borderColor: "rgba(255,255,255,0.5)", fontWeight: 600 }}
+              >
+                Create need
+              </Button>
+            </>
+          )}
+
+          {/* {user?.role === "CITIZEN" && (
             <Button
               component={Link}
-              to={`/shelters/${user.shelter_id}`}
+              to="/shelters/:shelterId/pledges"
               color="inherit"
               variant="outlined"
               size="small"
               sx={{ borderColor: "rgba(255,255,255,0.5)" }}
             >
-              My Shelter
+              My Pledges
             </Button>
-          )}
+          )} */}
 
           <Button
             color="inherit"

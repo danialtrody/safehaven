@@ -1,8 +1,10 @@
-import { Modal, Box, Typography, Chip, IconButton } from '@mui/material';
+import { Modal, Box, Typography, Chip, IconButton, Button } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import HomeIcon from '@mui/icons-material/Home';
 import type { ShelterResponse } from '../types';
 import ShelterInfo from './ShelterInfo';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 interface Props {
   shelter: ShelterResponse | null;
@@ -10,6 +12,9 @@ interface Props {
 }
 
 export default function ShelterModal({ shelter, onClose }: Props) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
   if (!shelter) return null;
 
   const isOpen = shelter.status === 'OPEN';
@@ -82,6 +87,17 @@ export default function ShelterModal({ shelter, onClose }: Props) {
         {/* Content */}
         <Box sx={{ px: { xs: 2, md: 3 }, py: { xs: 2, md: 2.5 } }}>
           <ShelterInfo shelter={shelter} />
+
+          {user?.role === 'CITIZEN' && (
+            <Button
+              variant="contained"
+              fullWidth
+              sx={{ mt: 2 }}
+              onClick={() => { onClose(); navigate(`/shelters/${shelter.id}/needs`); }}
+            >
+              View Needs
+            </Button>
+          )}
         </Box>
       </Box>
     </Modal>

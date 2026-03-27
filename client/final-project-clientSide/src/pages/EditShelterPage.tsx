@@ -19,6 +19,7 @@ import { shelterApi } from "../api/shelter";
 import { useShelter } from "../hooks/useShelter";
 import { shelterSchema, type ShelterFormData } from "../schemas/shelter.schema";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CircularLoading from "../components/loading/CircularLoading";
 
 export default function EditShelterPage() {
   const navigate = useNavigate();
@@ -27,6 +28,7 @@ export default function EditShelterPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
 
   const {
     register,
@@ -80,9 +82,7 @@ export default function EditShelterPage() {
 
   if (loading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
-        <CircularProgress />
-      </Box>
+     <CircularLoading/>
     );
   }
 

@@ -95,15 +95,41 @@ export default function MobileDrawer({
               )}
 
               {user?.role === "MANAGER" && user.shelter_id && (
+                <>
+                  <Button
+                    component={Link}
+                    to={`/shelters/${user.shelter_id}`}
+                    variant="contained"
+                    size="small"
+                    fullWidth
+                    onClick={onClose}
+                  >
+                    View My Shelter
+                  </Button>
+                  <Button
+                    component={Link}
+                    to={`/shelters/${user.shelter_id}/needs/new`}
+                    variant="outlined"
+                    size="small"
+                    fullWidth
+                    sx={{ fontWeight: 600 }}
+                    onClick={onClose}
+                  >
+                    Create need
+                  </Button>
+                </>
+              )}
+
+              {user?.role === "CITIZEN" && (
                 <Button
                   component={Link}
-                  to={`/shelters/${user.shelter_id}`}
+                  to="/shelters/:shelterId/pledges"
                   variant="contained"
                   size="small"
                   fullWidth
                   onClick={onClose}
                 >
-                  View My Shelter
+                  My Pledges
                 </Button>
               )}
 
