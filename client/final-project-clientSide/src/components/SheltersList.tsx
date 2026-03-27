@@ -34,6 +34,7 @@ export default function SheltersList({ shelters }: Props) {
             shelter={shelter}
             onViewDetails={() => setSelectedShelter(shelter)}
             onViewNeeds={isCitizen ? () => navigate(`/shelters/${shelter.id}/needs`) : undefined}
+            onViewMyPledges={isCitizen ? () => navigate(`/shelters/${shelter.id}/pledges`) : undefined}
           />
         ))}
       </Box>

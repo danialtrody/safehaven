@@ -16,7 +16,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { shelterApi } from "../api/shelter";
-import { useShelter } from "../hooks/useShelter";
+import { useShelter } from "../hooks/useShelters";
 import { shelterSchema, type ShelterFormData } from "../schemas/shelter.schema";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CircularLoading from "../components/loading/CircularLoading";

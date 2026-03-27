@@ -8,7 +8,7 @@ import {
   Alert,
 } from '@mui/material';
 import { useEffect, useRef } from 'react';
-import type { NeedResponse, PledgeResponse, PledgeStatus } from '../types';
+import type { PledgeResponse, PledgeStatus } from '../types';
 
 const statusColor: Record<PledgeStatus, 'success' | 'error' | 'info' | 'warning' | 'default'> = {
   ACTIVE: 'success',
@@ -23,12 +23,12 @@ interface Props {
   pledges: PledgeResponse[];
   loading: boolean;
   error: Error | null;
-  needs?: NeedResponse[];
+
   hasMore?: boolean;
   onLoadMore?: () => void;
 }
 
-export default function PledgesList({ pledges, loading, error, needs = [], hasMore, onLoadMore }: Props) {
+export default function PledgesList({ pledges, loading, error, hasMore, onLoadMore }: Props) {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -70,9 +70,9 @@ export default function PledgesList({ pledges, loading, error, needs = [], hasMo
           <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
               <Box>
-                {needs.length > 0 && (
+                {pledge.need_title && (
                   <Typography fontWeight={700}>
-                    {needs.find((n) => n.id === pledge.need_id)?.title ?? pledge.need_id}
+                    {pledge.need_title}
                   </Typography>
                 )}
                 <Typography variant="body2" color="text.secondary">

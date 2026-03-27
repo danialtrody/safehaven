@@ -1,8 +1,9 @@
 import { Box, Button, Typography, CircularProgress, Alert } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useShelter } from '../hooks/useShelter';
+import { useShelter } from '../hooks/useShelters';
 import { useMyPledges } from '../hooks/usePledges';
+
 import PledgesList from '../components/PledgesList';
 
 export default function MyPledgesPage() {
@@ -10,7 +11,6 @@ export default function MyPledgesPage() {
   const navigate = useNavigate();
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(shelterId);
   const { pledges, loading: pledgesLoading, error: pledgesError } = useMyPledges(shelterId);
-  
 
   if (shelterLoading) {
     return (

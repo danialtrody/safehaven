@@ -3,7 +3,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useShelter } from '../hooks/useShelter';
+import { useShelter } from '../hooks/useShelters';
 import { useNeeds } from '../hooks/useNeeds';
 import CreatePledgeForm from '../components/forms/CreatePledgeForm';
 

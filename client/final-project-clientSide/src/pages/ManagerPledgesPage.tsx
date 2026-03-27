@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Box, Button, Typography, CircularProgress, Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate} from 'react-router-dom';
-import { useShelter } from '../hooks/useShelter';
+import { useShelter } from '../hooks/useShelters';
 import { useShelterPledgesInfinite } from '../hooks/usePledges';
-import { useNeeds } from '../hooks/useNeeds';
 import PledgesList from '../components/PledgesList';
 import type { PledgeStatus } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -19,8 +18,6 @@ export default function ManagePledgesPage() {
 
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(id);
   const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore } = useShelterPledgesInfinite(id, statusFilter);
-  const { needs } = useNeeds(id);
-  console.log(needs)
 
 
   if (shelterLoading) {
@@ -68,7 +65,7 @@ export default function ManagePledgesPage() {
         ))}
       </ToggleButtonGroup>
 
-      <PledgesList pledges={pledges} loading={pledgesLoading} error={pledgesError} needs={needs} hasMore={hasMore} onLoadMore={loadMore} />
+      <PledgesList pledges={pledges} loading={pledgesLoading} error={pledgesError} hasMore={hasMore} onLoadMore={loadMore} />
     </Box>
   );
 }

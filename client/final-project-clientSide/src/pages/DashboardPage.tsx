@@ -5,9 +5,47 @@ import { usePledgedShelters } from '../hooks/useShelters';
 import ManagePledgesPage from './ManagerPledgesPage';
 import SheltersList from '../components/SheltersList';
 
+function CitizenDashboard() {
+  const { shelters, loading, error, refetch } = usePledgedShelters();
+
+  return (
+    <>
+      <Typography color="text.secondary" sx={{ mb: 3 }}>
+        Shelters you have pledged to:
+      </Typography>
+
+      {loading && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+          <CircularProgress />
+        </Box>
+      )}
+      {error && (
+        <Box sx={{ mb: 2 }}>
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error.message}
+          </Alert>
+          <Button
+            variant="contained"
+            fullWidth
+            startIcon={<Refresh />}
+            onClick={() => refetch()}
+          >
+            Try Again
+          </Button>
+        </Box>
+      )}
+      {!loading && !error && shelters.length === 0 && (
+        <Alert severity="info">You have not pledged to any shelter yet.</Alert>
+      )}
+      {!loading && !error && shelters.length > 0 && (
+        <SheltersList shelters={shelters} />
+      )}
+    </>
+  );
+}
+
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
-  const { shelters, loading, error, refetch } = usePledgedShelters();
 
   if (!user) return null;
 
@@ -29,56 +67,19 @@ export default function DashboardPage() {
           />
         </Box>
 
-
         {isManager ? (
           <Box>
-
-          <Alert
-            severity="success"
-            icon={<CheckCircleOutline />}
-            sx={{ textAlign: 'left' }}
-          >
-            Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
-          </Alert>
-
-          <ManagePledgesPage/>
-
+            <Alert
+              severity="success"
+              icon={<CheckCircleOutline />}
+              sx={{ textAlign: 'left' }}
+            >
+              Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
+            </Alert>
+            <ManagePledgesPage/>
           </Box>
-          
         ) : (
-
-          <>
-            <Typography color="text.secondary" sx={{ mb: 3 }}>
-              Shelters you have pledged to:
-            </Typography>
-
-            {loading && (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress />
-              </Box>
-            )}
-            {error && (
-              <Box sx={{ mb: 2 }}>
-                <Alert severity="error" sx={{ mb: 2 }}>
-                  {error.message}
-                </Alert>
-                <Button
-                  variant="contained"
-                  fullWidth
-                  startIcon={<Refresh />}
-                  onClick={() => refetch()}
-                >
-                  Try Again
-                </Button>
-              </Box>
-            )}
-            {!loading && !error && shelters.length === 0 && (
-              <Alert severity="info">You have not pledged to any shelter yet.</Alert>
-            )}
-            {!loading && !error && shelters.length > 0 && (
-              <SheltersList shelters={shelters} />
-            )}
-          </>
+          <CitizenDashboard />
         )}
       </Paper>
     </Box>
