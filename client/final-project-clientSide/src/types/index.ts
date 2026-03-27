@@ -84,6 +84,7 @@ export interface ShelterResponse {
   contact_phone: string;
   pet_friendly: boolean;
   opening_hours: string;
+  is_blocked?: boolean;
 }
 
 export interface SheltersListResponse {
