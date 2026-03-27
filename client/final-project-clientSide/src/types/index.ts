@@ -17,7 +17,6 @@ export interface RegisterResponse {
   full_name: string;
   phone_number: string;
   role: UserRole;
-  no_show_count: number;
 }
 
 export interface LoginRequest {
@@ -30,8 +29,6 @@ export interface LoginResponse {
   full_name: string;
   phone_number: string;
   role: UserRole;
-  is_blocked: boolean;
-  no_show_count: number;
   shelter_id?: string;
 }
 
