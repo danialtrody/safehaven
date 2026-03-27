@@ -7,7 +7,12 @@ from src.services.shelter_service import get_shelter_service
 from src.dependencies.auth import get_authenticated_user_by_jwt
 from src.routers.shelter_router import _require_citizen, _require_manager
 from src.models.user_model import User, UserRole
-from src.dto.shelter_dto import ShelterResponseDTO, SheltersListResponseDTO
+from src.dto.shelter_dto import (
+    PledgedShelterResponseDTO,
+    PledgedSheltersListResponseDTO,
+    ShelterResponseDTO,
+    SheltersListResponseDTO,
+)
 from src.models.shelter_model import ShelterStatus
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 
@@ -169,8 +174,11 @@ def test_get_shelters_with_filters(client, mock_service):
 # GET /shelters/self/pledged-shelters — CITIZEN
 # ------------------------------
 def test_get_pledged_shelters_success(client_citizen, mock_service):
-    mock_service.get_shelters_where_citizen_has_pledges.return_value = SheltersListResponseDTO(
-        shelters=[_shelter_response], page=1, limit=20, total=1
+    pledged_shelter_response = PledgedShelterResponseDTO.model_validate(
+        {**_shelter_response.model_dump(), "is_blocked": True}
+    )
+    mock_service.get_shelters_where_citizen_has_pledges.return_value = PledgedSheltersListResponseDTO(
+        shelters=[pledged_shelter_response], page=1, limit=20, total=1
     )
 
     response = client_citizen.get("/shelters/self/pledged-shelters")
@@ -179,6 +187,7 @@ def test_get_pledged_shelters_success(client_citizen, mock_service):
     data = response.json()
     assert len(data["shelters"]) == 1
     assert data["shelters"][0]["name"] == "Test Shelter"
+    assert data["shelters"][0]["is_blocked"] is True
     assert data["total"] == 1
     mock_service.get_shelters_where_citizen_has_pledges.assert_awaited_once_with(
         _citizen_id, page=1, limit=20

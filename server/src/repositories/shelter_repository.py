@@ -2,12 +2,13 @@ import uuid
 from functools import lru_cache
 from typing import Optional
 
-from sqlalchemy import distinct, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .base_repository import BaseRepository
 from src.models.pledge_model import Pledge
 from src.models.shelter_model import Shelter, ShelterStatus
+from src.models.shelter_block_model import ShelterBlock
 
 
 class ShelterRepository(BaseRepository[Shelter]):
@@ -57,23 +58,35 @@ class ShelterRepository(BaseRepository[Shelter]):
         citizen_id: uuid.UUID,
         page: int = 1,
         limit: int = 20,
-    ) -> tuple[list[Shelter], int]:
+    ) -> tuple[list[tuple[Shelter, bool]], int]:
         cid = str(citizen_id)
-        count_stmt = select(func.count(distinct(Pledge.shelter_id))).where(Pledge.citizen_id == cid)
+        pledged_shelter_ids = (
+            select(Pledge.shelter_id)
+            .where(Pledge.citizen_id == cid)
+            .distinct()
+            .subquery()
+        )
+        count_stmt = select(func.count()).select_from(pledged_shelter_ids)
         total = int((await session.execute(count_stmt)).scalar_one())
 
         offset = (page - 1) * limit
         query = (
-            select(Shelter)
-            .join(Pledge, Shelter.id == Pledge.shelter_id)
-            .where(Pledge.citizen_id == cid)
-            .group_by(Shelter.id)
+            select(
+                Shelter,
+                func.coalesce(ShelterBlock.is_blocked, False).label("is_blocked"),
+            )
+            .join(pledged_shelter_ids, Shelter.id == pledged_shelter_ids.c.shelter_id)
+            .outerjoin(
+                ShelterBlock,
+                (ShelterBlock.shelter_id == Shelter.id)
+                & (ShelterBlock.citizen_id == cid),
+            )
             .order_by(Shelter.created_at.desc())
             .offset(offset)
             .limit(limit)
         )
         result = await session.execute(query)
-        return list(result.scalars().all()), total
+        return [(shelter, bool(is_blocked)) for shelter, is_blocked in result.all()], total
 
     async def get_by_manager_id(self, session: AsyncSession, manager_id: str) -> Shelter | None:
         result = await session.execute(
