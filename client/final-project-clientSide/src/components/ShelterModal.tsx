@@ -88,7 +88,7 @@ export default function ShelterModal({ shelter, onClose }: Props) {
         <Box sx={{ px: { xs: 2, md: 3 }, py: { xs: 2, md: 2.5 } }}>
           <ShelterInfo shelter={shelter} />
 
-          {user && (
+          {user?.role === 'CITIZEN' && (
             <Button
               variant="contained"
               fullWidth

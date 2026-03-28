@@ -37,7 +37,7 @@ export default function NeedsList({ shelterId }: Props) {
   }
 
   if (error) {
-    return <Alert severity="error">{error}</Alert>;
+    return <Alert severity="error">{error.message}</Alert>;
   }
 
   if (needs.length === 0) {

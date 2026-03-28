@@ -7,7 +7,7 @@ export function useNeeds(shelterId: string | undefined, params?: ListShelterNeed
   const [needs, setNeeds] = useState<NeedResponse[]>([]);
   const [categories, setCategories] = useState<NeedCategory[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [refetchNonce, setRefetchNonce] = useState(0);
   const [total, setTotal] = useState(0);
   /** Page size comes from the API response (`NeedsListResponse.limit`), not from the client. */
@@ -39,9 +39,9 @@ export function useNeeds(shelterId: string | undefined, params?: ListShelterNeed
           setCategories([]);
           setTotal(0);
           setError(
-            e instanceof Error && e.message.trim()
-              ? e.message.trim()
-              : 'Could not load needs',
+            e instanceof Error
+              ? new Error(e.message.trim() || 'Could not load needs')
+              : new Error('Could not load needs'),
           );
         }
       } finally {

@@ -216,7 +216,7 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>
-            {error}
+            {error.message}
           </Alert>
         )}
 
