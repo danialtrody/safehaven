@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from functools import lru_cache
 from typing import Callable, Optional
 from uuid import UUID
@@ -458,6 +459,55 @@ class PledgeService:
             await self.notification_service.send_whatsapp_message(*manager_notification)
 
         return PledgeStatusResponseDTO(id=pledge_id, status=new_status)
+
+    async def send_deadline_reminders(self, days_ahead: int = 2) -> int:
+        """Sends WhatsApp reminders to citizens (and managers) whose ACTIVE or PENDING
+        pledges are due in exactly `days_ahead` days. Returns the number of pledges reminded."""
+        target_date = date.today() + timedelta(days=days_ahead)
+        notifications: list[tuple[str, str]] = []
+
+        async with self.session_maker() as session:
+            async with session.begin():
+                pledges = await self.repo.get_pledges_expiring_on(session, target_date)
+
+                deadline_str = target_date.strftime("%Y-%m-%d")
+                manager_cache: dict[str, object] = {}
+
+                for pledge in pledges:
+                    if not pledge.citizen or not pledge.need or not pledge.shelter:
+                        continue
+
+                    notifications.append((
+                        pledge.citizen.phone_number,
+                        msgs.pledge_reminder_citizen(
+                            pledge.need.title,
+                            pledge.shelter.name,
+                            pledge.quantity,
+                            deadline_str,
+                        ),
+                    ))
+
+                    if pledge.shelter.manager_id not in manager_cache:
+                        manager_cache[pledge.shelter.manager_id] = await self.user_repo.get_by_id(
+                            session, UUID(pledge.shelter.manager_id)
+                        )
+                    manager = manager_cache[pledge.shelter.manager_id]
+                    if manager:
+                        notifications.append((
+                            manager.phone_number,
+                            msgs.pledge_reminder_manager(
+                                pledge.citizen.full_name,
+                                pledge.need.title,
+                                pledge.shelter.name,
+                                pledge.quantity,
+                                deadline_str,
+                            ),
+                        ))
+
+        for phone, message in notifications:
+            await self.notification_service.send_whatsapp_message(phone, message)
+
+        return len(pledges)
 
     async def expire_overdue_pledges(self) -> int:
         """Marks overdue pledges as terminal:
