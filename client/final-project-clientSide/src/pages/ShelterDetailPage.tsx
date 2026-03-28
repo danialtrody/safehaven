@@ -33,7 +33,14 @@ export default function ShelterDetailPage() {
 
         <Box sx={{ px: 3, py: 2 }}>
           <ShelterInfo shelter={shelter} />
-          <Box sx={{ display: "flex", gap: 2, mt: 2 }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mt: 2 }}>
+            <Button
+              variant="outlined"
+              color="primary"
+              onClick={() => navigate(`/shelters/${shelter.id}/needs`)}
+            >
+              View needs
+            </Button>
             <Button
               variant="contained"
               color="primary"

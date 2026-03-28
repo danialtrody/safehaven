@@ -12,8 +12,11 @@ import {
   Typography,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import DeleteNeedButton from "../components/buttons/DeleteNeedButton";
 import { needApi } from "../api/need";
 import { categoryApi } from "../api/category";
+import { useAuth } from "../context/AuthContext";
 import type { NeedPriority, NeedResponse } from "../types";
 
 const PRIORITIES: NeedPriority[] = ["LOW", "NORMAL", "HIGH", "CRITICAL"];
@@ -64,6 +67,7 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 export default function NeedDetailsPage() {
   const { id: shelterId, needId } = useParams<{ id: string; needId: string }>();
   const navigate = useNavigate();
+  const { isManager, user } = useAuth();
   const [need, setNeed] = useState<NeedResponse | null>(null);
   const [categoryLabel, setCategoryLabel] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -162,15 +166,45 @@ export default function NeedDetailsPage() {
     ? need.priority
     : "NORMAL";
 
+  const canEditNeed =
+    isManager &&
+    user?.shelter_id != null &&
+    String(user.shelter_id) === String(shelterId);
+
   return (
     <Box sx={{ maxWidth: 720, mx: "auto", py: 2, px: 2 }}>
-      <Button
-        startIcon={<ArrowBackIcon />}
-        onClick={backToNeeds}
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
         sx={{ mb: 1 }}
+        alignItems={{ sm: "center" }}
       >
-        Back to needs list
-      </Button>
+        <Button startIcon={<ArrowBackIcon />} onClick={backToNeeds}>
+          Back to needs list
+        </Button>
+        {canEditNeed && (
+          <>
+            <Button
+              variant="outlined"
+              startIcon={<EditOutlined />}
+              onClick={() =>
+                navigate(`/shelters/${shelterId}/needs/${needId}/edit`)
+              }
+            >
+              Edit need
+            </Button>
+            <DeleteNeedButton
+              shelterId={shelterId}
+              needId={needId}
+              needTitle={need.title}
+              quantityPledged={need.quantity_pledged}
+              onDeleted={() => navigate(`/shelters/${shelterId}/needs`)}
+              label="Delete need"
+              variant="outlined"
+            />
+          </>
+        )}
+      </Stack>
 
       <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
         <Stack

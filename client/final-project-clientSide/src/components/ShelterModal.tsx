@@ -88,12 +88,15 @@ export default function ShelterModal({ shelter, onClose }: Props) {
         <Box sx={{ px: { xs: 2, md: 3 }, py: { xs: 2, md: 2.5 } }}>
           <ShelterInfo shelter={shelter} />
 
-          {user?.role === 'CITIZEN' && (
+          {user && (
             <Button
               variant="contained"
               fullWidth
               sx={{ mt: 2 }}
-              onClick={() => { onClose(); navigate(`/shelters/${shelter.id}/needs`); }}
+              onClick={() => {
+                onClose();
+                navigate(`/shelters/${shelter.id}/needs`);
+              }}
             >
               View Needs
             </Button>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { NeedCategory, NeedResponse } from '../types';
 import { needApi } from '../api/need';
 import type { ListShelterNeedsParams } from '../api/need';
@@ -8,6 +8,7 @@ export function useNeeds(shelterId: string | undefined, params?: ListShelterNeed
   const [categories, setCategories] = useState<NeedCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refetchNonce, setRefetchNonce] = useState(0);
   const [total, setTotal] = useState(0);
   /** Page size comes from the API response (`NeedsListResponse.limit`), not from the client. */
   const [pageSize, setPageSize] = useState(20);
@@ -50,7 +51,20 @@ export function useNeeds(shelterId: string | undefined, params?: ListShelterNeed
     return () => {
       cancelled = true;
     };
-  }, [shelterId, params?.page, params?.priority, params?.category_id]);
+  }, [shelterId, params?.page, params?.priority, params?.category_id, refetchNonce]);
 
-  return { needs, categories, loading, error, clearError: () => setError(null), total, pageSize };
+  const refetch = useCallback(() => {
+    setRefetchNonce((n) => n + 1);
+  }, []);
+
+  return {
+    needs,
+    categories,
+    loading,
+    error,
+    clearError: () => setError(null),
+    total,
+    pageSize,
+    refetch,
+  };
 }

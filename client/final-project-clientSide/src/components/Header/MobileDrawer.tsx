@@ -108,6 +108,16 @@ export default function MobileDrawer({
                   </Button>
                   <Button
                     component={Link}
+                    to={`/shelters/${user.shelter_id}/needs`}
+                    variant="outlined"
+                    size="small"
+                    fullWidth
+                    onClick={onClose}
+                  >
+                    View needs
+                  </Button>
+                  <Button
+                    component={Link}
                     to={`/shelters/${user.shelter_id}/needs/new`}
                     variant="outlined"
                     size="small"
