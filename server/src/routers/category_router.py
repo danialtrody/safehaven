@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, status
 
 from src.services.category_service import CategoryService, get_category_service
 from src.dto.category_dto import (
@@ -6,12 +6,12 @@ from src.dto.category_dto import (
     CategoryResponseDTO,
     CategoriesListResponseDTO,
 )
-from src.dependencies.auth import require_role, get_authenticated_user_by_jwt
-from src.models.user_model import User, UserRole
-from src.exceptions import CategoryAlreadyExistsException
+from src.dependencies.auth import get_authenticated_user_by_jwt
+from src.dependencies.pagination import PaginationDep
+from src.dependencies.roles import require_manager
+from src.models.user_model import User
 
 router = APIRouter(prefix="/categories", tags=["Categories"])
-_require_manager = require_role(UserRole.MANAGER)
 
 
 # ------------------------------
@@ -19,12 +19,11 @@ _require_manager = require_role(UserRole.MANAGER)
 # ------------------------------
 @router.get("", response_model=CategoriesListResponseDTO)
 async def get_categories(
-    page: int = Query(default=1, ge=1),
-    limit: int = Query(default=20, ge=1, le=100),
+    pagination: PaginationDep,
     _: User = Depends(get_authenticated_user_by_jwt),
     service: CategoryService = Depends(get_category_service),
 ):
-    return await service.get_categories(page=page, limit=limit)
+    return await service.get_categories(page=pagination.page, limit=pagination.limit)
 
 
 # ------------------------------
@@ -33,10 +32,7 @@ async def get_categories(
 @router.post("", response_model=CategoryResponseDTO, status_code=status.HTTP_201_CREATED)
 async def create_category(
     data: CreateCategoryRequestDTO,
-    _: User = Depends(_require_manager),
+    _: User = Depends(require_manager),
     service: CategoryService = Depends(get_category_service),
 ):
-    try:
-        return await service.create_category(data)
-    except CategoryAlreadyExistsException as error:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+    return await service.create_category(data)

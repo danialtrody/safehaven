@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi import APIRouter, Depends, Response, status
 
 from src.services.auth_service import get_auth_service, AuthService
 from src.dto.auth_dto import (
@@ -6,11 +6,6 @@ from src.dto.auth_dto import (
     RegisterResponseDTO,
     LoginRequestDTO,
     LoginResponseDTO,
-)
-from src.exceptions import (
-    UserAlreadyExistsException,
-    UserNotFoundException,
-    InvalidRegistrationDataException,
 )
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -25,12 +20,7 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 async def register(
     data: RegisterRequestDTO, service: AuthService = Depends(get_auth_service)
 ):
-    try:
-        return await service.register(data)
-    except UserAlreadyExistsException as error:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
-    except InvalidRegistrationDataException as error:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error))
+    return await service.register(data)
 
 
 # ------------------------------
@@ -42,10 +32,7 @@ async def login(
     cookie_response: Response,
     service: AuthService = Depends(get_auth_service),
 ):
-    try:
-        response, token = await service.login(data)
-    except UserNotFoundException:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    response, token = await service.login(data)
 
     cookie_response.set_cookie(
         key="access_token", value=token, httponly=True, secure=False, samesite="lax"

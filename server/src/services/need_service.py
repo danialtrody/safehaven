@@ -18,11 +18,14 @@ from src.dto.need_dto import (
 )
 from src.database import async_session_maker
 from src.exceptions import (
-    PermissionDeniedException,
     CategoryNotFoundException,
-    ShelterNotFoundException,
     NeedNotFoundException,
     NeedHasPledgesException,
+)
+from src.services.domain_guards import (
+    ensure_manager_owns_shelter,
+    get_need_in_shelter_or_raise,
+    get_shelter_or_raise,
 )
 
 
@@ -39,43 +42,17 @@ class NeedService:
         self.category_repo = category_repo or CategoryRepository()
         self.session_maker = session_maker or async_session_maker
 
-    async def _get_shelter_or_raise(self, session: AsyncSession, shelter_id: UUID):
-        shelter = await self.shelter_repo.get_by_id(session, shelter_id)
-        if shelter is None:
-            raise ShelterNotFoundException()
-        return shelter
-
-    @staticmethod
-    def _ensure_manager_owns_shelter(
-        shelter,
-        manager_id: UUID,
-        denied_message: str,
-    ) -> None:
-        if shelter.manager_id != str(manager_id):
-            raise PermissionDeniedException(denied_message)
-
     async def _validate_category_or_raise(self, session: AsyncSession, category_id: UUID):
         category = await self.category_repo.get_by_id(session, category_id)
         if category is None:
             raise CategoryNotFoundException()
         return category
 
-    async def _get_need_in_shelter_or_raise(
-        self,
-        session: AsyncSession,
-        need_id: UUID,
-        shelter_id: UUID,
-    ):
-        need = await self.repo.get_by_id(session, need_id)
-        if need is None or need.shelter_id != str(shelter_id):
-            raise NeedNotFoundException()
-        return need
-
     async def create_need(self, shelter_id: UUID, manager_id: UUID, data: CreateNeedRequestDTO) -> NeedResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self._get_shelter_or_raise(session, shelter_id)
-                self._ensure_manager_owns_shelter(
+                shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
+                ensure_manager_owns_shelter(
                     shelter,
                     manager_id,
                     "You can only add needs to shelters you manage.",
@@ -105,7 +82,7 @@ class NeedService:
         current_user_role: Optional[UserRole] = None,
     ) -> NeedsListResponseDTO:
         async with self.session_maker() as session:
-            shelter = await self._get_shelter_or_raise(session, shelter_id)
+            shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
             is_shelter_manager = (
                 current_user_role == UserRole.MANAGER
                 and current_user_id is not None
@@ -146,13 +123,15 @@ class NeedService:
     ) -> NeedResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self._get_shelter_or_raise(session, shelter_id)
-                self._ensure_manager_owns_shelter(
+                shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
+                ensure_manager_owns_shelter(
                     shelter,
                     manager_id,
                     "You can only update needs in shelters you manage.",
                 )
-                need = await self._get_need_in_shelter_or_raise(session, need_id, shelter_id)
+                need = await get_need_in_shelter_or_raise(
+                    session, self.repo, shelter_id, need_id, for_update=False
+                )
 
                 payload = data.model_dump(exclude_unset=True)
                 if "category_id" in payload and payload["category_id"] is not None:
@@ -170,8 +149,8 @@ class NeedService:
     async def delete_need(self, shelter_id: UUID, need_id: UUID, manager_id: UUID) -> None:
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self._get_shelter_or_raise(session, shelter_id)
-                self._ensure_manager_owns_shelter(
+                shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
+                ensure_manager_owns_shelter(
                     shelter,
                     manager_id,
                     "You can only delete needs in shelters you manage.",
