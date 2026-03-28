@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { registerSchema, type RegisterFormData } from '../../schemas/auth.schema';
 import { authApi } from '../../api/auth';
+import LocationPickerMap from '../LocationPickerMap';
 
 export default function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
@@ -158,22 +159,33 @@ export default function RegisterForm() {
                 />
               </Box>
 
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <TextField
-                  label="Latitude"
-                  {...register('shelter.latitude')}
-                  error={!!errors.shelter?.latitude}
-                  helperText={errors.shelter?.latitude?.message}
-                  fullWidth
-                />
-                <TextField
-                  label="Longitude"
-                  {...register('shelter.longitude')}
-                  error={!!errors.shelter?.longitude}
-                  helperText={errors.shelter?.longitude?.message}
-                  fullWidth
-                />
-              </Box>
+              <Controller
+                name="shelter.latitude"
+                control={control}
+                render={({ field: latField }) => (
+                  <Controller
+                    name="shelter.longitude"
+                    control={control}
+                    render={({ field: lngField }) => (
+                      <LocationPickerMap
+                        value={
+                          latField.value != null && lngField.value != null
+                            ? { lat: Number(latField.value), lng: Number(lngField.value) }
+                            : null
+                        }
+                        onChange={({ lat, lng }) => {
+                          latField.onChange(lat);
+                          lngField.onChange(lng);
+                        }}
+                        error={
+                          errors.shelter?.latitude?.message ||
+                          errors.shelter?.longitude?.message
+                        }
+                      />
+                    )}
+                  />
+                )}
+              />
 
               <TextField
                 label="Max Capacity"
