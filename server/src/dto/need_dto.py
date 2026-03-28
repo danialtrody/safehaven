@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 import uuid
+from src.dto.pagination_dto import PaginatedListDTO
 from src.models.need_model import NeedPriority
 
 
@@ -57,9 +58,6 @@ class NeedCategoryResponseDTO(BaseModel):
 # ------------------------------
 # Needs List Response
 # ------------------------------
-class NeedsListResponseDTO(BaseModel):
+class NeedsListResponseDTO(PaginatedListDTO):
     needs: List[NeedResponseDTO]
     categories: List[NeedCategoryResponseDTO]
-    page: int
-    limit: int
-    total: int

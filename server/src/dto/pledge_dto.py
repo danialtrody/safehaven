@@ -3,6 +3,7 @@ from datetime import date
 
 from pydantic import AliasPath, BaseModel, ConfigDict, Field, field_validator
 
+from src.dto.pagination_dto import PaginatedListDTO
 from src.models.pledge_model import PledgeStatus
 
 
@@ -48,11 +49,8 @@ class PledgesListResponseDTO(BaseModel):
 # ------------------------------
 # My pledges for a shelter (paginated)
 # ------------------------------
-class MyShelterPledgesListResponseDTO(BaseModel):
+class MyShelterPledgesListResponseDTO(PaginatedListDTO):
     pledges: list[PledgeResponseDTO]
-    page: int
-    limit: int
-    total: int
 
 
 # ------------------------------

@@ -2,6 +2,8 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List
 import uuid
 
+from src.dto.pagination_dto import PaginatedListDTO
+
 
 # ------------------------------
 # Create Category Request
@@ -22,9 +24,6 @@ class CategoryResponseDTO(BaseModel):
 # ------------------------------
 # Categories List Response
 # ------------------------------
-class CategoriesListResponseDTO(BaseModel):
+class CategoriesListResponseDTO(PaginatedListDTO):
     categories: List[CategoryResponseDTO]
-    page: int
-    limit: int
-    total: int
 
