@@ -1,0 +1,256 @@
+from datetime import date, timedelta
+from types import SimpleNamespace
+from unittest.mock import ANY, AsyncMock, MagicMock
+from uuid import uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from src.services.pledge_service import PledgeService
+from src.dto.pledge_dto import CreatePledgeRequestDTO, PledgeResponseDTO, PledgesListResponseDTO
+from src.exceptions import (
+    CitizenBlockedAtShelterException,
+    NeedFullyPledgedException,
+    NeedNotFoundException,
+    PledgePendingAlreadyExistsException,
+    ShelterNotFoundException,
+)
+from src.models.need_model import Need, NeedPriority
+from src.models.pledge_model import PledgeStatus
+from src.models.user_model import User, UserRole
+
+
+# ------------------------------
+# Fixtures
+# ------------------------------
+@pytest.fixture
+def mock_pledge_repo():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_need_repo():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_shelter_repo():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_shelter_block_repo():
+    repo = AsyncMock()
+    repo.is_blocked.return_value = False
+    return repo
+
+
+@pytest.fixture
+def mock_notification_service():
+    return AsyncMock()
+
+
+@pytest.fixture
+def mock_user_repo():
+    repo = AsyncMock()
+    repo.get_by_id.return_value = User(
+        id=str(uuid4()), full_name="Test Citizen",
+        phone_number="0500000000", password_hash="hash", role=UserRole.CITIZEN,
+    )
+    return repo
+
+
+@pytest.fixture
+def pledge_service(mock_pledge_repo, mock_need_repo, mock_shelter_repo,
+                   mock_shelter_block_repo, mock_user_repo, mock_notification_service):
+    session = AsyncMock()
+    session.__aenter__ = AsyncMock(return_value=session)
+    session.begin = MagicMock(return_value=AsyncMock())
+    return PledgeService(
+        repo=mock_pledge_repo, need_repo=mock_need_repo, shelter_repo=mock_shelter_repo,
+        shelter_block_repo=mock_shelter_block_repo, user_repo=mock_user_repo,
+        notification_service=mock_notification_service,
+        session_maker=MagicMock(return_value=session),
+    )
+
+
+valid_pledge_dto = CreatePledgeRequestDTO(
+    quantity=5, deadline=date.today() + timedelta(days=30),
+)
+
+
+# ------------------------------
+# DTO Validation
+# ------------------------------
+async def test_create_pledge_invalid_quantity():
+    with pytest.raises(ValidationError):
+        CreatePledgeRequestDTO(quantity=0, deadline=date.today() + timedelta(days=10))
+
+
+async def test_create_pledge_past_deadline():
+    with pytest.raises(ValidationError):
+        CreatePledgeRequestDTO(quantity=5, deadline=date.today() - timedelta(days=1))
+
+
+async def test_create_pledge_today_deadline():
+    with pytest.raises(ValidationError):
+        CreatePledgeRequestDTO(quantity=5, deadline=date.today())
+
+
+# ------------------------------
+# Happy paths
+# ------------------------------
+async def test_create_pledge_success(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo
+):
+    citizen_id = uuid4()
+    shelter_id = uuid4()
+    manager_id = uuid4()
+    need_id = uuid4()
+
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(citizen_id), full_name="Test Citizen",
+        phone_number="0500000000", password_hash="hash", role=UserRole.CITIZEN,
+    )
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Test Shelter"
+    )
+    mock_need_repo.get_by_id_for_update.return_value = Need(
+        id=str(need_id), title="Need", description="desc", category_id=str(uuid4()),
+        shelter_id=str(shelter_id), quantity_needed=10, current_quantity=0,
+        quantity_pledged=0, priority=NeedPriority.NORMAL,
+    )
+    mock_pledge_repo.create.return_value = SimpleNamespace(
+        id=str(uuid4()), citizen_id=str(citizen_id), need_id=str(need_id),
+        quantity=valid_pledge_dto.quantity, status=PledgeStatus.ACTIVE,
+        deadline=valid_pledge_dto.deadline,
+        citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+        need=SimpleNamespace(title="Need"),
+    )
+
+    result = await pledge_service.create_pledge(shelter_id, need_id, citizen_id, valid_pledge_dto)
+
+    assert isinstance(result, PledgesListResponseDTO)
+    assert len(result.pledges) == 1
+    assert result.pledges[0].status == PledgeStatus.ACTIVE
+    assert result.pledges[0].quantity == valid_pledge_dto.quantity
+    mock_need_repo.update.assert_awaited_once()
+
+
+async def test_create_pledge_with_overflow(
+    pledge_service, mock_pledge_repo, mock_need_repo, mock_shelter_repo
+):
+    shelter_id, need_id, citizen_id, manager_id = uuid4(), uuid4(), uuid4(), uuid4()
+
+    pledge_service.user_repo.get_by_id.return_value = User(
+        id=str(citizen_id), full_name="Test Citizen",
+        phone_number="0500000000", password_hash="hash", role=UserRole.CITIZEN,
+    )
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(
+        id=str(shelter_id), manager_id=str(manager_id), name="Test Shelter"
+    )
+    mock_need_repo.get_by_id_for_update.return_value = Need(
+        id=str(need_id), title="Need", description="desc", category_id=str(uuid4()),
+        shelter_id=str(shelter_id), quantity_needed=10, current_quantity=0,
+        quantity_pledged=8,  # only 2 remaining
+        priority=NeedPriority.NORMAL,
+    )
+    mock_pledge_repo.get_pending_pledge_for_need.return_value = None
+    mock_pledge_repo.create.side_effect = [
+        SimpleNamespace(
+            id=str(uuid4()), citizen_id=str(citizen_id), need_id=str(need_id),
+            quantity=2, status=PledgeStatus.ACTIVE, deadline=valid_pledge_dto.deadline,
+            citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+            need=SimpleNamespace(title="Need"),
+        ),
+        SimpleNamespace(
+            id=str(uuid4()), citizen_id=str(citizen_id), need_id=str(need_id),
+            quantity=3, status=PledgeStatus.PENDING, deadline=valid_pledge_dto.deadline,
+            citizen=SimpleNamespace(full_name="Test Citizen", phone_number="0500000000"),
+            need=SimpleNamespace(title="Need"),
+        ),
+    ]
+
+    dto = CreatePledgeRequestDTO(quantity=5, deadline=date.today() + timedelta(days=30))
+    result = await pledge_service.create_pledge(shelter_id, need_id, citizen_id, dto)
+
+    assert len(result.pledges) == 2
+    assert result.pledges[0].status == PledgeStatus.ACTIVE
+    assert result.pledges[1].status == PledgeStatus.PENDING
+    mock_need_repo.update.assert_awaited_once()
+
+
+# ------------------------------
+# Error paths
+# ------------------------------
+async def test_create_pledge_shelter_not_found(pledge_service, mock_shelter_repo):
+    mock_shelter_repo.get_by_id.return_value = None
+
+    with pytest.raises(ShelterNotFoundException):
+        await pledge_service.create_pledge(uuid4(), uuid4(), uuid4(), valid_pledge_dto)
+
+
+async def test_create_pledge_need_not_found(pledge_service, mock_shelter_repo, mock_need_repo):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_need_repo.get_by_id_for_update.return_value = None
+
+    with pytest.raises(NeedNotFoundException):
+        await pledge_service.create_pledge(shelter_id, uuid4(), uuid4(), valid_pledge_dto)
+
+
+async def test_create_pledge_need_wrong_shelter(pledge_service, mock_shelter_repo, mock_need_repo):
+    shelter_id = uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_need_repo.get_by_id_for_update.return_value = SimpleNamespace(
+        id=str(uuid4()), shelter_id=str(uuid4()), quantity_pledged=0,
+    )
+
+    with pytest.raises(NeedNotFoundException):
+        await pledge_service.create_pledge(shelter_id, uuid4(), uuid4(), valid_pledge_dto)
+
+
+async def test_create_pledge_need_fully_pledged(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo
+):
+    shelter_id, need_id = uuid4(), uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_need_repo.get_by_id_for_update.return_value = SimpleNamespace(
+        id=str(need_id), shelter_id=str(shelter_id),
+        quantity_needed=10, current_quantity=5, quantity_pledged=5,
+    )
+
+    with pytest.raises(NeedFullyPledgedException):
+        await pledge_service.create_pledge(shelter_id, need_id, uuid4(), valid_pledge_dto)
+
+    mock_pledge_repo.create.assert_not_awaited()
+    mock_need_repo.update.assert_not_awaited()
+
+
+async def test_create_pledge_citizen_blocked_raises_exception(
+    pledge_service, mock_shelter_block_repo
+):
+    mock_shelter_block_repo.is_blocked.return_value = True
+
+    with pytest.raises(CitizenBlockedAtShelterException):
+        await pledge_service.create_pledge(uuid4(), uuid4(), uuid4(), valid_pledge_dto)
+
+
+async def test_create_pledge_pending_already_exists(
+    pledge_service, mock_shelter_repo, mock_need_repo, mock_pledge_repo
+):
+    shelter_id, need_id = uuid4(), uuid4()
+    mock_shelter_repo.get_by_id.return_value = SimpleNamespace(id=str(shelter_id))
+    mock_need_repo.get_by_id_for_update.return_value = SimpleNamespace(
+        id=str(need_id), shelter_id=str(shelter_id),
+        quantity_needed=10, current_quantity=0, quantity_pledged=8,
+    )
+    mock_pledge_repo.get_pending_pledge_for_need.return_value = SimpleNamespace(
+        id=str(uuid4()), need_id=str(need_id), status=PledgeStatus.PENDING,
+    )
+
+    dto = CreatePledgeRequestDTO(quantity=5, deadline=date.today() + timedelta(days=30))
+    with pytest.raises(PledgePendingAlreadyExistsException):
+        await pledge_service.create_pledge(shelter_id, need_id, uuid4(), dto)
+
+    mock_pledge_repo.create.assert_not_awaited()
