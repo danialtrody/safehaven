@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useForm, Controller, type FieldNamesMarkedBoolean } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -84,9 +84,18 @@ export default function EditNeedForm({ shelterId, needId, onSuccess, onDeleted }
   const [quantityPledged, setQuantityPledged] = useState(0);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [newCategoryName, setNewCategoryName] = useState('');
   const [addCategoryLoading, setAddCategoryLoading] = useState(false);
   const [addCategoryError, setAddCategoryError] = useState<string | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const paperFocusedRef = useRef(false);
+  const closeDropdownRef = useRef(() => {
+    setDropdownOpen(false);
+    paperFocusedRef.current = false;
+  });
+  closeDropdownRef.current = () => {
+    setDropdownOpen(false);
+    paperFocusedRef.current = false;
+  };
 
   const {
     register,
@@ -162,8 +171,7 @@ export default function EditNeedForm({ shelterId, needId, onSuccess, onDeleted }
     };
   }, [shelterId, needId, reset]);
 
-  const handleAddCategory = async () => {
-    const name = newCategoryName.trim();
+  const handleAddCategory = async (name: string) => {
     if (name.length < 2 || name.length > 50) {
       setAddCategoryError('Category name must be between 2 and 50 characters.');
       return;
@@ -177,7 +185,8 @@ export default function EditNeedForm({ shelterId, needId, onSuccess, onDeleted }
         return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
       });
       setValue('category_id', created.id, { shouldValidate: true, shouldDirty: true });
-      setNewCategoryName('');
+      setDropdownOpen(false);
+      paperFocusedRef.current = false;
       toast.success(`Category "${created.name}" added`);
     } catch (e) {
       setAddCategoryError(
@@ -187,6 +196,68 @@ export default function EditNeedForm({ shelterId, needId, onSuccess, onDeleted }
       setAddCategoryLoading(false);
     }
   };
+
+  const handleAddCategoryRef = useRef(handleAddCategory);
+  handleAddCategoryRef.current = handleAddCategory;
+
+  const CategoryPaper = useMemo(() => {
+    return function CategoryPaperInner({ children, ...props }: ComponentProps<typeof Paper>) {
+      const [localInput, setLocalInput] = useState('');
+      const canCreate = localInput.trim().length >= 2;
+
+      const doCreate = () => {
+        if (!canCreate) return;
+        void handleAddCategoryRef.current(localInput.trim());
+        setLocalInput('');
+      };
+
+      return (
+        <Paper {...props}>
+          {children}
+          <Divider />
+          <Box
+            sx={{ p: 1 }}
+            onMouseDown={() => {
+              paperFocusedRef.current = true;
+            }}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                closeDropdownRef.current();
+              }
+            }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center">
+              <TextField
+                size="small"
+                fullWidth
+                placeholder="New category name..."
+                value={localInput}
+                onChange={(e) => setLocalInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    doCreate();
+                  }
+                }}
+                slotProps={{ htmlInput: { maxLength: 50 } }}
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                disabled={!canCreate}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={doCreate}
+                sx={{ flexShrink: 0 }}
+              >
+                Create
+              </Button>
+            </Stack>
+          </Box>
+        </Paper>
+      );
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onSubmit = async (data: CreateNeedFormData) => {
     setSubmitError(null);
@@ -254,15 +325,16 @@ export default function EditNeedForm({ shelterId, needId, onSuccess, onDeleted }
             {categoriesError}
           </Alert>
         )}
-        {!categoriesLoading && categories.length === 0 && !categoriesError && (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            No categories yet — <strong>Add category</strong>
-          </Alert>
-        )}
 
         {submitError && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSubmitError(null)}>
             {submitError}
+          </Alert>
+        )}
+
+        {addCategoryError && (
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setAddCategoryError(null)}>
+            {addCategoryError}
           </Alert>
         )}
 
@@ -300,59 +372,41 @@ export default function EditNeedForm({ shelterId, needId, onSuccess, onDeleted }
                 isOptionEqualToValue={(a, b) => a.id === b.id}
                 value={categories.find((c) => c.id === field.value) ?? null}
                 onChange={(_, value) => field.onChange(value?.id ?? '')}
-                disabled={categoriesLoading || submitLoading}
+                disabled={categoriesLoading || addCategoryLoading || submitLoading}
+                open={dropdownOpen}
+                onOpen={() => setDropdownOpen(true)}
+                onClose={(_, reason) => {
+                  if (reason === 'blur' && paperFocusedRef.current) return;
+                  setDropdownOpen(false);
+                  paperFocusedRef.current = false;
+                }}
+                slots={{ paper: CategoryPaper }}
+                slotProps={{
+                  popper: { placement: 'bottom-start', modifiers: [{ name: 'flip', enabled: false }] },
+                  listbox: { style: { maxHeight: 180, overflowY: 'auto' } },
+                }}
                 renderInput={(params) => (
                   <TextField
                     {...params}
                     label="Category"
                     error={!!errors.category_id}
-                    helperText={
-                      errors.category_id?.message ??
-                      'Choose from the list or add a new category below.'
-                    }
+                    helperText={errors.category_id?.message}
+                    slotProps={{
+                      input: {
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {addCategoryLoading && <CircularProgress size={18} />}
+                            {params.InputProps.endAdornment}
+                          </>
+                        ),
+                      },
+                    }}
                   />
                 )}
               />
             )}
           />
-
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-start' }}>
-            <TextField
-              label="New category name"
-              placeholder="e.g. Hygiene kits"
-              fullWidth
-              size="small"
-              value={newCategoryName}
-              onChange={(e) => {
-                setNewCategoryName(e.target.value);
-                setAddCategoryError(null);
-              }}
-              disabled={categoriesLoading || addCategoryLoading || submitLoading}
-              inputProps={{ maxLength: 50 }}
-              helperText="2–50 characters."
-            />
-            <Button
-              type="button"
-              variant="outlined"
-              size="medium"
-              sx={{ flexShrink: 0, mt: { xs: 0, sm: 0.5 } }}
-              disabled={
-                categoriesLoading ||
-                addCategoryLoading ||
-                submitLoading ||
-                newCategoryName.trim().length < 2
-              }
-              onClick={() => void handleAddCategory()}
-              startIcon={addCategoryLoading ? <CircularProgress size={18} color="inherit" /> : null}
-            >
-              {addCategoryLoading ? 'Adding…' : 'Add category'}
-            </Button>
-          </Stack>
-          {addCategoryError && (
-            <Alert severity="error" sx={{ mt: -1 }} onClose={() => setAddCategoryError(null)}>
-              {addCategoryError}
-            </Alert>
-          )}
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField

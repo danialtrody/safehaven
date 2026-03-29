@@ -4,24 +4,30 @@ import {
   Container,
   Alert,
   CircularProgress,
-  InputAdornment,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
 } from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
 
-import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import MapIcon from '@mui/icons-material/Map';
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { useAuth } from '../context/AuthContext';
 import { useSheltersInfinite } from '../hooks/useShelters';
 import SheltersList from '../components/SheltersList';
 import SheltersMap from '../components/SheltersMap';
+import DesktopSignedInNavRow from '../layouts/DesktopSignedInNavRow';
+import HomeHeroSection from '../components/home/HomeHeroSection';
 
 type ViewMode = 'list' | 'map';
 
 export default function HomePage() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const theme = useTheme();
+  const isLgUp = useMediaQuery(theme.breakpoints.up('lg'));
   const { shelters, loading, error, hasMore, loadMore } = useSheltersInfinite();
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
@@ -33,54 +39,37 @@ export default function HomePage() {
 
   return (
     <Box>
-      <Box
+      <HomeHeroSection search={search} onSearchChange={setSearch} />
+
+      {user && isLgUp && user.role !== 'CITIZEN' && (
+        <Box
+          sx={{
+            mt: 4,
+            px: { xs: 2, sm: 3 },
+          }}
+        >
+          <DesktopSignedInNavRow user={user} pathname={pathname} />
+        </Box>
+      )}
+
+      <Container
+        id="find-shelter"
+        maxWidth={false}
         sx={{
-          bgcolor: 'primary.main',
-          color: 'white',
-          py: { xs: 2, md: 3 },
-          px: 2,
-          textAlign: 'center',
+          position: 'relative',
+          zIndex: 1,
+          mt:
+            user
+              ? 0
+              : { xs: -2.5, sm: -3, md: -3.5 },
+          pt: { xs: 3, sm: 3.5 },
+          pb: 5,
+          px: { xs: 2, sm: 3, md: 4 },
+          borderRadius: { xs: '20px 20px 0 0', md: '24px 24px 0 0' },
+          bgcolor: 'grey.50',
+          boxShadow: '0 -12px 40px rgba(0,0,0,0.08)',
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mb: 0.5 }}>
-          <HomeWorkIcon sx={{ fontSize: 28 }} />
-          <Typography variant="h6" fontWeight={800}>
-            Find a Shelter Near You
-          </Typography>
-        </Box>
-        <Typography variant="body2" sx={{ opacity: 0.85, mb: 2 }}>
-          Browse available shelters, check their status, and find the right place for you.
-        </Typography>
-
-        <Box sx={{ maxWidth: 320, mx: 'auto' }}>
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="Search by name or city…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ color: 'white', fontSize: 18 }} />
-                  </InputAdornment>
-                ),
-                sx: {
-                  bgcolor: 'rgba(255,255,255,0.15)',
-                  borderRadius: 2,
-                  color: 'white',
-                  '& fieldset': { border: 'none' },
-                  '& input': { color: 'white', fontSize: '0.875rem' },
-                  '& input::placeholder': { color: 'rgba(255,255,255,0.7)' },
-                },
-              },
-            }}
-          />
-        </Box>
-      </Box>
-
-      <Container maxWidth="lg" sx={{ py: 5 }}>
         {loading && shelters.length === 0 && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
             <CircularProgress size={48} />

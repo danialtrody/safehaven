@@ -11,7 +11,6 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import DeleteNeedButton from "../components/buttons/DeleteNeedButton";
 import { needApi } from "../api/need";
@@ -126,23 +125,10 @@ export default function NeedDetailsPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const backToNeeds = () => navigate(-1);
-
   if (loading) {
     return (
-      <Box>
-        <Box sx={{ maxWidth: 720, mx: "auto", px: 2, pt: 2 }}>
-          <Button
-            startIcon={<ArrowBackIcon />}
-            onClick={backToNeeds}
-            sx={{ mb: 1 }}
-          >
-            Back to needs list
-          </Button>
-        </Box>
-        <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
-          <CircularProgress />
-        </Box>
+      <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}>
+        <CircularProgress />
       </Box>
     );
   }
@@ -150,13 +136,6 @@ export default function NeedDetailsPage() {
   if (error || !need) {
     return (
       <Box sx={{ maxWidth: 720, mx: "auto", py: 4, px: 2 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={backToNeeds}
-          sx={{ mb: 2 }}
-        >
-          Back to needs list
-        </Button>
         <Alert severity="error">{error ?? "Need not found"}</Alert>
       </Box>
     );
@@ -173,38 +152,35 @@ export default function NeedDetailsPage() {
 
   return (
     <Box sx={{ maxWidth: 720, mx: "auto", py: 2, px: 2 }}>
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1}
-        sx={{ mb: 1 }}
-        alignItems={{ sm: "center" }}
-      >
-        <Button startIcon={<ArrowBackIcon />} onClick={backToNeeds}>
-          Back to needs list
-        </Button>
-        {canEditNeed && (
-          <>
-            <Button
-              variant="outlined"
-              startIcon={<EditOutlined />}
-              onClick={() =>
-                navigate(`/shelters/${shelterId}/needs/${needId}/edit`)
-              }
-            >
-              Edit need
-            </Button>
-            <DeleteNeedButton
-              shelterId={shelterId}
-              needId={needId}
-              needTitle={need.title}
-              quantityPledged={need.quantity_pledged}
-              onDeleted={() => navigate(`/shelters/${shelterId}/needs`)}
-              label="Delete need"
-              variant="outlined"
-            />
-          </>
-        )}
-      </Stack>
+      {canEditNeed && (
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1}
+          sx={{ mb: 1 }}
+          alignItems={{ sm: "center" }}
+        >
+          <Button
+            variant="outlined"
+            color="primary"
+            size="small"
+            startIcon={<EditOutlined />}
+            onClick={() =>
+              navigate(`/shelters/${shelterId}/needs/${needId}/edit`)
+            }
+          >
+            Edit need
+          </Button>
+          <DeleteNeedButton
+            shelterId={shelterId}
+            needId={needId}
+            needTitle={need.title}
+            quantityPledged={need.quantity_pledged}
+            onDeleted={() => navigate(`/shelters/${shelterId}/needs`)}
+            label="Delete need"
+            variant="outlined"
+          />
+        </Stack>
+      )}
 
       <Paper elevation={3} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
         <Stack
@@ -239,6 +215,7 @@ export default function NeedDetailsPage() {
         <DetailRow label="Current quantity" value={need.current_quantity} />
         <Button
           variant="outlined"
+          color="primary"
           size="small"
           fullWidth
           onClick={() =>

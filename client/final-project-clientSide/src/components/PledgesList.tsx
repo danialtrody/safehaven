@@ -17,6 +17,8 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import type { PledgeResponse, PledgeStatus, UserRole } from '../types';
 import { pledgeApi } from '../api/pledges';
+import { pledgeStatusLabel } from '../utils/pledgeDisplay';
+import { pledgeStatusActionButtonSx, uniformStatusChipSx } from '../theme/statusChipSx';
 
 const statusColor: Record<PledgeStatus, 'success' | 'error' | 'info' | 'warning' | 'default'> = {
   ACTIVE: 'success',
@@ -36,7 +38,7 @@ const MANAGER_ACTIONS: Partial<Record<PledgeStatus, { label: string; status: Ple
     { label: 'Decline', status: 'DECLINED', color: 'error' },
   ],
   ACTIVE: [
-    { label: 'Fulfill', status: 'FULFILLED', color: 'info' },
+    { label: 'Confirm', status: 'FULFILLED', color: 'info' },
   ],
 };
 
@@ -70,9 +72,9 @@ const CONFIRM_COPY: Record<string, {
     confirmColor: 'error',
   },
   FULFILLED: {
-    title: 'Mark as Fulfilled',
-    body: (t) => <>Are you sure you want to mark the pledge for <strong>{t}</strong> as fulfilled?</>,
-    confirmLabel: 'Yes, fulfill',
+    title: 'Mark as confirmed',
+    body: (t) => <>Are you sure you want to mark the pledge for <strong>{t}</strong> as confirmed?</>,
+    confirmLabel: 'Yes, confirm',
     confirmColor: 'info',
   },
 };
@@ -181,10 +183,10 @@ export default function PledgesList({ pledges, loading, error, hasMore, onLoadMo
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
                   <Chip
-                    label={pledge.status}
+                    label={pledgeStatusLabel(pledge.status)}
                     size="small"
                     color={statusColor[pledge.status]}
-                    sx={{ fontWeight: 600 }}
+                    sx={uniformStatusChipSx}
                   />
                   {pledgeActions.length > 0 && (
                     <Stack direction="row" spacing={0.5}>
@@ -196,7 +198,7 @@ export default function PledgesList({ pledges, loading, error, hasMore, onLoadMo
                           color={action.color}
                           disabled={isUpdating}
                           onClick={() => handleActionClick(pledge, action.status)}
-                          sx={{ minWidth: 72 }}
+                          sx={pledgeStatusActionButtonSx}
                         >
                           {isUpdating ? <CircularProgress size={14} /> : action.label}
                         </Button>

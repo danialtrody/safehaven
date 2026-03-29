@@ -18,7 +18,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { shelterApi } from "../api/shelter";
 import { useShelter } from "../hooks/useShelters";
 import { shelterSchema, type ShelterFormData } from "../schemas/shelter.schema";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CircularLoading from "../components/loading/CircularLoading";
 
 export default function EditShelterPage() {
@@ -90,19 +89,12 @@ export default function EditShelterPage() {
     return (
       <Box sx={{ maxWidth: 600, mx: "auto", py: 6, px: 2 }}>
         <Alert severity="error">{error?.message ?? "Shelter not found"}</Alert>
-        <Button startIcon={<ArrowBackIcon />} sx={{ mt: 2 }} onClick={() => navigate(-1)}>
-          Go Back
-        </Button>
       </Box>
     );
   }
 
   return (
     <Box sx={{ maxWidth: 700, mx: "auto", py: 6, px: 2 }}>
-      <Button startIcon={<ArrowBackIcon />} sx={{ mb: 2 }} onClick={() => navigate(-1)}>
-        Back
-      </Button>
-
       <Paper elevation={3} sx={{ borderRadius: 4, p: 4 }}>
         <Typography variant="h5" fontWeight={700} mb={3}>
           Edit Shelter

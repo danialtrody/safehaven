@@ -71,18 +71,32 @@ export default function ShelterInfo({ shelter }: Props) {
         <Typography variant="body2" color="text.secondary" fontWeight={600} sx={{ mb: 1 }}>
           Features
         </Typography>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', alignItems: 'center' }}>
           <Chip
-            icon={<AccessibleIcon />}
+            size="small"
+            icon={<AccessibleIcon sx={{ fontSize: 14 }} />}
             label={shelter.is_wheelchair_accessible ? 'Wheelchair Accessible' : 'Not Accessible'}
             color={shelter.is_wheelchair_accessible ? 'primary' : 'default'}
             variant="outlined"
+            sx={{
+              height: 20,
+              fontSize: '0.65rem',
+              '& .MuiChip-icon': { ml: '4px' },
+              '& .MuiChip-label': { px: 0.5, py: 0 },
+            }}
           />
           <Chip
-            icon={<PetsIcon />}
+            size="small"
+            icon={<PetsIcon sx={{ fontSize: 14 }} />}
             label={shelter.pet_friendly ? 'Pet Friendly' : 'No Pets Allowed'}
             color={shelter.pet_friendly ? 'primary' : 'default'}
             variant="outlined"
+            sx={{
+              height: 20,
+              fontSize: '0.65rem',
+              '& .MuiChip-icon': { ml: '4px' },
+              '& .MuiChip-label': { px: 0.5, py: 0 },
+            }}
           />
         </Box>
       </Box>

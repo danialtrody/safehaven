@@ -20,7 +20,7 @@ import type { Contributor, ContributorPledgeCounts } from '../types';
 const COUNT_LABELS: { key: keyof ContributorPledgeCounts; label: string; color: 'success' | 'warning' | 'info' | 'error' | 'default' }[] = [
   { key: 'active',    label: 'Active',    color: 'success' },
   { key: 'pending',   label: 'Pending',   color: 'warning' },
-  { key: 'fulfilled', label: 'Fulfilled', color: 'info'    },
+  { key: 'fulfilled', label: 'Confirmed', color: 'info'    },
   { key: 'cancelled', label: 'Cancelled', color: 'error'   },
   { key: 'declined',  label: 'Declined',  color: 'error'   },
   { key: 'expired',   label: 'Expired',   color: 'default' },

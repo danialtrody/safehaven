@@ -1,6 +1,9 @@
-import { Box, Typography, Paper, Chip, Alert, Button, CircularProgress, Container } from '@mui/material';
-import { HomeWork, Person, CheckCircleOutline, Refresh } from '@mui/icons-material';
+import { Box, Typography, Alert, Button, CircularProgress, Container, useMediaQuery, useTheme } from '@mui/material';
+import { Refresh } from '@mui/icons-material';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import DesktopSignedInNavRow from '../layouts/DesktopSignedInNavRow';
+import CitizenDashboardHero from '../components/dashboard/CitizenDashboardHero';
 import { usePledgedShelters } from '../hooks/useShelters';
 import ManagePledgesPage from './ManagerPledgesPage';
 import SheltersList from '../components/SheltersList';
@@ -46,45 +49,32 @@ function CitizenDashboard() {
 
 export default function DashboardPage() {
   const { user, isManager } = useAuth();
+  const { pathname } = useLocation();
+  const theme = useTheme();
+  const isLgUp = useMediaQuery(theme.breakpoints.up('lg'));
 
   if (!user) return null;
 
   return (
     <Box>
-      {/* Welcome section */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4, px: 2 }}>
-        <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 700, borderRadius: 2, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, mb: 3 }}>
-            <Box sx={{ bgcolor: isManager ? 'warning.main' : 'primary.main', borderRadius: '50%', p: 1.5, display: 'flex' }}>
-              {isManager ? <HomeWork sx={{ color: 'white' }} /> : <Person sx={{ color: 'white' }} />}
-            </Box>
-            <Typography variant="h5" fontWeight={700}>
-              Welcome, {user.full_name}
-            </Typography>
-            <Chip
-              label={user.role}
-              color={isManager ? 'warning' : 'primary'}
-              size="small"
-            />
-          </Box>
-
-          {isManager && (
-            <Alert severity="success" icon={<CheckCircleOutline />} sx={{ textAlign: 'left' }}>
-              Your shelter is registered and active. Open <strong>View My Shelter</strong> in the menu to create needs or edit your shelter.
-            </Alert>
-          )}
-        </Paper>
-      </Box>
-
-      {/* Content section */}
       {isManager ? (
-        <Container maxWidth="lg" sx={{ pb: 4 }}>
-          <ManagePledgesPage showBack={false} />
-        </Container>
+        <Box>
+          {isLgUp && (
+            <Box sx={{ width: '100%', pl: 0 }}>
+              <DesktopSignedInNavRow user={user} pathname={pathname} />
+            </Box>
+          )}
+          <Container maxWidth="lg" sx={{ pb: 4, pt: isLgUp ? 2 : 0 }}>
+            <ManagePledgesPage />
+          </Container>
+        </Box>
       ) : (
-        <Container maxWidth="lg" sx={{ pb: 4 }}>
-          <CitizenDashboard />
-        </Container>
+        <Box>
+          <CitizenDashboardHero />
+          <Container maxWidth="lg" sx={{ pb: 4, pt: { xs: 3, sm: 4 }, px: { xs: 2, sm: 3 } }}>
+            <CitizenDashboard />
+          </Container>
+        </Box>
       )}
     </Box>
   );

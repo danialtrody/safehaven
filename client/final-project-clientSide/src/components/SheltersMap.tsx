@@ -242,16 +242,16 @@ export default function SheltersMap({ shelters }: Props) {
                   </Box>
 
                   {/* Buttons */}
-                  <Button variant="contained" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => setSelectedShelter(shelter)}>
+                  <Button variant="outlined" color="primary" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => setSelectedShelter(shelter)}>
                     View Details
                   </Button>
                   {isCitizen && (
-                    <Button variant="outlined" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/needs`)}>
+                    <Button variant="outlined" color="primary" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/needs`)}>
                       View Needs
                     </Button>
                   )}
                   {isCitizen && (
-                    <Button variant="outlined" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/pledges`)}>
+                    <Button variant="outlined" color="primary" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/pledges`)}>
                       My Pledges
                     </Button>
                   )}

@@ -30,7 +30,6 @@ export interface LoginResponse {
   phone_number: string;
   role: UserRole;
   shelter_id?: string;
-  no_show_count?: number;
 }
 
 /** PATCH /users/self — only send keys the user changed (all fields optional on wire). */

@@ -8,9 +8,9 @@ import {
   Typography,
 } from "@mui/material";
 import { Link } from "react-router-dom";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
 import type { LoginResponse } from "../../types";
+import { drawerNavSearchLikeSx } from "./navButtonSx";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -62,8 +62,11 @@ export default function MobileDrawer({
           <Button
             component={Link}
             to="/"
+            variant="contained"
+            color="inherit"
             fullWidth
-            sx={{ justifyContent: "flex-start" }}
+            size="medium"
+            sx={drawerNavSearchLikeSx}
             onClick={onClose}
           >
             Home
@@ -76,9 +79,10 @@ export default function MobileDrawer({
                   component={Link}
                   to={`/shelters/${user.shelter_id}`}
                   variant="contained"
-                  size="small"
+                  color="inherit"
                   fullWidth
-                  sx={{ justifyContent: "flex-start" }}
+                  size="medium"
+                  sx={drawerNavSearchLikeSx}
                   onClick={onClose}
                 >
                   View My Shelter
@@ -89,10 +93,11 @@ export default function MobileDrawer({
                 <Button
                   component={Link}
                   to="/dashboard"
-                  variant="outlined"
+                  variant="contained"
+                  color="inherit"
                   fullWidth
-                  startIcon={isProfilePage ? <ArrowBackIcon /> : undefined}
-                  sx={{ justifyContent: "flex-start" }}
+                  size="medium"
+                  sx={drawerNavSearchLikeSx}
                   onClick={onClose}
                 >
                   Dashboard
@@ -103,9 +108,11 @@ export default function MobileDrawer({
                 <Button
                   component={Link}
                   to="/profile"
-                  variant="outlined"
+                  variant="contained"
+                  color="inherit"
                   fullWidth
-                  sx={{ justifyContent: "flex-start" }}
+                  size="medium"
+                  sx={drawerNavSearchLikeSx}
                   onClick={onClose}
                 >
                   Update Profile
@@ -117,10 +124,11 @@ export default function MobileDrawer({
                   <Button
                     component={Link}
                     to={`/shelters/${user.shelter_id}/needs`}
-                    variant="outlined"
-                    size="small"
+                    variant="contained"
+                    color="inherit"
                     fullWidth
-                    sx={{ justifyContent: "flex-start" }}
+                    size="medium"
+                    sx={drawerNavSearchLikeSx}
                     onClick={onClose}
                   >
                     View needs
@@ -128,10 +136,11 @@ export default function MobileDrawer({
                   <Button
                     component={Link}
                     to={`/shelters/${user.shelter_id}/needs/new`}
-                    variant="outlined"
-                    size="small"
+                    variant="contained"
+                    color="inherit"
                     fullWidth
-                    sx={{ fontWeight: 600, justifyContent: "flex-start" }}
+                    size="medium"
+                    sx={drawerNavSearchLikeSx}
                     onClick={onClose}
                   >
                     Create need
@@ -139,10 +148,11 @@ export default function MobileDrawer({
                   <Button
                     component={Link}
                     to="/manager/contributors"
-                    variant="outlined"
-                    size="small"
+                    variant="contained"
+                    color="inherit"
                     fullWidth
-                    sx={{ justifyContent: "flex-start" }}
+                    size="medium"
+                    sx={drawerNavSearchLikeSx}
                     onClick={onClose}
                   >
                     Users
@@ -150,8 +160,14 @@ export default function MobileDrawer({
                 </>
               )}
 
-
-              <Button variant="outlined" color="error" fullWidth sx={{ justifyContent: "flex-start" }} onClick={handleLogout}>
+              <Button
+                variant="contained"
+                color="inherit"
+                fullWidth
+                size="medium"
+                sx={drawerNavSearchLikeSx}
+                onClick={handleLogout}
+              >
                 Logout
               </Button>
             </>
@@ -160,9 +176,11 @@ export default function MobileDrawer({
               <Button
                 component={Link}
                 to="/login"
-                variant="outlined"
+                variant="contained"
+                color="inherit"
                 fullWidth
-                sx={{ justifyContent: "flex-start" }}
+                size="medium"
+                sx={drawerNavSearchLikeSx}
                 onClick={onClose}
               >
                 Login
@@ -171,9 +189,10 @@ export default function MobileDrawer({
                 component={Link}
                 to="/register"
                 variant="contained"
-                color="success"
+                color="inherit"
                 fullWidth
-                sx={{ justifyContent: "flex-start" }}
+                size="medium"
+                sx={drawerNavSearchLikeSx}
                 onClick={onClose}
               >
                 Register
