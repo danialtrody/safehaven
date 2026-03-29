@@ -16,7 +16,7 @@ export function useContributors() {
       .catch((err) => { if (!cancelled) setError(err as Error); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, []);
+  }, [contributors]);
 
   async function toggleBlock(userId: string, currentlyBlocked: boolean) {
     const nextValue = !currentlyBlocked;

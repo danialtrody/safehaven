@@ -23,7 +23,6 @@ import {
   LockOutlined,
   Visibility,
   VisibilityOff,
-  EventBusyOutlined,
 } from '@mui/icons-material';
 import { updateProfileSchema, type UpdateProfileFormData } from '../../schemas/auth.schema';
 import { userApi } from '../../api/user';
@@ -66,7 +65,6 @@ export default function UpdateProfileForm() {
     reset,
     formState: { errors, dirtyFields, isDirty },
   } = useForm<UpdateProfileFormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(updateProfileSchema) as any,
     defaultValues: {
       full_name: user?.full_name ?? '',
@@ -131,7 +129,6 @@ export default function UpdateProfileForm() {
   }
 
   const initials = initialsFromName(user.full_name);
-  const isCitizen = user.role === 'CITIZEN';
 
   return (
     <Box
@@ -201,9 +198,6 @@ export default function UpdateProfileForm() {
               <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.2 }}>
                 {user.full_name}
               </Typography>
-              <Typography variant="body2" sx={{ mt: 0.5, opacity: 0.88 }}>
-                Shape how others see you in SafeHaven.
-              </Typography>
             </Box>
 
             <Stack direction="row" flexWrap="wrap" gap={1}>
@@ -217,18 +211,6 @@ export default function UpdateProfileForm() {
                   border: `1px solid ${alpha('#fff', 0.25)}`,
                 }}
               />
-              {isCitizen && (
-                <Chip
-                  icon={<EventBusyOutlined sx={{ color: 'inherit !important', fontSize: 18 }} />}
-                  label={`${user.no_show_count} no-shows`}
-                  size="small"
-                  sx={{
-                    bgcolor: alpha('#000', 0.15),
-                    color: 'common.white',
-                    fontWeight: 500,
-                  }}
-                />
-              )}
             </Stack>
           </Stack>
         </Box>
