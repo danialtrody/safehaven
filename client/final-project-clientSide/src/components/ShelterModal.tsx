@@ -93,7 +93,10 @@ export default function ShelterModal({ shelter, onClose }: Props) {
               variant="contained"
               fullWidth
               sx={{ mt: 2 }}
-              onClick={() => { onClose(); navigate(`/shelters/${shelter.id}/needs`); }}
+              onClick={() => {
+                onClose();
+                navigate(`/shelters/${shelter.id}/needs`);
+              }}
             >
               View Needs
             </Button>
