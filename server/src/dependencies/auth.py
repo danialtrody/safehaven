@@ -1,20 +1,11 @@
 from fastapi import Depends, HTTPException, status, Request
 import jwt
-import os
 from uuid import UUID
-from dotenv import load_dotenv
 
 from src.database import async_session_maker
+from src.settings import JWT_ALGORITHM, JWT_SECRET
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.user_model import User, UserRole
-
-load_dotenv()
-JWT_SECRET = os.getenv("JWT_SECRET")
-if not JWT_SECRET:
-    raise RuntimeError("JWT_SECRET environment variable is not set.")
-JWT_ALGORITHM = os.getenv("JWT_ALGORITHM")
-if not JWT_ALGORITHM:
-    raise RuntimeError("JWT_ALGORITHM environment variable is not set.")
 
 
 # ------------------------------

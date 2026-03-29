@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from src.app import app
 from src.services.need_service import get_need_service
 from src.dependencies.auth import get_authenticated_user_by_jwt
-from src.routers.need_router import _require_manager
+from src.dependencies.roles import require_manager
 from src.models.user_model import User, UserRole
 from src.dto.need_dto import NeedResponseDTO, NeedsListResponseDTO
 from src.models.need_model import NeedPriority
@@ -91,7 +91,7 @@ def client_auth(mock_service):
 def client_manager(mock_service):
     """Authenticated manager client with mocked need service."""
     app.dependency_overrides[get_need_service] = lambda: mock_service
-    app.dependency_overrides[_require_manager] = lambda: _mock_manager
+    app.dependency_overrides[require_manager] = lambda: _mock_manager
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

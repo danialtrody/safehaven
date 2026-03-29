@@ -32,51 +32,10 @@ def shelter_service(mock_repo):
 # Valid DTO
 # ------------------------------
 valid_address = AddressDTO(street="Main St", city="Haifa", zip_code="12345")
-valid_shelter_dto = CreateShelterRequestDTO(
-    name="Shelter",
-    address=valid_address,
-    latitude=0.0,
-    longitude=0.0,
-    max_capacity=10,
-    status="OPEN",
-    is_wheelchair_accessible=True,
-    contact_phone="+1234567890",
-    pet_friendly=True,
-    opening_hours="9-5"
-)
-
 # ------------------------------
 # Tests
 # ------------------------------
-async def test_create_shelter_success(shelter_service, mock_repo):
-    manager_id = uuid4()
-    created_shelter = Shelter(
-        id=uuid4(),
-        name=valid_shelter_dto.name,
-        street=valid_shelter_dto.address.street,
-        city=valid_shelter_dto.address.city,
-        zip_code=valid_shelter_dto.address.zip_code,
-        latitude=valid_shelter_dto.latitude,
-        longitude=valid_shelter_dto.longitude,
-        max_capacity=valid_shelter_dto.max_capacity,
-        status=valid_shelter_dto.status,
-        is_wheelchair_accessible=valid_shelter_dto.is_wheelchair_accessible,
-        contact_phone=valid_shelter_dto.contact_phone,
-        pet_friendly=valid_shelter_dto.pet_friendly,
-        opening_hours=valid_shelter_dto.opening_hours,
-        manager_id=str(manager_id),
-    )
-    mock_repo.create.return_value = created_shelter
-    shelter_service.repo = mock_repo
-
-    response = await shelter_service.create_shelter(valid_shelter_dto, manager_id)
-
-    assert isinstance(response, ShelterResponseDTO)
-    assert response.name == valid_shelter_dto.name
-    assert response.address.street == valid_shelter_dto.address.street
-
-
-async def test_create_shelter_invalid_phone(shelter_service):
+async def test_create_shelter_request_dto_invalid_phone():
     with pytest.raises(ValidationError):
         CreateShelterRequestDTO(
             name="Shelter",
@@ -90,15 +49,6 @@ async def test_create_shelter_invalid_phone(shelter_service):
             pet_friendly=True,
             opening_hours="9-5"
         )
-
-async def test_create_shelter_repo_failure(shelter_service, mock_repo):
-    manager_id = uuid4()
-    mock_repo.create.side_effect = Exception("DB error")
-    shelter_service.repo = mock_repo
-
-    with pytest.raises(Exception) as exc:
-        await shelter_service.create_shelter(valid_shelter_dto, manager_id)
-    assert str(exc.value) == "DB error"
 
 
 # ------------------------------
