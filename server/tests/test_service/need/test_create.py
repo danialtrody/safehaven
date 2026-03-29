@@ -72,7 +72,7 @@ async def test_create_need_success(
         contact_phone="0500000000", pet_friendly=False, opening_hours=None,
         manager_id=str(manager_id),
     )
-    mock_need_repo.get_by_title_in_shelter.return_value = None
+    mock_need_repo.title_exists_in_shelter.return_value = False
     mock_need_repo.create.return_value = SimpleNamespace(
         id=str(uuid4()), title=valid_need_dto.title,
         description=valid_need_dto.description,
@@ -120,6 +120,7 @@ async def test_create_need_category_not_found(
     manager_id = uuid4()
     shelter_id = uuid4()
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
+    mock_need_repo.title_exists_in_shelter.return_value = False
     mock_category_repo.get_by_id.return_value = None
 
     with pytest.raises(CategoryNotFoundException):
@@ -133,7 +134,7 @@ async def test_create_need_duplicate_title(
     shelter_id = uuid4()
     mock_shelter_repo.get_by_id.return_value = SimpleNamespace(manager_id=str(manager_id))
     mock_category_repo.get_by_id.return_value = SimpleNamespace(id=str(valid_need_dto.category_id), name="FOOD")
-    mock_need_repo.get_by_title_in_shelter.return_value = SimpleNamespace(id=str(uuid4()))
+    mock_need_repo.title_exists_in_shelter.return_value = True
 
     with pytest.raises(NeedAlreadyExistsException):
         await need_service.create_need(shelter_id, manager_id, valid_need_dto)

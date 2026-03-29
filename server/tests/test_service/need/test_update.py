@@ -57,7 +57,7 @@ async def test_update_need_success(
     mock_need_repo.get_by_id.return_value = SimpleNamespace(
         id=str(need_id), shelter_id=str(shelter_id),
     )
-    mock_need_repo.get_by_title_in_shelter.return_value = None
+    mock_need_repo.title_exists_in_shelter.return_value = False
     mock_category_repo.get_by_id.return_value = Category(id=str(new_category_id), name="WATER")
     mock_need_repo.update.return_value = SimpleNamespace(
         id=str(need_id), title="Updated water",
@@ -118,7 +118,7 @@ async def test_update_need_all_allowed_fields(
     mock_need_repo.get_by_id.return_value = SimpleNamespace(
         id=str(need_id), shelter_id=str(shelter_id),
     )
-    mock_need_repo.get_by_title_in_shelter.return_value = None
+    mock_need_repo.title_exists_in_shelter.return_value = False
     mock_category_repo.get_by_id.return_value = Category(id=str(category_id), name="MEDICAL")
     mock_need_repo.update.return_value = SimpleNamespace(
         id=str(need_id), title="Updated title", description="Updated description",
@@ -148,7 +148,7 @@ async def test_update_need_duplicate_title(
     mock_need_repo.get_by_id.return_value = SimpleNamespace(
         id=str(need_id), shelter_id=str(shelter_id),
     )
-    mock_need_repo.get_by_title_in_shelter.return_value = SimpleNamespace(id=str(uuid4()))  # different need, same title
+    mock_need_repo.title_exists_in_shelter.return_value = True
 
     with pytest.raises(NeedAlreadyExistsException):
         await need_service.update_need(
@@ -164,7 +164,7 @@ async def test_update_need_race_delete_returns_not_found(
     mock_need_repo.get_by_id.return_value = SimpleNamespace(
         id=str(need_id), shelter_id=str(shelter_id),
     )
-    mock_need_repo.get_by_title_in_shelter.return_value = None
+    mock_need_repo.title_exists_in_shelter.return_value = False
     mock_need_repo.update.return_value = None  # row deleted mid-flight
 
     with pytest.raises(NeedNotFoundException):

@@ -20,18 +20,18 @@ class NeedRepository(BaseRepository[Need]):
         """SQL predicate: need still has unmet quantity (aligned list vs category facet)."""
         return Need.quantity_needed > (Need.current_quantity + Need.quantity_pledged)
 
-    async def get_by_title_in_shelter(
+    async def title_exists_in_shelter(
         self,
         session: AsyncSession,
         shelter_id: uuid.UUID,
         title: str,
         exclude_id: uuid.UUID | None = None,
-    ) -> Need | None:
+    ) -> bool:
         conds = [Need.shelter_id == str(shelter_id), Need.title == title]
         if exclude_id is not None:
             conds.append(Need.id != str(exclude_id))
-        result = await session.execute(select(Need).where(*conds).limit(1))
-        return result.scalar_one_or_none()
+        result = await session.execute(select(Need.id).where(*conds).limit(1))
+        return result.scalar_one_or_none() is not None
 
     async def get_by_id_for_update(self, session: AsyncSession, id: uuid.UUID) -> Need | None:
         result = await session.execute(
