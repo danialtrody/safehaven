@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useNavigate } from 'react-router-dom';
 import L from 'leaflet';
 import {
   Box,
@@ -9,11 +10,20 @@ import {
   Alert,
   CircularProgress,
   Chip,
+  GlobalStyles,
 } from '@mui/material';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import type { ShelterResponse } from '../types';
 import { useGeolocation } from '../hooks/useGeolocation';
 import { getDistanceKm } from '../utils/distance';
+import { useAuth } from '../context/AuthContext';
+import ShelterModal from './ShelterModal';
+import HomeIcon from '@mui/icons-material/Home';
+import LocationOnIcon from '@mui/icons-material/LocationOn';
+import PeopleIcon from '@mui/icons-material/People';
+import AccessibleIcon from '@mui/icons-material/Accessible';
+import PetsIcon from '@mui/icons-material/Pets';
+import BlockIcon from '@mui/icons-material/Block';
 
 // Fix default marker icons broken by Webpack/Vite
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
@@ -32,12 +42,6 @@ const userIcon = new L.Icon({
   shadowSize: [41, 41],
 });
 
-const STATUS_COLORS: Record<string, string> = {
-  OPEN: '#2e7d32',
-  CLOSED: '#c62828',
-  FULL: '#e65100',
-};
-
 /** Fly to user location when coords change */
 function FlyToUser({ lat, lng }: { lat: number; lng: number }) {
   const map = useMap();
@@ -53,7 +57,11 @@ interface Props {
 
 export default function SheltersMap({ shelters }: Props) {
   const { coords, loading, error, request } = useGeolocation();
-  const [n, setN] = useState(5);
+  const [radius, setRadius] = useState(10);
+  const [selectedShelter, setSelectedShelter] = useState<ShelterResponse | null>(null);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isCitizen = user?.role === 'CITIZEN';
 
   const sheltersWithCoords = useMemo(
     () => shelters.filter((s) => s.latitude != null && s.longitude != null),
@@ -62,14 +70,13 @@ export default function SheltersMap({ shelters }: Props) {
 
   const displayed = useMemo(() => {
     if (!coords) return sheltersWithCoords;
-    return [...sheltersWithCoords]
+    return sheltersWithCoords
       .map((s) => ({
         ...s,
         _dist: getDistanceKm(coords.lat, coords.lng, s.latitude, s.longitude),
       }))
-      .sort((a, b) => a._dist - b._dist)
-      .slice(0, n);
-  }, [coords, sheltersWithCoords, n]);
+      .filter((s) => s._dist <= radius);
+  }, [coords, sheltersWithCoords, radius]);
 
   // Default center: Israel
   const defaultCenter: [number, number] = [31.5, 34.8];
@@ -79,6 +86,23 @@ export default function SheltersMap({ shelters }: Props) {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <GlobalStyles styles={{
+        '.shelter-popup .leaflet-popup-content-wrapper': {
+          background: 'transparent !important',
+          boxShadow: 'none !important',
+          padding: '0 !important',
+          borderRadius: '0 !important',
+        },
+        '.shelter-popup .leaflet-popup-content': {
+          margin: '0 !important',
+        },
+        '.shelter-popup .leaflet-popup-tip-container': {
+          display: 'none !important',
+        },
+        '.shelter-popup .leaflet-popup-close-button': {
+          display: 'none !important',
+        },
+      }} />
       {/* Controls panel */}
       <Box
         sx={{
@@ -106,20 +130,21 @@ export default function SheltersMap({ shelters }: Props) {
         {coords && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 220 }}>
             <Typography variant="body2" fontWeight={600} noWrap>
-              Show closest:
+              Radius:
             </Typography>
             <Slider
-              value={n}
-              onChange={(_, val) => setN(val as number)}
+              value={radius}
+              onChange={(_, val) => setRadius(val as number)}
               min={1}
-              max={Math.min(20, sheltersWithCoords.length)}
+              max={100}
               step={1}
               valueLabelDisplay="auto"
+              valueLabelFormat={(v) => `${v} km`}
               size="small"
               sx={{ flex: 1 }}
             />
-            <Typography variant="body2" fontWeight={700} sx={{ minWidth: 24 }}>
-              {n}
+            <Typography variant="body2" fontWeight={700} sx={{ minWidth: 40 }}>
+              {radius} km
             </Typography>
           </Box>
         )}
@@ -145,8 +170,8 @@ export default function SheltersMap({ shelters }: Props) {
           style={{ height: '100%', width: '100%' }}
         >
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
           />
 
           {coords && <FlyToUser lat={coords.lat} lng={coords.lng} />}
@@ -166,35 +191,71 @@ export default function SheltersMap({ shelters }: Props) {
               key={shelter.id}
               position={[shelter.latitude, shelter.longitude]}
             >
-              <Popup>
-                <Box sx={{ minWidth: 160 }}>
-                  <Typography fontWeight={700} fontSize={14} gutterBottom>
-                    {shelter.name}
-                  </Typography>
-                  <Typography fontSize={12} color="text.secondary">
-                    {shelter.address?.city}
-                    {shelter.address?.street ? `, ${shelter.address.street}` : ''}
-                  </Typography>
-                  <Box
-                    sx={{
-                      mt: 0.5,
-                      display: 'inline-block',
-                      px: 1,
-                      py: 0.25,
-                      borderRadius: 1,
-                      bgcolor: STATUS_COLORS[shelter.status] ?? '#757575',
-                      color: 'white',
-                      fontSize: 11,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {shelter.status}
+              <Popup minWidth={220} maxWidth={240} className="shelter-popup" closeButton={false}>
+                <Box sx={{ width: 210, display: 'flex', flexDirection: 'column', gap: 0.75, bgcolor: 'white', borderRadius: 2, overflow: 'hidden', boxShadow: 3 }}>
+                  {/* Icon header */}
+                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 1, bgcolor: shelter.status === 'OPEN' ? '#e8f5e9' : '#fdecea' }}>
+                    <HomeIcon sx={{ fontSize: 28, color: shelter.status === 'OPEN' ? 'success.main' : 'error.light' }} />
                   </Box>
-                  {'_dist' in shelter && (
-                    <Typography fontSize={12} mt={0.5}>
-                      📏 {(shelter as ShelterResponse & { _dist: number })._dist.toFixed(1)} km away
+
+                  <Box sx={{ px: 1.5, pb: 1.5, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                  {/* Name + status */}
+
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 0.5 }}>
+                    <Typography fontWeight={700} sx={{ fontSize: '0.875rem', lineHeight: 1.2 }}>
+                      {shelter.name}
                     </Typography>
+                    <Chip
+                      label={shelter.status}
+                      size="small"
+                      color={shelter.status === 'OPEN' ? 'success' : 'error'}
+                      sx={{ flexShrink: 0, fontWeight: 600, fontSize: '0.7rem', height: 20 }}
+                    />
+                  </Box>
+
+                  {/* City */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <LocationOnIcon sx={{ fontSize: 13, color: 'text.secondary' }} />
+                    <Typography variant="caption" color="text.secondary">
+                      {shelter.address?.city ?? 'Unknown location'}
+                    </Typography>
+                  </Box>
+
+                  {/* Feature chips */}
+                  <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                    {shelter.is_wheelchair_accessible && (
+                      <Chip icon={<AccessibleIcon />} label="Accessible" size="small" variant="outlined" color="primary" sx={{ fontSize: '0.65rem', height: 20 }} />
+                    )}
+                    {shelter.pet_friendly && (
+                      <Chip icon={<PetsIcon />} label="Pet Friendly" size="small" variant="outlined" color="primary" sx={{ fontSize: '0.65rem', height: 20 }} />
+                    )}
+                    {shelter.is_blocked && (
+                      <Chip icon={<BlockIcon />} label="You are blocked" size="small" color="error" sx={{ fontSize: '0.65rem', height: 20 }} />
+                    )}
+                  </Box>
+
+                  {/* Capacity */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <PeopleIcon sx={{ fontSize: 14, color: 'text.secondary' }} />
+                    <Typography variant="caption" color="text.secondary">Capacity:</Typography>
+                    <Typography variant="caption" fontWeight={700}>{shelter.max_capacity}</Typography>
+                  </Box>
+
+                  {/* Buttons */}
+                  <Button variant="contained" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => setSelectedShelter(shelter)}>
+                    View Details
+                  </Button>
+                  {isCitizen && (
+                    <Button variant="outlined" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/needs`)}>
+                      View Needs
+                    </Button>
                   )}
+                  {isCitizen && (
+                    <Button variant="outlined" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/pledges`)}>
+                      My Pledges
+                    </Button>
+                  )}
+                  </Box>
                 </Box>
               </Popup>
             </Marker>
@@ -208,6 +269,11 @@ export default function SheltersMap({ shelters }: Props) {
           All shelters are shown on the map by default.
         </Typography>
       )}
+
+      <ShelterModal
+        shelter={selectedShelter}
+        onClose={() => setSelectedShelter(null)}
+      />
     </Box>
   );
 }

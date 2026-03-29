@@ -38,24 +38,25 @@ export default function HomePage() {
         sx={{
           bgcolor: 'primary.main',
           color: 'white',
-          py: { xs: 6, md: 10 },
+          py: { xs: 2, md: 3 },
           px: 2,
           textAlign: 'center',
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-          <HomeWorkIcon sx={{ fontSize: 56 }} />
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <HomeWorkIcon sx={{ fontSize: 28 }} />
+          <Typography variant="h6" fontWeight={800}>
+            Find a Shelter Near You
+          </Typography>
         </Box>
-        <Typography variant="h3" fontWeight={800} gutterBottom>
-          Find a Shelter Near You
-        </Typography>
-        <Typography variant="h6" sx={{ opacity: 0.85, mb: 4 }}>
+        <Typography variant="body2" sx={{ opacity: 0.85, mb: 2 }}>
           Browse available shelters, check their status, and find the right place for you.
         </Typography>
 
-        <Box sx={{ maxWidth: 480, mx: 'auto' }}>
+        <Box sx={{ maxWidth: 320, mx: 'auto' }}>
           <TextField
             fullWidth
+            size="small"
             placeholder="Search by name or city…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -63,7 +64,7 @@ export default function HomePage() {
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon sx={{ color: 'white' }} />
+                    <SearchIcon sx={{ color: 'white', fontSize: 18 }} />
                   </InputAdornment>
                 ),
                 sx: {
@@ -71,7 +72,7 @@ export default function HomePage() {
                   borderRadius: 2,
                   color: 'white',
                   '& fieldset': { border: 'none' },
-                  '& input': { color: 'white' },
+                  '& input': { color: 'white', fontSize: '0.875rem' },
                   '& input::placeholder': { color: 'rgba(255,255,255,0.7)' },
                 },
               },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -123,7 +123,7 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
   };
 
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", py: 4, px: 2 }}>
+    <Box sx={{ display: "flex", justifyContent: "center", py: 1, px: 2 }}>
       <Paper
         elevation={3}
         sx={{
@@ -227,7 +227,18 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
 
         {!loading && needs.length > 0 && (
           <Stack spacing={2}>
-            {needs.map((need) => (
+            {needs.map((need) => {
+              const filled = need.current_quantity + need.quantity_pledged;
+              const status =
+                need.current_quantity >= need.quantity_needed
+                  ? 'FULFILLED'
+                  : filled >= need.quantity_needed
+                  ? 'IN PROGRESS'
+                  : 'OPEN';
+              const statusColor =
+                status === 'FULFILLED' ? 'success' : status === 'IN PROGRESS' ? 'warning' : 'default';
+
+              return (
               <Card key={need.id} variant="outlined" sx={{ borderRadius: 2 }}>
                 <CardContent sx={{ "&:last-child": { pb: 2 } }}>
                   <Stack
@@ -244,12 +255,21 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
                     >
                       {need.title}
                     </Typography>
-                    <Chip
-                      label={need.priority}
-                      size="small"
-                      color={priorityChipColor(need.priority)}
-                      sx={{ fontWeight: 600, flexShrink: 0 }}
-                    />
+                    <Stack direction="row" gap={0.5} flexShrink={0}>
+                      <Chip
+                        label={need.priority}
+                        size="small"
+                        color={priorityChipColor(need.priority)}
+                        sx={{ fontWeight: 600 }}
+                      />
+                      <Chip
+                        label={status}
+                        size="small"
+                        color={statusColor as 'success' | 'warning' | 'default'}
+                        variant="outlined"
+                        sx={{ fontWeight: 600 }}
+                      />
+                    </Stack>
                   </Stack>
                   <Chip
                     label={
@@ -267,21 +287,17 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
                   >
                     {need.description}
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    <strong>Needed:</strong> {need.quantity_needed}
-                    {" · "}
-                    <strong>Pledged:</strong> {need.quantity_pledged}
-                    {" · "}
-                    <strong>On hand:</strong> {need.current_quantity}
-                  </Typography>
-                  <Button
-                    component={Link}
-                    to={`/shelters/${shelterId}/needs/${need.id}`}
-                    size="small"
-                    sx={{ mt: 1.5, alignSelf: "flex-start" }}
-                  >
-                    View details
-                  </Button>
+                  <Stack spacing={0.25}>
+                    <Typography variant="body2" color="text.secondary">
+                      <strong>Needed:</strong> {need.quantity_needed}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      <strong>Pledged:</strong> {need.quantity_pledged}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      <strong>On hand:</strong> {need.current_quantity}
+                    </Typography>
+                  </Stack>
                 </CardContent>
                 <Button
                   variant="outlined"
@@ -294,7 +310,8 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
                   Add Pledge
                 </Button>
               </Card>
-            ))}
+              );
+            })}
           </Stack>
         )}
 

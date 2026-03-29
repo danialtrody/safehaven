@@ -42,7 +42,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
     >
       <Box
         sx={{
-          height: { xs: 100, sm: 120, md: 140 },
+          height: { xs: 60, sm: 70, md: 80 },
           bgcolor: isOpen ? "#e8f5e9" : "#fdecea",
           display: "flex",
           alignItems: "center",
@@ -53,7 +53,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
       >
         <HomeIcon
           sx={{
-            fontSize: { xs: 48, sm: 56, md: 64 },
+            fontSize: { xs: 28, sm: 32, md: 36 },
             color: isOpen ? "success.main" : "error.light",
           }}
         />
@@ -64,8 +64,9 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
           flexGrow: 1,
           display: "flex",
           flexDirection: "column",
-          gap: { xs: 1, md: 1.5 },
-          p: { xs: 1.5, md: 2 },
+          gap: 0.75,
+          p: { xs: 1, md: 1.5 },
+          "&:last-child": { pb: { xs: 1, md: 1.5 } },
         }}
       >
         <Box
@@ -73,14 +74,14 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
             display: "flex",
             justifyContent: "space-between",
             alignItems: "flex-start",
-            gap: 1,
+            gap: 0.5,
           }}
         >
           <Typography
-            variant="h6"
+            variant="body1"
             fontWeight={700}
             lineHeight={1.2}
-            sx={{ fontSize: { xs: "1rem", md: "1.25rem" } }}
+            sx={{ fontSize: { xs: "0.875rem", md: "1rem" } }}
           >
             {shelter.name}
           </Typography>
@@ -88,24 +89,18 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
             label={shelter.status}
             size="small"
             color={isOpen ? "success" : "error"}
-            sx={{ flexShrink: 0, fontWeight: 600 }}
+            sx={{ flexShrink: 0, fontWeight: 600, fontSize: "0.7rem", height: 20 }}
           />
         </Box>
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-          <LocationOnIcon sx={{ fontSize: { xs: 14, md: 16 }, color: "text.secondary" }} />
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ fontSize: { xs: "0.85rem", md: "0.875rem" } }}
-          >
+          <LocationOnIcon sx={{ fontSize: 13, color: "text.secondary" }} />
+          <Typography variant="caption" color="text.secondary">
             {shelter.address && typeof shelter.address === "object"
               ? shelter.address.city
               : "Unknown location"}
           </Typography>
         </Box>
-
-        <Divider sx={{ my: 0.5 }} />
 
         <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
           {shelter.is_wheelchair_accessible && (
@@ -115,7 +110,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
               size="small"
               variant="outlined"
               color="primary"
-              sx={{ fontSize: "0.75rem" }}
+              sx={{ fontSize: "0.65rem", height: 20 }}
             />
           )}
           {shelter.pet_friendly && (
@@ -125,7 +120,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
               size="small"
               variant="outlined"
               color="primary"
-              sx={{ fontSize: "0.75rem" }}
+              sx={{ fontSize: "0.65rem", height: 20 }}
             />
           )}
           {shelter.is_blocked && (
@@ -134,33 +129,17 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
               label="You are blocked"
               size="small"
               color="error"
-              sx={{ fontSize: "0.75rem" }}
+              sx={{ fontSize: "0.65rem", height: 20 }}
             />
           )}
         </Box>
 
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            mt: "auto",
-            mb: 1,
-          }}
-        >
-          <PeopleIcon sx={{ fontSize: { xs: 18, md: 20 }, color: "text.secondary" }} />
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ fontSize: { xs: "0.85rem", md: "0.875rem" } }}
-          >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: "auto" }}>
+          <PeopleIcon sx={{ fontSize: 14, color: "text.secondary" }} />
+          <Typography variant="caption" color="text.secondary">
             Capacity:
           </Typography>
-          <Typography
-            variant="body2"
-            fontWeight={700}
-            sx={{ fontSize: { xs: "0.85rem", md: "0.875rem" } }}
-          >
+          <Typography variant="caption" fontWeight={700}>
             {shelter.max_capacity}
           </Typography>
         </Box>
@@ -170,7 +149,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
           size="small"
           endIcon={<ArrowForwardIcon />}
           fullWidth
-          sx={{ mt: "auto", fontSize: { xs: "0.8rem", md: "0.875rem" } }}
+          sx={{ mt: "auto", fontSize: "0.75rem", py: 0.5 }}
           onClick={onViewDetails}
         >
           View Details
@@ -181,7 +160,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
             variant="outlined"
             size="small"
             fullWidth
-            sx={{ mt: 1, fontSize: { xs: "0.8rem", md: "0.875rem" } }}
+            sx={{ fontSize: "0.75rem", py: 0.5 }}
             onClick={onViewNeeds}
           >
             View Needs
@@ -193,7 +172,7 @@ export default function ShelterCard({ shelter, onViewDetails, onViewNeeds, onVie
             variant="outlined"
             size="small"
             fullWidth
-            sx={{ mt: 1, fontSize: { xs: "0.8rem", md: "0.875rem" } }}
+            sx={{ fontSize: "0.75rem", py: 0.5 }}
             onClick={onViewMyPledges}
           >
             My Pledges

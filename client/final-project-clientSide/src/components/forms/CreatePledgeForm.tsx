@@ -63,7 +63,6 @@ export default function CreatePledgeForm({ shelterId, needId, onSuccess }: Props
           fullWidth
           slotProps={{
             inputLabel: { shrink: true },
-            htmlInput: { min: new Date().toISOString().split('T')[0] },
           }}
         />
 
