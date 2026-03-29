@@ -36,8 +36,15 @@ export default function SheltersList({ shelters, hasMore, onLoadMore, loading }:
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" },
-          gap: { xs: 2, md: 3 },
+          width: "100%",
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(auto-fill, minmax(300px, 300px))",
+            md: "repeat(auto-fill, minmax(330px, 330px))",
+            lg: "repeat(auto-fill, minmax(380px, 380px))",
+          },
+          justifyContent: "start",
+          gap: { xs: 2, sm: 2.5, md: 3.5 },
           mt: 2,
         }}
       >

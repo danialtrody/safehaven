@@ -1,5 +1,5 @@
-import { Box, Paper, Typography, Button, CircularProgress, Alert, Chip, Divider, Stack } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Box, Paper, Typography, CircularProgress, Alert, Chip, Divider, Stack } from '@mui/material';
+import { uniformStatusChipSx } from '../theme/statusChipSx';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelters';
 import { useNeeds } from '../hooks/useNeeds';
@@ -25,19 +25,12 @@ export default function CreatePledgePage() {
     return (
       <Box sx={{ maxWidth: 600, mx: 'auto', py: 6, px: 2 }}>
         <Alert severity="error">{error?.message ?? 'Shelter not found'}</Alert>
-        <Button startIcon={<ArrowBackIcon />} sx={{ mt: 2 }} onClick={() => navigate(-1)}>
-          Go Back
-        </Button>
       </Box>
     );
   }
 
   return (
     <Box sx={{ maxWidth: 600, mx: 'auto', py: 2, px: 2 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
-        Back
-      </Button>
-
       <Paper elevation={3} sx={{ borderRadius: 4, p: 3 }}>
         <Typography variant="h5" fontWeight={800} gutterBottom>
           Create Pledge
@@ -53,12 +46,13 @@ export default function CreatePledgePage() {
               <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
                 <Chip label={need.priority} size="small"
                   color={need.priority === 'CRITICAL' ? 'error' : need.priority === 'HIGH' ? 'warning' : need.priority === 'NORMAL' ? 'info' : 'default'}
-                  sx={{ fontWeight: 600 }} />
+                  sx={uniformStatusChipSx} />
                 <Chip
-                  label={need.current_quantity >= need.quantity_needed ? 'FULFILLED' : (need.current_quantity + need.quantity_pledged) >= need.quantity_needed ? 'IN PROGRESS' : 'OPEN'}
+                  label={need.current_quantity >= need.quantity_needed ? 'CONFIRMED' : (need.current_quantity + need.quantity_pledged) >= need.quantity_needed ? 'IN PROGRESS' : 'OPEN'}
                   size="small" variant="outlined"
                   color={need.current_quantity >= need.quantity_needed ? 'success' : (need.current_quantity + need.quantity_pledged) >= need.quantity_needed ? 'warning' : 'default'}
-                  sx={{ fontWeight: 600 }} />
+                  sx={uniformStatusChipSx}
+                />
               </Box>
             </Box>
             {need.description && (

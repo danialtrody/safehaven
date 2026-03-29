@@ -8,7 +8,6 @@ function ScrollToTop() {
 }
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import Header from './components/Header';
 import { Box } from '@mui/material';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -27,6 +26,7 @@ import MyPledgesPage from './pages/MyPledgesPage';
 import ManagePledgesPage from './pages/ManagerPledgesPage';
 import ContributorsPage from './pages/ContributorsPage';
 import ScrollToTopButton from './components/ScrollToTopButton';
+import AppLayout from './layouts/AppLayout';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
@@ -55,49 +55,48 @@ function RequireCitizen({ children }: { children: ReactNode }) {
 function AppRoutes() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', bgcolor: '#f0f2f5' }}>
-      <Header />
-      <Box component="main" sx={{ flex: 1 }}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
-        <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
-        <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+          <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+          <Route path="/dashboard" element={<RequireAuth><DashboardPage /></RequireAuth>} />
 
-        {/* More specific path first so "needs/new" is not captured as :id */}
-        <Route
-          path="/shelters/:id/needs/new"
-          element={(
+          {/* More specific path first so "needs/new" is not captured as :id */}
+          <Route
+            path="/shelters/:id/needs/new"
+            element={(
               <RequireManager>
                 <CreateNeedPage />
               </RequireManager>
-          )}
-        />
-        <Route
-          path="/shelters/:id/needs/:needId/edit"
-          element={(
-            <RequireManager>
-              <EditNeedPage />
-            </RequireManager>
-          )}
-        />
-        <Route
-          path="/shelters/:id/needs/:needId"
-          element={<RequireAuth><NeedDetailsPage /></RequireAuth>}
-        />
-        <Route
-          path="/shelters/:id/needs"
-          element={<RequireAuth><ShelterNeedsPage /></RequireAuth>}
-        />
-        <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
-        <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
-        <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
-        <Route path="/shelters/:shelterId/needs/:needId/pledges" element={<RequireCitizen><CreatePledgePage /></RequireCitizen>} />
-        <Route path="/shelters/:shelterId/pledges" element={<RequireCitizen><MyPledgesPage /></RequireCitizen>} />
-        <Route path="/manager/shelters/:shelterId/pledges" element={<RequireManager><ManagePledgesPage /></RequireManager>} />
-        <Route path="/manager/contributors" element={<RequireManager><ContributorsPage /></RequireManager>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+            )}
+          />
+          <Route
+            path="/shelters/:id/needs/:needId/edit"
+            element={(
+              <RequireManager>
+                <EditNeedPage />
+              </RequireManager>
+            )}
+          />
+          <Route
+            path="/shelters/:id/needs/:needId"
+            element={<RequireAuth><NeedDetailsPage /></RequireAuth>}
+          />
+          <Route
+            path="/shelters/:id/needs"
+            element={<RequireAuth><ShelterNeedsPage /></RequireAuth>}
+          />
+          <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
+          <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
+          <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
+          <Route path="/shelters/:shelterId/needs/:needId/pledges" element={<RequireCitizen><CreatePledgePage /></RequireCitizen>} />
+          <Route path="/shelters/:shelterId/pledges" element={<RequireCitizen><MyPledgesPage /></RequireCitizen>} />
+          <Route path="/manager/shelters/:shelterId/pledges" element={<RequireManager><ManagePledgesPage /></RequireManager>} />
+          <Route path="/manager/contributors" element={<RequireManager><ContributorsPage /></RequireManager>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
       </Routes>
-      </Box>
     </Box>
   );
 }

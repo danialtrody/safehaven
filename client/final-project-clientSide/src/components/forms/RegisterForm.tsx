@@ -1,4 +1,4 @@
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, type SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Box, Button, TextField, Typography, Paper,
@@ -11,11 +11,27 @@ import { useNavigate } from 'react-router-dom';
 import { registerSchema, type RegisterFormData } from '../../schemas/auth.schema';
 import { authApi } from '../../api/auth';
 import LocationPickerMap from '../LocationPickerMap';
+import {
+  OPENING_TIME_OPTIONS,
+  formatOpeningHoursString,
+  minutesSinceMidnight,
+} from '../../utils/openingHours';
+
+const TIME_SELECT_MENU_PROPS = {
+  MenuProps: {
+    PaperProps: {
+      sx: { maxHeight: 200 },
+    },
+  },
+} as const;
 
 export default function RegisterForm() {
   const [showPassword, setShowPassword] = useState(false);
+  const [openingHours247, setOpeningHours247] = useState(false);
+  const [openTime, setOpenTime] = useState('08:00');
+  const [closeTime, setCloseTime] = useState('20:00');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const {
@@ -23,6 +39,8 @@ export default function RegisterForm() {
     handleSubmit,
     watch,
     control,
+    setError,
+    clearErrors,
     formState: { errors },
   } = useForm<RegisterFormData>({
    
@@ -33,21 +51,44 @@ export default function RegisterForm() {
   const role = watch('role');
   const isManager = role === 'MANAGER';
 
-  const onSubmit = async (data: RegisterFormData) => {
+  const onSubmit: SubmitHandler<RegisterFormData> = async (data) => {
+    if (data.role === 'MANAGER' && data.shelter && !openingHours247) {
+      if (minutesSinceMidnight(closeTime) <= minutesSinceMidnight(openTime)) {
+        setError('shelter.opening_hours', {
+          type: 'custom',
+          message: 'Closing time must be after opening time',
+        });
+        return;
+      }
+    }
+    clearErrors('shelter.opening_hours');
+
     setLoading(true);
-    setError(null);
+    setBannerError(null);
     try {
+      const opening_hours =
+        data.role === 'MANAGER' && data.shelter
+          ? formatOpeningHoursString(openingHours247, openTime, closeTime)
+          : undefined;
+
       await authApi.register({
         full_name: data.full_name,
         phone_number: data.phone_number,
         password: data.password,
         role: data.role,
-        ...(data.role === 'MANAGER' && data.shelter ? { shelter: data.shelter } : {}),
+        ...(data.role === 'MANAGER' && data.shelter
+          ? {
+              shelter: {
+                ...data.shelter,
+                ...(opening_hours != null ? { opening_hours } : {}),
+              },
+            }
+          : {}),
       });
 
       navigate('/login');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed');
+      setBannerError(err instanceof Error ? err.message : 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -58,13 +99,13 @@ export default function RegisterForm() {
       <Paper elevation={3} sx={{ p: 4, width: '100%', maxWidth: 480, borderRadius: 2 }}>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 3 }}>
-          <Box sx={{ bgcolor: 'success.main', borderRadius: '50%', p: 1.5, mb: 1, display: 'flex' }}>
+          <Box sx={{ bgcolor: 'primary.main', borderRadius: '50%', p: 1.5, mb: 1, display: 'flex' }}>
             <PersonAddOutlined sx={{ color: 'white' }} />
           </Box>
           <Typography variant="h5" fontWeight={600}>Create Account</Typography>
         </Box>
 
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {bannerError && <Alert severity="error" sx={{ mb: 2 }}>{bannerError}</Alert>}
 
         <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
 
@@ -205,14 +246,59 @@ export default function RegisterForm() {
                 fullWidth
               />
 
-              <TextField
-                label="Opening Hours"
-                placeholder="e.g. 08:00 - 20:00"
-                {...register('shelter.opening_hours')}
-                error={!!errors.shelter?.opening_hours}
-                helperText={errors.shelter?.opening_hours?.message}
-                fullWidth
-              />
+              <Box>
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={openingHours247}
+                      onChange={(_, checked) => {
+                        setOpeningHours247(checked);
+                        if (checked) clearErrors('shelter.opening_hours');
+                      }}
+                    />
+                  }
+                  label="Open 24/7"
+                />
+                {!openingHours247 && (
+                  <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 0.5 }}>
+                    <TextField
+                      select
+                      label="Opening time"
+                      value={openTime}
+                      onChange={(e) => setOpenTime(e.target.value)}
+                      fullWidth
+                      sx={{ flex: '1 1 140px', minWidth: 140 }}
+                      SelectProps={TIME_SELECT_MENU_PROPS}
+                    >
+                      {OPENING_TIME_OPTIONS.map((t) => (
+                        <MenuItem key={t} value={t}>
+                          {t}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    <TextField
+                      select
+                      label="Closing time"
+                      value={closeTime}
+                      onChange={(e) => setCloseTime(e.target.value)}
+                      fullWidth
+                      sx={{ flex: '1 1 140px', minWidth: 140 }}
+                      SelectProps={TIME_SELECT_MENU_PROPS}
+                    >
+                      {OPENING_TIME_OPTIONS.map((t) => (
+                        <MenuItem key={t} value={t}>
+                          {t}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Box>
+                )}
+                {errors.shelter?.opening_hours && (
+                  <Typography variant="caption" color="error" sx={{ mt: 0.5, display: 'block' }}>
+                    {errors.shelter.opening_hours.message}
+                  </Typography>
+                )}
+              </Box>
 
               <Box sx={{ display: 'flex', gap: 3 }}>
                 <Controller
@@ -244,7 +330,7 @@ export default function RegisterForm() {
           <Button
             type="submit"
             variant="contained"
-            color="success"
+            color="primary"
             size="large"
             fullWidth
             sx={{ mt: 1 }}

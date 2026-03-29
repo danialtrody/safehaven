@@ -1,6 +1,5 @@
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Box, Button } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Box } from '@mui/material';
 import EditNeedForm from '../components/forms/EditNeedForm';
 import { useAuth } from '../context/AuthContext';
 
@@ -19,15 +18,6 @@ export default function EditNeedPage() {
 
   return (
     <Box>
-      <Box sx={{ maxWidth: 560, mx: 'auto', px: 2, pt: 2 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate(`/shelters/${id}/needs/${needId}`)}
-          sx={{ mb: 1 }}
-        >
-          Back to need details
-        </Button>
-      </Box>
       <EditNeedForm
         shelterId={id}
         needId={needId}

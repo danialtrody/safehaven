@@ -90,9 +90,11 @@ export default function ShelterModal({ shelter, onClose }: Props) {
 
           {user?.role === 'CITIZEN' && (
             <Button
-              variant="contained"
+              variant="outlined"
+              color="primary"
+              size="small"
               fullWidth
-              sx={{ mt: 2 }}
+              sx={{ mt: 2, fontSize: '0.75rem', textTransform: 'none', py: 0.5, minHeight: 28 }}
               onClick={() => {
                 onClose();
                 navigate(`/shelters/${shelter.id}/needs`);

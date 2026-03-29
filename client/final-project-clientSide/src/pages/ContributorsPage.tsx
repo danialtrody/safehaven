@@ -1,11 +1,8 @@
-import { Box, Button, Typography, CircularProgress, Alert } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { useNavigate } from 'react-router-dom';
+import { Box, Typography, CircularProgress, Alert } from '@mui/material';
 import { useContributors } from '../hooks/useContributors';
 import ContributorCard from '../components/ContributorCard';
 
 export default function ContributorsPage() {
-  const navigate = useNavigate();
   const { contributors, loading, error, toggleBlock } = useContributors();
 
   if (loading) {
@@ -20,19 +17,12 @@ export default function ContributorsPage() {
     return (
       <Box sx={{ maxWidth: 600, mx: 'auto', py: 6, px: 2 }}>
         <Alert severity="error">{error.message}</Alert>
-        <Button startIcon={<ArrowBackIcon />} sx={{ mt: 2 }} onClick={() => navigate(-1)}>
-          Go Back
-        </Button>
       </Box>
     );
   }
 
   return (
     <Box sx={{ maxWidth: 600, mx: 'auto', py: 2, px: 2 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
-        Back
-      </Button>
-
       <Typography variant="h5" fontWeight={800} gutterBottom>
         Shelter Users
       </Typography>

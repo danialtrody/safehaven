@@ -18,7 +18,6 @@ import {
 import { alpha, useTheme } from '@mui/material/styles';
 import {
   AutoAwesome,
-  EventBusyOutlined,
   Phone,
   PersonOutline,
   LockOutlined,
@@ -30,15 +29,6 @@ import { userApi } from '../../api/user';
 import type { UpdateProfileRequest } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { toast } from 'sonner';
-
-function initialsFromName(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
-}
 
 function buildUpdateProfilePayload(
   data: UpdateProfileFormData,
@@ -56,7 +46,6 @@ function buildUpdateProfilePayload(
 export default function UpdateProfileForm() {
   const theme = useTheme();
   const { user, updateUser: syncSession } = useAuth();
-  const isCitizen = user?.role === 'CITIZEN';
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -130,8 +119,6 @@ export default function UpdateProfileForm() {
     );
   }
 
-  const initials = initialsFromName(user.full_name);
-
   return (
     <Box
       sx={{
@@ -174,8 +161,8 @@ export default function UpdateProfileForm() {
               backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
             }}
           />
-          <Stack spacing={2.5} sx={{ position: 'relative' }}>
-            <Stack direction="row" alignItems="center" spacing={1}>
+          <Stack spacing={2.5} sx={{ position: 'relative', alignItems: 'center', textAlign: 'center' }}>
+            <Stack direction="row" alignItems="center" spacing={1} justifyContent="center">
               <AutoAwesome sx={{ fontSize: 20, opacity: 0.95 }} />
               <Typography variant="overline" letterSpacing={2} sx={{ opacity: 0.9 }}>
                 Your profile
@@ -186,23 +173,21 @@ export default function UpdateProfileForm() {
               sx={{
                 width: 88,
                 height: 88,
-                fontSize: 32,
-                fontWeight: 700,
                 bgcolor: alpha('#fff', 0.2),
                 border: `3px solid ${alpha('#fff', 0.35)}`,
                 boxShadow: `0 8px 32px ${alpha('#000', 0.2)}`,
               }}
             >
-              {initials || '?'}
+              <PersonOutline sx={{ fontSize: 48, color: 'common.white', opacity: 0.95 }} />
             </Avatar>
 
-            <Box>
+            <Box sx={{ width: '100%' }}>
               <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.2 }}>
                 {user.full_name}
               </Typography>
             </Box>
 
-            <Stack direction="row" flexWrap="wrap" gap={1}>
+            <Stack direction="row" flexWrap="wrap" gap={1} justifyContent="center">
               <Chip
                 label={user.role}
                 size="small"
@@ -213,19 +198,6 @@ export default function UpdateProfileForm() {
                   border: `1px solid ${alpha('#fff', 0.25)}`,
                 }}
               />
-
-              {isCitizen && (
-                <Chip
-                  icon={<EventBusyOutlined sx={{ color: 'inherit !important', fontSize: 18 }} />}
-                  label={`${user.no_show_count ?? 0} no-shows`}
-                  size="small"
-                  sx={{
-                    bgcolor: alpha('#000', 0.15),
-                    color: 'common.white',
-                    fontWeight: 500,
-                  }}
-                />
-              )}
 
             </Stack>
           </Stack>
