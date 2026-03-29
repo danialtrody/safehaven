@@ -19,6 +19,7 @@ from src.dto.need_dto import (
 from src.database import async_session_maker
 from src.exceptions import (
     CategoryNotFoundException,
+    NeedAlreadyExistsException,
     NeedNotFoundException,
     NeedHasPledgesException,
 )
@@ -58,6 +59,10 @@ class NeedService:
                     "You can only add needs to shelters you manage.",
                 )
                 category = await self._validate_category_or_raise(session, data.category_id)
+
+                existing = await self.repo.get_by_title_in_shelter(session, shelter_id, data.title)
+                if existing is not None:
+                    raise NeedAlreadyExistsException(f"A need with the title '{data.title}' already exists in this shelter.")
 
                 need = Need(
                     title=data.title,
@@ -134,6 +139,10 @@ class NeedService:
                 )
 
                 payload = data.model_dump(exclude_unset=True)
+                if "title" in payload:
+                    existing = await self.repo.get_by_title_in_shelter(session, shelter_id, payload["title"], exclude_id=need_id)
+                    if existing is not None:
+                        raise NeedAlreadyExistsException(f"A need with the title '{payload['title']}' already exists in this shelter.")
                 if "category_id" in payload and payload["category_id"] is not None:
                     await self._validate_category_or_raise(session, payload["category_id"])
                     payload["category_id"] = str(payload["category_id"])

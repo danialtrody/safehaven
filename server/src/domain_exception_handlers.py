@@ -18,6 +18,7 @@ from src.exceptions import (
     CitizenBlockedAtShelterException,
     InvalidPledgeStatusTransitionException,
     InvalidRegistrationDataException,
+    NeedAlreadyExistsException,
     NeedFullyPledgedException,
     NeedHasPledgesException,
     NeedNotFoundException,
@@ -152,6 +153,10 @@ def register_domain_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         NeedNotFoundException,
         simple_handler(status.HTTP_404_NOT_FOUND),
+    )
+    app.add_exception_handler(
+        NeedAlreadyExistsException,
+        simple_handler(status.HTTP_409_CONFLICT),
     )
     app.add_exception_handler(
         NeedHasPledgesException,

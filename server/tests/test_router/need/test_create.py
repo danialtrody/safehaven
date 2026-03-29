@@ -7,6 +7,7 @@ from src.app import app
 from src.dto.need_dto import NeedResponseDTO
 from src.exceptions import (
     CategoryNotFoundException,
+    NeedAlreadyExistsException,
     PermissionDeniedException,
     ShelterNotFoundException,
 )
@@ -97,6 +98,14 @@ def test_create_need_category_not_found_returns_404(client_manager, mock_service
     mock_service.create_need.side_effect = CategoryNotFoundException("Category not found.")
     response = client_manager.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
     assert response.status_code == 404
+
+
+def test_create_need_duplicate_title_returns_409(client_manager, mock_service):
+    mock_service.create_need.side_effect = NeedAlreadyExistsException(
+        "A need with the title 'Water bottles' already exists in this shelter."
+    )
+    response = client_manager.post(f"/shelters/{_shelter_id}/needs", json=_need_payload)
+    assert response.status_code == 409
 
 
 def test_create_need_no_auth_returns_401(client_no_auth):

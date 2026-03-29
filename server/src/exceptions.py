@@ -37,6 +37,11 @@ class NeedNotFoundException(Exception):
     pass
 
 
+class NeedAlreadyExistsException(Exception):
+    """Raised when a need with the same title already exists in the shelter."""
+    pass
+
+
 class NeedHasPledgesException(Exception):
     """Raised when a need cannot be deleted because pledges reference it."""
     pass

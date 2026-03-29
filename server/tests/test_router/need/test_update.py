@@ -7,6 +7,7 @@ from src.app import app
 from src.dto.need_dto import NeedResponseDTO
 from src.exceptions import (
     CategoryNotFoundException,
+    NeedAlreadyExistsException,
     NeedNotFoundException,
     PermissionDeniedException,
     ShelterNotFoundException,
@@ -111,6 +112,16 @@ def test_update_need_permission_denied_returns_403(client_manager, mock_service)
     )
     assert response.status_code == 403
     assert "shelters you manage" in response.json()["detail"]
+
+
+def test_update_need_duplicate_title_returns_409(client_manager, mock_service):
+    mock_service.update_need.side_effect = NeedAlreadyExistsException(
+        "A need with the title 'Updated water bottles' already exists in this shelter."
+    )
+    response = client_manager.patch(
+        f"/shelters/{_shelter_id}/needs/{_need_id}", json=_update_need_payload,
+    )
+    assert response.status_code == 409
 
 
 def test_update_need_no_auth_returns_401(client_no_auth):
