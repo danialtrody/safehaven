@@ -16,13 +16,25 @@ export function useContributors() {
       .catch((err) => { if (!cancelled) setError(err as Error); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [contributors]);
+  }, []);
 
   async function toggleBlock(userId: string, currentlyBlocked: boolean) {
     const nextValue = !currentlyBlocked;
 
     setContributors((prev) =>
-      prev.map((c) => (c.id === userId ? { ...c, is_blocked: nextValue } : c))
+      prev.map((c) => {
+        if (c.id !== userId) return c;
+        const pledge_counts =
+          nextValue
+            ? {
+                ...c.pledge_counts,
+                cancelled: c.pledge_counts.cancelled + c.pledge_counts.active + c.pledge_counts.pending,
+                active: 0,
+                pending: 0,
+              }
+            : c.pledge_counts;
+        return { ...c, is_blocked: nextValue, pledge_counts };
+      })
     );
 
     try {
