@@ -30,6 +30,8 @@ export default function MobileDrawer({
   handleLogout,
 }: MobileDrawerProps) {
   const isProfilePage = pathname === "/profile";
+  const isDashboardPage = pathname === "/dashboard";
+  const canSeeDashboard = user?.role === "MANAGER" || user?.role === "CITIZEN";
   return (
     <Drawer
       anchor="right"
@@ -69,7 +71,35 @@ export default function MobileDrawer({
 
           {isLoggedIn ? (
             <>
-              {!isProfilePage ? (
+              {user?.role === "MANAGER" && user.shelter_id && (
+                <Button
+                  component={Link}
+                  to={`/shelters/${user.shelter_id}`}
+                  variant="contained"
+                  size="small"
+                  fullWidth
+                  sx={{ justifyContent: "flex-start" }}
+                  onClick={onClose}
+                >
+                  View My Shelter
+                </Button>
+              )}
+
+              {canSeeDashboard && !isDashboardPage && (
+                <Button
+                  component={Link}
+                  to="/dashboard"
+                  variant="outlined"
+                  fullWidth
+                  startIcon={isProfilePage ? <ArrowBackIcon /> : undefined}
+                  sx={{ justifyContent: "flex-start" }}
+                  onClick={onClose}
+                >
+                  Dashboard
+                </Button>
+              )}
+
+              {!isProfilePage && (
                 <Button
                   component={Link}
                   to="/profile"
@@ -80,38 +110,17 @@ export default function MobileDrawer({
                 >
                   Update Profile
                 </Button>
-              ) : (
-                <Button
-                  component={Link}
-                  to="/dashboard"
-                  variant="outlined"
-                  fullWidth
-                  startIcon={<ArrowBackIcon />}
-                  sx={{ justifyContent: "flex-start" }}
-                  onClick={onClose}
-                >
-                  Dashboard
-                </Button>
               )}
 
               {user?.role === "MANAGER" && user.shelter_id && (
                 <>
                   <Button
                     component={Link}
-                    to={`/shelters/${user.shelter_id}`}
-                    variant="contained"
-                    size="small"
-                    fullWidth
-                    onClick={onClose}
-                  >
-                    View My Shelter
-                  </Button>
-                  <Button
-                    component={Link}
                     to={`/shelters/${user.shelter_id}/needs`}
                     variant="outlined"
                     size="small"
                     fullWidth
+                    sx={{ justifyContent: "flex-start" }}
                     onClick={onClose}
                   >
                     View needs
@@ -122,7 +131,7 @@ export default function MobileDrawer({
                     variant="outlined"
                     size="small"
                     fullWidth
-                    sx={{ fontWeight: 600 }}
+                    sx={{ fontWeight: 600, justifyContent: "flex-start" }}
                     onClick={onClose}
                   >
                     Create need
@@ -133,6 +142,7 @@ export default function MobileDrawer({
                     variant="outlined"
                     size="small"
                     fullWidth
+                    sx={{ justifyContent: "flex-start" }}
                     onClick={onClose}
                   >
                     Users
@@ -140,20 +150,8 @@ export default function MobileDrawer({
                 </>
               )}
 
-              {user?.role === "CITIZEN" && (
-                <Button
-                  component={Link}
-                  to="/shelters/:shelterId/pledges"
-                  variant="contained"
-                  size="small"
-                  fullWidth
-                  onClick={onClose}
-                >
-                  My Pledges
-                </Button>
-              )}
 
-              <Button variant="outlined" color="error" fullWidth onClick={handleLogout}>
+              <Button variant="outlined" color="error" fullWidth sx={{ justifyContent: "flex-start" }} onClick={handleLogout}>
                 Logout
               </Button>
             </>
@@ -164,6 +162,7 @@ export default function MobileDrawer({
                 to="/login"
                 variant="outlined"
                 fullWidth
+                sx={{ justifyContent: "flex-start" }}
                 onClick={onClose}
               >
                 Login
@@ -174,6 +173,7 @@ export default function MobileDrawer({
                 variant="contained"
                 color="success"
                 fullWidth
+                sx={{ justifyContent: "flex-start" }}
                 onClick={onClose}
               >
                 Register

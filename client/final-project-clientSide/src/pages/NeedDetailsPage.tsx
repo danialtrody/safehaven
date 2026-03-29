@@ -126,7 +126,7 @@ export default function NeedDetailsPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const backToNeeds = () => navigate(`/shelters/${shelterId}/needs`);
+  const backToNeeds = () => navigate(-1);
 
   if (loading) {
     return (

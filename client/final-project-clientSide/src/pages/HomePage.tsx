@@ -3,7 +3,6 @@ import {
   Typography,
   Container,
   Alert,
-  Button,
   CircularProgress,
   InputAdornment,
   TextField,
@@ -11,19 +10,19 @@ import {
   ToggleButtonGroup,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import RefreshIcon from '@mui/icons-material/Refresh';
+
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import MapIcon from '@mui/icons-material/Map';
 import { useState } from 'react';
-import { useShelters } from '../hooks/useShelters';
+import { useSheltersInfinite } from '../hooks/useShelters';
 import SheltersList from '../components/SheltersList';
 import SheltersMap from '../components/SheltersMap';
 
 type ViewMode = 'list' | 'map';
 
 export default function HomePage() {
-  const { shelters, loading, error, refetch } = useShelters();
+  const { shelters, loading, error, hasMore, loadMore } = useSheltersInfinite();
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
 
@@ -38,24 +37,25 @@ export default function HomePage() {
         sx={{
           bgcolor: 'primary.main',
           color: 'white',
-          py: { xs: 6, md: 10 },
+          py: { xs: 2, md: 3 },
           px: 2,
           textAlign: 'center',
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-          <HomeWorkIcon sx={{ fontSize: 56 }} />
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <HomeWorkIcon sx={{ fontSize: 28 }} />
+          <Typography variant="h6" fontWeight={800}>
+            Find a Shelter Near You
+          </Typography>
         </Box>
-        <Typography variant="h3" fontWeight={800} gutterBottom>
-          Find a Shelter Near You
-        </Typography>
-        <Typography variant="h6" sx={{ opacity: 0.85, mb: 4 }}>
+        <Typography variant="body2" sx={{ opacity: 0.85, mb: 2 }}>
           Browse available shelters, check their status, and find the right place for you.
         </Typography>
 
-        <Box sx={{ maxWidth: 480, mx: 'auto' }}>
+        <Box sx={{ maxWidth: 320, mx: 'auto' }}>
           <TextField
             fullWidth
+            size="small"
             placeholder="Search by name or city…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -63,7 +63,7 @@ export default function HomePage() {
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon sx={{ color: 'white' }} />
+                    <SearchIcon sx={{ color: 'white', fontSize: 18 }} />
                   </InputAdornment>
                 ),
                 sx: {
@@ -71,7 +71,7 @@ export default function HomePage() {
                   borderRadius: 2,
                   color: 'white',
                   '& fieldset': { border: 'none' },
-                  '& input': { color: 'white' },
+                  '& input': { color: 'white', fontSize: '0.875rem' },
                   '& input::placeholder': { color: 'rgba(255,255,255,0.7)' },
                 },
               },
@@ -81,7 +81,7 @@ export default function HomePage() {
       </Box>
 
       <Container maxWidth="lg" sx={{ py: 5 }}>
-        {loading && (
+        {loading && shelters.length === 0 && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
             <CircularProgress size={48} />
           </Box>
@@ -92,18 +92,10 @@ export default function HomePage() {
             <Alert severity="error" sx={{ mb: 2 }}>
               {error.message}
             </Alert>
-            <Button
-              variant="contained"
-              fullWidth
-              startIcon={<RefreshIcon />}
-              onClick={() => refetch()}
-            >
-              Try Again
-            </Button>
           </Box>
         )}
 
-        {!loading && !error && (
+        {!error && shelters.length > 0 && (
           <>
             <Box
               sx={{
@@ -139,7 +131,12 @@ export default function HomePage() {
             </Box>
 
             {viewMode === 'list' ? (
-              <SheltersList shelters={filtered} />
+              <SheltersList
+                shelters={filtered}
+                hasMore={hasMore}
+                onLoadMore={loadMore}
+                loading={loading}
+              />
             ) : (
               <SheltersMap shelters={filtered} />
             )}

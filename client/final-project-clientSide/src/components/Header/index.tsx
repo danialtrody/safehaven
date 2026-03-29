@@ -32,23 +32,6 @@ export default function Header() {
             pathname={pathname}
             handleLogout={handleLogout}
           />
-
-          {/* Mobile - Status Indicator */}
-          {isLoggedIn && (
-            <Box
-              sx={{
-                display: { xs: "flex", sm: "none" },
-                alignItems: "center",
-                gap: 0.5,
-              }}
-            >
-              <FiberManualRecordIcon sx={{ fontSize: 10, color: "success.light" }} />
-              <Typography variant="caption" sx={{ color: "white", fontSize: "0.7rem" }}>
-                Online
-              </Typography>
-            </Box>
-          )}
-
           {/* Mobile Hamburger */}
           <IconButton
             color="inherit"

@@ -79,7 +79,7 @@ export default function DashboardPage() {
       {/* Content section */}
       {isManager ? (
         <Container maxWidth="lg" sx={{ pb: 4 }}>
-          <ManagePledgesPage />
+          <ManagePledgesPage showBack={false} />
         </Container>
       ) : (
         <Container maxWidth="lg" sx={{ pb: 4 }}>

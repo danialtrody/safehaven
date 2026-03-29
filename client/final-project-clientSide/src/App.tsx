@@ -1,4 +1,11 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
 import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Header from './components/Header';
@@ -19,6 +26,7 @@ import CreatePledgePage from './pages/CreatePledgePage';
 import MyPledgesPage from './pages/MyPledgesPage';
 import ManagePledgesPage from './pages/ManagerPledgesPage';
 import ContributorsPage from './pages/ContributorsPage';
+import ScrollToTopButton from './components/ScrollToTopButton';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { isLoggedIn } = useAuth();
@@ -98,7 +106,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ScrollToTop />
         <AppRoutes />
+        <ScrollToTopButton />
         <Toaster position="bottom-center" richColors closeButton />
       </AuthProvider>
     </BrowserRouter>

@@ -4,8 +4,8 @@ import api from './axiosInstance';
 
 
 export const shelterApi = {
-  async getAll(): Promise<SheltersListResponse> {
-    const res = await api.get<SheltersListResponse>('/shelters');
+  async getAll(page = 1, limit = 12): Promise<SheltersListResponse> {
+    const res = await api.get<SheltersListResponse>('/shelters', { params: { page, limit } });
     return res.data;
   },
 

@@ -43,7 +43,6 @@ export default function NeedsPage() {
         {shelter.name}
       </Typography>
 
-
       <NeedsList shelterId={shelter.id} />
     </Box>
   );
