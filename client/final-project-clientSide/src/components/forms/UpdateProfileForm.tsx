@@ -220,7 +220,7 @@ export default function UpdateProfileForm() {
               {isCitizen && (
                 <Chip
                   icon={<EventBusyOutlined sx={{ color: 'inherit !important', fontSize: 18 }} />}
-                  label={`${user.no_show_count} no-shows`}
+                  label={`${user.no_show_count ?? 0} no-shows`}
                   size="small"
                   sx={{
                     bgcolor: alpha('#000', 0.15),

@@ -15,7 +15,7 @@ from src.dto.pledge_dto import (
 from src.exceptions import PermissionDeniedException, ShelterNotFoundException
 from src.models.pledge_model import PledgeStatus
 from src.models.user_model import User, UserRole
-from src.routers.pledge_router import _require_manager
+from src.dependencies.roles import require_manager
 from src.services.pledge_service import get_pledge_service
 
 
@@ -64,7 +64,7 @@ _contributors_response = ManagerShelterContributorsListResponseDTO(
 @pytest.fixture
 def client_manager(mock_service):
     app.dependency_overrides[get_pledge_service] = lambda: mock_service
-    app.dependency_overrides[_require_manager] = lambda: _mock_manager
+    app.dependency_overrides[require_manager] = lambda: _mock_manager
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

@@ -9,7 +9,7 @@ from src.dto.pledge_dto import MyShelterPledgesListResponseDTO, PledgeResponseDT
 from src.exceptions import ShelterNotFoundException
 from src.models.pledge_model import PledgeStatus
 from src.models.user_model import User, UserRole
-from src.routers.pledge_router import _require_citizen
+from src.dependencies.roles import require_citizen
 from src.services.pledge_service import get_pledge_service
 
 
@@ -45,7 +45,7 @@ _paginated_response = MyShelterPledgesListResponseDTO(
 @pytest.fixture
 def client(mock_service):
     app.dependency_overrides[get_pledge_service] = lambda: mock_service
-    app.dependency_overrides[_require_citizen] = lambda: _mock_citizen
+    app.dependency_overrides[require_citizen] = lambda: _mock_citizen
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

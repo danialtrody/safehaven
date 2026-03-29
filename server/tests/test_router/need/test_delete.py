@@ -11,7 +11,7 @@ from src.exceptions import (
     ShelterNotFoundException,
 )
 from src.models.user_model import User, UserRole
-from src.routers.need_router import _require_manager
+from src.dependencies.roles import require_manager
 from src.services.need_service import get_need_service
 
 
@@ -34,7 +34,7 @@ _mock_manager = User(
 @pytest.fixture
 def client_manager(mock_service):
     app.dependency_overrides[get_need_service] = lambda: mock_service
-    app.dependency_overrides[_require_manager] = lambda: _mock_manager
+    app.dependency_overrides[require_manager] = lambda: _mock_manager
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()

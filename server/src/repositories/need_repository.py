@@ -15,6 +15,10 @@ class NeedRepository(BaseRepository[Need]):
     def __init__(self):
         super().__init__(Need)
 
+    @staticmethod
+    def _need_is_not_full():
+        """SQL predicate: need still has unmet quantity (aligned list vs category facet)."""
+        return Need.quantity_needed > (Need.current_quantity + Need.quantity_pledged)
 
     async def get_by_id_for_update(self, session: AsyncSession, id: uuid.UUID) -> Need | None:
         result = await session.execute(
@@ -35,7 +39,7 @@ class NeedRepository(BaseRepository[Need]):
         if priority is not None:
             conds.append(Need.priority == priority)
         if only_not_full:
-            conds.append(Need.quantity_needed > (Need.current_quantity + Need.quantity_pledged))
+            conds.append(self._need_is_not_full())
         return conds
 
     async def get_shelter_needs(
@@ -63,7 +67,7 @@ class NeedRepository(BaseRepository[Need]):
     ) -> list[Category]:
         conds = [Need.shelter_id == str(shelter_id)]
         if only_not_full:
-            conds.append(Need.quantity_needed > (Need.current_quantity + Need.quantity_pledged))
+            conds.append(self._need_is_not_full())
         query = (
             select(Category)
             .join(Need, Need.category_id == Category.id)

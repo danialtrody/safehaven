@@ -10,12 +10,12 @@ import UpdateProfileForm from "./components/forms/UpdateProfileForm";
 import ShelterDetailPage from './pages/ShelterDetailPage';
 import HomePage from './pages/HomePage';
 import CreateNeedPage from './pages/CreateNeedPage';
+import EditNeedPage from './pages/EditNeedPage';
 import ShelterNeedsPage from './pages/ShelterNeedsPage';
 import NeedDetailsPage from './pages/NeedDetailsPage';
 import type { ReactNode } from 'react';
 import EditShelterPage from './pages/EditShelterPage';
 import CreatePledgePage from './pages/CreatePledgePage';
-import NeedsPage from './pages/NeedsPage';
 import MyPledgesPage from './pages/MyPledgesPage';
 import ManagePledgesPage from './pages/ManagerPledgesPage';
 import ContributorsPage from './pages/ContributorsPage';
@@ -65,6 +65,14 @@ function AppRoutes() {
           )}
         />
         <Route
+          path="/shelters/:id/needs/:needId/edit"
+          element={(
+            <RequireManager>
+              <EditNeedPage />
+            </RequireManager>
+          )}
+        />
+        <Route
           path="/shelters/:id/needs/:needId"
           element={<RequireAuth><NeedDetailsPage /></RequireAuth>}
         />
@@ -75,7 +83,6 @@ function AppRoutes() {
         <Route path="/profile" element={<RequireAuth><UpdateProfileForm /></RequireAuth>} />
         <Route path="/shelters/:id" element={<RequireManager><ShelterDetailPage /></RequireManager>} />
         <Route path="/shelters/:id/edit" element={<RequireManager><EditShelterPage /></RequireManager>} />
-        <Route path="/shelters/:shelterId/needs" element={<RequireCitizen><NeedsPage /></RequireCitizen>} />
         <Route path="/shelters/:shelterId/needs/:needId/pledges" element={<RequireCitizen><CreatePledgePage /></RequireCitizen>} />
         <Route path="/shelters/:shelterId/pledges" element={<RequireCitizen><MyPledgesPage /></RequireCitizen>} />
         <Route path="/manager/shelters/:shelterId/pledges" element={<RequireManager><ManagePledgesPage /></RequireManager>} />

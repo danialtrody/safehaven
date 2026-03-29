@@ -4,9 +4,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
-from src.models.shelter_model import Shelter, ShelterStatus
+from src.models.shelter_model import ShelterStatus
 from src.dto.shelter_dto import (
-    CreateShelterRequestDTO,
     UpdateShelterRequestDTO,
     ShelterResponseDTO,
     SheltersListResponseDTO,
@@ -14,7 +13,7 @@ from src.dto.shelter_dto import (
     PledgedSheltersListResponseDTO,
 )
 from src.database import async_session_maker
-from src.exceptions import PermissionDeniedException, ShelterNotFoundException
+from src.services.domain_guards import ensure_manager_owns_shelter, get_shelter_or_raise
 
 
 class ShelterService:
@@ -25,28 +24,6 @@ class ShelterService:
     ):
         self.repo = repo or ShelterRepository()
         self.session_maker = session_maker or async_session_maker
-
-    async def create_shelter(self, data: CreateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
-        async with self.session_maker() as session:
-            async with session.begin():
-                shelter = Shelter(
-                    name=data.name,
-                    street=data.address.street,
-                    city=data.address.city,
-                    zip_code=data.address.zip_code,
-                    latitude=data.latitude,
-                    longitude=data.longitude,
-                    max_capacity=data.max_capacity,
-                    status=data.status,
-                    is_wheelchair_accessible=data.is_wheelchair_accessible,
-                    contact_phone=data.contact_phone,
-                    pet_friendly=data.pet_friendly,
-                    opening_hours=data.opening_hours,
-                    manager_id=str(manager_id),
-                )
-                created = await self.repo.create(session, shelter)
-
-                return ShelterResponseDTO.model_validate(created)
 
     async def get_shelters(
         self,
@@ -98,12 +75,12 @@ class ShelterService:
     async def update_shelter(self, shelter_id: UUID, data: UpdateShelterRequestDTO, manager_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self.repo.get_by_id(session, shelter_id)
-                if shelter is None:
-                    raise ShelterNotFoundException()
-
-                if shelter.manager_id != str(manager_id):
-                    raise PermissionDeniedException("You can only update shelters you manage.")
+                shelter = await get_shelter_or_raise(session, self.repo, shelter_id)
+                ensure_manager_owns_shelter(
+                    shelter,
+                    manager_id,
+                    "You can only update shelters you manage.",
+                )
 
                 payload = data.model_dump(exclude_unset=True)
                 if "address" in payload and data.address:
@@ -120,9 +97,7 @@ class ShelterService:
 
     async def get_shelter_by_id(self, shelter_id: UUID) -> ShelterResponseDTO:
         async with self.session_maker() as session:
-            shelter = await self.repo.get_by_id(session, shelter_id)
-            if shelter is None:
-                raise ShelterNotFoundException()
+            shelter = await get_shelter_or_raise(session, self.repo, shelter_id)
             return ShelterResponseDTO.model_validate(shelter)
 
 
