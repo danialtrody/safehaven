@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -20,7 +20,8 @@ import {
 import { Inventory2Outlined } from "@mui/icons-material";
 import { useNeeds } from "../hooks/useNeeds";
 import type { NeedPriority } from "../types";
-import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import DeleteNeedButton from "./buttons/DeleteNeedButton";
 
 const PRIORITIES: NeedPriority[] = ["LOW", "NORMAL", "HIGH", "CRITICAL"];
 
@@ -52,6 +53,12 @@ export type ShelterNeedsListProps = {
 export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user, isManager } = useAuth();
+  const isCitizen = user?.role === "CITIZEN";
+  const canManageNeeds =
+    isManager &&
+    user?.shelter_id != null &&
+    String(user.shelter_id) === String(shelterId);
 
   const page = useMemo(() => {
     const n = parseInt(searchParams.get("page") ?? "1", 10);
@@ -68,7 +75,7 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
     [searchParams],
   );
 
-  const { needs, categories, loading, error, clearError, total, pageSize } = useNeeds(shelterId, {
+  const { needs, categories, loading, error, clearError, total, pageSize, refetch } = useNeeds(shelterId, {
     page,
     ...(priorityFilter ? { priority: priorityFilter } : {}),
     ...(categoryFilter ? { category_id: categoryFilter } : {}),
@@ -208,7 +215,7 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
 
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>
-            {error}
+            {error.message}
           </Alert>
         )}
 
@@ -287,7 +294,8 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
                   >
                     {need.description}
                   </Typography>
-                  <Stack spacing={0.25}>
+
+                  <Stack spacing={0.25} sx={{ mb: 1.5 }}>
                     <Typography variant="body2" color="text.secondary">
                       <strong>Needed:</strong> {need.quantity_needed}
                     </Typography>
@@ -298,17 +306,55 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
                       <strong>On hand:</strong> {need.current_quantity}
                     </Typography>
                   </Stack>
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    flexWrap="wrap"
+                    sx={{ alignSelf: "flex-start" }}
+                  >
+                    <Button
+                      component={Link}
+                      to={`/shelters/${shelterId}/needs/${need.id}`}
+                      size="small"
+                    >
+                      View details
+                    </Button>
+                    {canManageNeeds && (
+                      <>
+                        <Button
+                          component={Link}
+                          to={`/shelters/${shelterId}/needs/${need.id}/edit`}
+                          size="small"
+                          variant="outlined"
+                        >
+                          Edit
+                        </Button>
+                        <DeleteNeedButton
+                          shelterId={shelterId}
+                          needId={need.id}
+                          needTitle={need.title}
+                          quantityPledged={need.quantity_pledged}
+                          onDeleted={refetch}
+                          label="Delete"
+                          size="small"
+                          variant="outlined"
+                        />
+                      </>
+                    )}
+                  </Stack>
                 </CardContent>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  fullWidth
-                  onClick={() =>
-                    navigate(`/shelters/${shelterId}/needs/${need.id}/pledges`)
-                  }
-                >
-                  Add Pledge
-                </Button>
+                {isCitizen && (
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    fullWidth
+                    onClick={() =>
+                      navigate(`/shelters/${shelterId}/needs/${need.id}/pledges`)
+                    }
+                  >
+                    Add Pledge
+                  </Button>
+                )}
               </Card>
               );
             })}

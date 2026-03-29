@@ -3,6 +3,7 @@ import type {
   NeedPriority,
   NeedResponse,
   NeedsListResponse,
+  UpdateNeedRequest,
 } from '../types';
 import api from './axiosInstance';
 
@@ -39,6 +40,21 @@ export const needApi = {
   async createNeed(shelterId: string, data: CreateNeedRequest): Promise<NeedResponse> {
     const res = await api.post<NeedResponse>(`/shelters/${shelterId}/needs`, data);
     return res.data;
+  },
+
+  /**
+   * PATCH /shelters/{shelter_id}/needs/{need_id} — MANAGER only; body is partial.
+   */
+  async updateNeed(shelterId: string, needId: string, data: UpdateNeedRequest): Promise<NeedResponse> {
+    const res = await api.patch<NeedResponse>(`/shelters/${shelterId}/needs/${needId}`, data);
+    return res.data;
+  },
+
+  /**
+   * DELETE /shelters/{shelter_id}/needs/{need_id} — MANAGER only; 204 No Content on success.
+   */
+  async deleteNeed(shelterId: string, needId: string): Promise<void> {
+    await api.delete(`/shelters/${shelterId}/needs/${needId}`);
   },
 
   /**

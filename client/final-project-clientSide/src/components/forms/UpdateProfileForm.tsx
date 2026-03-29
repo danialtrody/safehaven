@@ -18,6 +18,7 @@ import {
 import { alpha, useTheme } from '@mui/material/styles';
 import {
   AutoAwesome,
+  EventBusyOutlined,
   Phone,
   PersonOutline,
   LockOutlined,
@@ -55,6 +56,7 @@ function buildUpdateProfilePayload(
 export default function UpdateProfileForm() {
   const theme = useTheme();
   const { user, updateUser: syncSession } = useAuth();
+  const isCitizen = user?.role === 'CITIZEN';
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -211,6 +213,20 @@ export default function UpdateProfileForm() {
                   border: `1px solid ${alpha('#fff', 0.25)}`,
                 }}
               />
+
+              {isCitizen && (
+                <Chip
+                  icon={<EventBusyOutlined sx={{ color: 'inherit !important', fontSize: 18 }} />}
+                  label={`${user.no_show_count ?? 0} no-shows`}
+                  size="small"
+                  sx={{
+                    bgcolor: alpha('#000', 0.15),
+                    color: 'common.white',
+                    fontWeight: 500,
+                  }}
+                />
+              )}
+
             </Stack>
           </Stack>
         </Box>

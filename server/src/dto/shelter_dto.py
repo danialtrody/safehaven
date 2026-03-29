@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from src.models.shelter_model import ShelterStatus
+from src.dto.pagination_dto import PaginatedListDTO
 import uuid
 
 # ------------------------------
@@ -51,22 +52,16 @@ class ShelterResponseDTO(BaseModel):
 # ------------------------------
 # Shelters List Response
 # ------------------------------
-class SheltersListResponseDTO(BaseModel):
+class SheltersListResponseDTO(PaginatedListDTO):
     shelters: List[ShelterResponseDTO]
-    page: int
-    limit: int
-    total: int
 
 
 class PledgedShelterResponseDTO(ShelterResponseDTO):
     is_blocked: bool
 
 
-class PledgedSheltersListResponseDTO(BaseModel):
+class PledgedSheltersListResponseDTO(PaginatedListDTO):
     shelters: List[PledgedShelterResponseDTO]
-    page: int
-    limit: int
-    total: int
 
 
 # ------------------------------

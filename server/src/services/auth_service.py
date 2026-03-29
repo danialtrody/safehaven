@@ -7,7 +7,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from passlib.context import CryptContext
 import jwt
-from dotenv import load_dotenv
 
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.repositories.shelter_repository import ShelterRepository, get_shelter_repository
@@ -28,9 +27,6 @@ from src.exceptions import (
 )
 
 
-load_dotenv()
-
-
 class AuthService:
 
     def __init__(
@@ -39,20 +35,21 @@ class AuthService:
         shelter_repo: Optional[ShelterRepository] = None,
         session_maker: Optional[async_sessionmaker[AsyncSession]] = None,
         jwt_secret: Optional[str] = None,
+        jwt_algorithm: Optional[str] = None,
         jwt_expire_minutes: int = 60,
     ) -> None:
         self.repo = repo or UserRepository()
         self.shelter_repo = shelter_repo or ShelterRepository()
         self.session_maker = session_maker or async_session_maker
         self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-        resolved_secret = jwt_secret or os.getenv("JWT_SECRET")
-        if not resolved_secret:
-            raise RuntimeError("JWT_SECRET environment variable is not set.")
-        resolved_algorithm = os.getenv("JWT_ALGORITHM")
-        if not resolved_algorithm:
-            raise RuntimeError("JWT_ALGORITHM environment variable is not set.")
-        self.jwt_secret = resolved_secret
-        self.jwt_algorithm = resolved_algorithm
+        if jwt_secret is not None and jwt_algorithm is not None:
+            self.jwt_secret = jwt_secret
+            self.jwt_algorithm = jwt_algorithm
+        else:
+            from src.settings import JWT_ALGORITHM as _alg, JWT_SECRET as _secret
+
+            self.jwt_secret = jwt_secret if jwt_secret is not None else _secret
+            self.jwt_algorithm = jwt_algorithm if jwt_algorithm is not None else _alg
         self.jwt_expire_minutes = jwt_expire_minutes
 
     @staticmethod
@@ -173,6 +170,5 @@ def get_auth_service() -> AuthService:
     return AuthService(
         repo=get_user_repository(),
         shelter_repo=get_shelter_repository(),
-        jwt_secret=os.getenv("JWT_SECRET"),
         jwt_expire_minutes=int(os.getenv("JWT_EXPIRE_MINUTES", 60)),
     )

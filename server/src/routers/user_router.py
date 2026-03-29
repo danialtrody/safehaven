@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 from uuid import UUID
 
 from src.services.user_service import get_user_service, UserService
@@ -8,16 +8,11 @@ from src.dto.user_dto import (
     BlockUserRequestDTO,
     BlockUserResponseDTO,
 )
-from src.models.user_model import User, UserRole
-from src.dependencies.auth import get_authenticated_user_by_jwt, require_role
-from src.exceptions import (
-    PermissionDeniedException,
-    UserNotFoundException,
-    ShelterNotFoundException,
-)
+from src.models.user_model import User
+from src.dependencies.auth import get_authenticated_user_by_jwt
+from src.dependencies.roles import require_manager
 
 router = APIRouter(prefix="/users", tags=["Users"])
-_require_manager = require_role(UserRole.MANAGER)
 
 
 # ------------------------------
@@ -29,10 +24,7 @@ async def update_self(
     current_user: User = Depends(get_authenticated_user_by_jwt),
     service: UserService = Depends(get_user_service),
 ):
-    try:
-        return await service.update_profile(UUID(current_user.id), data)
-    except PermissionDeniedException as error:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(error))
+    return await service.update_profile(UUID(current_user.id), data)
 
 
 # ------------------------------
@@ -42,12 +34,7 @@ async def update_self(
 async def block_user(
     user_id: UUID,
     data: BlockUserRequestDTO,
-    current_user: User = Depends(_require_manager),
+    current_user: User = Depends(require_manager),
     service: UserService = Depends(get_user_service),
 ):
-    try:
-        return await service.set_block_status(user_id, UUID(current_user.id), data)
-    except ShelterNotFoundException:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
-    except (UserNotFoundException, PermissionDeniedException):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    return await service.set_block_status(user_id, UUID(current_user.id), data)

@@ -24,6 +24,38 @@ class PledgeRepository(BaseRepository[Pledge]):
         )
         return result.scalar_one_or_none()
 
+    async def _paginated_pledges_for_shelter(
+        self,
+        session: AsyncSession,
+        shelter_id: uuid.UUID,
+        *,
+        citizen_id: Optional[uuid.UUID],
+        status: Optional[PledgeStatus],
+        page: int,
+        limit: int,
+    ) -> tuple[list[Pledge], int]:
+        conds = [Pledge.shelter_id == str(shelter_id)]
+        if citizen_id is not None:
+            conds.append(Pledge.citizen_id == str(citizen_id))
+        if status is not None:
+            conds.append(Pledge.status == status)
+
+        count_stmt = select(func.count()).select_from(Pledge).where(*conds)
+        total_result = await session.execute(count_stmt)
+        total = int(total_result.scalar_one())
+
+        offset = (page - 1) * limit
+        query = (
+            select(Pledge)
+            .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
+            .where(*conds)
+            .order_by(Pledge.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+        result = await session.execute(query)
+        return list(result.scalars().all()), total
+
     async def get_citizen_pledges_for_shelter(
         self,
         session: AsyncSession,
@@ -33,32 +65,14 @@ class PledgeRepository(BaseRepository[Pledge]):
         page: int = 1,
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
-        conds = [
-            Pledge.shelter_id == str(shelter_id),
-            Pledge.citizen_id == str(citizen_id),
-        ]
-        if status is not None:
-            conds.append(Pledge.status == status)
-
-        count_stmt = (
-            select(func.count())
-            .select_from(Pledge)
-            .where(*conds)
+        return await self._paginated_pledges_for_shelter(
+            session,
+            shelter_id,
+            citizen_id=citizen_id,
+            status=status,
+            page=page,
+            limit=limit,
         )
-        total_result = await session.execute(count_stmt)
-        total = int(total_result.scalar_one())
-
-        offset = (page - 1) * limit
-        query = (
-            select(Pledge)
-            .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
-            .where(*conds)
-            .order_by(Pledge.created_at.desc())
-            .offset(offset)
-            .limit(limit)
-        )
-        result = await session.execute(query)
-        return list(result.scalars().all()), total
 
     async def get_all_pledges_for_shelter(
         self,
@@ -68,29 +82,14 @@ class PledgeRepository(BaseRepository[Pledge]):
         page: int = 1,
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
-        conds = [Pledge.shelter_id == str(shelter_id)]
-        if status is not None:
-            conds.append(Pledge.status == status)
-
-        count_stmt = (
-            select(func.count())
-            .select_from(Pledge)
-            .where(*conds)
+        return await self._paginated_pledges_for_shelter(
+            session,
+            shelter_id,
+            citizen_id=None,
+            status=status,
+            page=page,
+            limit=limit,
         )
-        total_result = await session.execute(count_stmt)
-        total = int(total_result.scalar_one())
-
-        offset = (page - 1) * limit
-        query = (
-            select(Pledge)
-            .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
-            .where(*conds)
-            .order_by(Pledge.created_at.desc())
-            .offset(offset)
-            .limit(limit)
-        )
-        result = await session.execute(query)
-        return list(result.scalars().all()), total
 
 
     async def get_status_counts_by_shelter_id(
@@ -179,6 +178,24 @@ class PledgeRepository(BaseRepository[Pledge]):
             .with_for_update()
         )
         return [(row[0], row[1]) for row in result.all()]
+
+    async def get_pledges_expiring_on(
+        self, session: AsyncSession, target_date: date
+    ) -> list[Pledge]:
+        """Returns all ACTIVE or PENDING pledges whose deadline equals target_date."""
+        result = await session.execute(
+            select(Pledge)
+            .options(
+                selectinload(Pledge.citizen),
+                selectinload(Pledge.need),
+                selectinload(Pledge.shelter),
+            )
+            .where(
+                Pledge.status.in_([PledgeStatus.ACTIVE, PledgeStatus.PENDING]),
+                Pledge.deadline == target_date,
+            )
+        )
+        return list(result.scalars().all())
 
     async def set_status(
         self, session: AsyncSession, pledge_id: uuid.UUID, new_status: PledgeStatus

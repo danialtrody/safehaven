@@ -1,7 +1,6 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 import uuid
-import os
 
 from src.services.auth_service import AuthService
 from src.models.user_model import User, UserRole
@@ -27,11 +26,11 @@ def mock_shelter_repo():
 
 @pytest.fixture
 def auth_service(mock_repo, mock_shelter_repo):
-    os.environ["JWT_ALGORITHM"] = "HS256"
     service = AuthService(
         repo=mock_repo,
         shelter_repo=mock_shelter_repo,
         jwt_secret="TEST_SECRET_KEY_32_CHARS_LONG_123456",
+        jwt_algorithm="HS256",
         jwt_expire_minutes=60,
     )
     service.pwd_context.hash = MagicMock(side_effect=lambda pw: f"hashed-{pw}")

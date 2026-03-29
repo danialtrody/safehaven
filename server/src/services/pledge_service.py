@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from functools import lru_cache
 from typing import Callable, Optional
 from uuid import UUID
@@ -18,10 +19,7 @@ from src.dto.pledge_dto import (
 
 from src.exceptions import (
     ShelterNotFoundException,
-    NeedNotFoundException,
-    UserNotFoundException,
     NeedFullyPledgedException,
-    PledgeNotFoundException,
     PledgePendingAlreadyExistsException,
     PermissionDeniedException,
     CitizenBlockedAtShelterException,
@@ -37,6 +35,13 @@ from src.repositories.shelter_repository import ShelterRepository, get_shelter_r
 from src.repositories.shelter_block_repository import ShelterBlockRepository, get_shelter_block_repository
 from src.repositories.user_repository import UserRepository, get_user_repository
 from src.models.user_model import User
+from src.services.domain_guards import (
+    ensure_manager_owns_shelter,
+    get_need_in_shelter_or_raise,
+    get_pledge_for_need_or_raise,
+    get_shelter_or_raise,
+    get_user_or_raise,
+)
 from src.services.notification_service import NotificationService, get_notification_service
 from src.services import notification_messages as msgs
 
@@ -61,41 +66,12 @@ class PledgeService:
         self.session_maker = session_maker or async_session_maker
 
 
-    async def _get_shelter_or_raise(
-        self,
-        session: AsyncSession,
-        shelter_id: UUID,
-    ) -> Shelter:
-        shelter = await self.shelter_repo.get_by_id(session, shelter_id)
-        if shelter is None:
-            raise ShelterNotFoundException()
-        return shelter
-
-    async def _get_citizen_or_raise(
-        self,
-        session: AsyncSession,
-        citizen_id: UUID,
-    ) -> User:
-        citizen = await self.user_repo.get_by_id(session, citizen_id)
-        if citizen is None:
-            raise UserNotFoundException()
-        return citizen
-
-    async def _get_need_in_shelter_or_raise(
-        self,
-        session: AsyncSession,
-        shelter_id: UUID,
-        need_id: UUID,
-    ) -> Need:
-        need = await self.need_repo.get_by_id_for_update(session, need_id)
-        if need is None or need.shelter_id != str(shelter_id):
-            raise NeedNotFoundException()
-        return need
-
     async def _validate_and_get_remaining(
         self, session: AsyncSession, shelter_id: UUID, need_id: UUID
     ) -> tuple[Need, int]:
-        need = await self._get_need_in_shelter_or_raise(session, shelter_id, need_id)
+        need = await get_need_in_shelter_or_raise(
+            session, self.need_repo, shelter_id, need_id, for_update=True
+        )
 
         remaining = need.quantity_needed - need.current_quantity - need.quantity_pledged
         if remaining <= 0:
@@ -181,8 +157,8 @@ class PledgeService:
 
         async with self.session_maker() as session:
             async with session.begin():
-                shelter = await self._get_shelter_or_raise(session, shelter_id)
-                citizen = await self._get_citizen_or_raise(session, citizen_id)
+                shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
+                citizen = await get_user_or_raise(session, self.user_repo, citizen_id)
 
                 if await self.shelter_block_repo.is_blocked(session, shelter_id, citizen_id):
                     raise CitizenBlockedAtShelterException()
@@ -227,7 +203,7 @@ class PledgeService:
         status: Optional[PledgeStatus] = None,
     ) -> MyShelterPledgesListResponseDTO:
         async with self.session_maker() as session:
-            await self._get_shelter_or_raise(session, shelter_id)
+            await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
 
             pledges, total = await self.repo.get_citizen_pledges_for_shelter(
                 session,
@@ -253,11 +229,12 @@ class PledgeService:
         status: Optional[PledgeStatus] = None,
     ) -> MyShelterPledgesListResponseDTO:
         async with self.session_maker() as session:
-            shelter = await self._get_shelter_or_raise(session, shelter_id)
-            if shelter.manager_id != str(manager_id):
-                raise PermissionDeniedException(
-                    "You can only view pledges for shelters you manage."
-                )
+            shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
+            ensure_manager_owns_shelter(
+                shelter,
+                manager_id,
+                "You can only view pledges for shelters you manage.",
+            )
 
             pledges, total = await self.repo.get_all_pledges_for_shelter(
                 session,
@@ -342,18 +319,13 @@ class PledgeService:
     async def _validate_pledge_belongs_to_need(
         self, session: AsyncSession, shelter_id: UUID, need_id: UUID, pledge_id: UUID
     ) -> tuple[Shelter, Need, Pledge]:
-        shelter = await self.shelter_repo.get_by_id(session, shelter_id)
-        if shelter is None:
-            raise ShelterNotFoundException()
-
-        need = await self.need_repo.get_by_id_for_update(session, need_id)
-        if need is None or need.shelter_id != str(shelter_id):
-            raise NeedNotFoundException()
-
-        pledge = await self.repo.get_pledge_for_need(session, pledge_id, need_id)
-        if pledge is None:
-            raise PledgeNotFoundException()
-
+        shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
+        need = await get_need_in_shelter_or_raise(
+            session, self.need_repo, shelter_id, need_id, for_update=True
+        )
+        pledge = await get_pledge_for_need_or_raise(
+            session, self.repo, pledge_id, need_id
+        )
         return shelter, need, pledge
 
     def _validate_transition(
@@ -367,8 +339,11 @@ class PledgeService:
         current_status = pledge.status
 
         if current_user_role == UserRole.MANAGER:
-            if shelter.manager_id != str(current_user_id):
-                raise PermissionDeniedException("You do not manage this shelter.")
+            ensure_manager_owns_shelter(
+                shelter,
+                current_user_id,
+                "You do not manage this shelter.",
+            )
             allowed = self._MANAGER_TRANSITIONS.get(current_status, set())
         elif current_user_role == UserRole.CITIZEN:
             if pledge.citizen_id != str(current_user_id):
@@ -458,6 +433,55 @@ class PledgeService:
             await self.notification_service.send_whatsapp_message(*manager_notification)
 
         return PledgeStatusResponseDTO(id=pledge_id, status=new_status)
+
+    async def send_deadline_reminders(self, days_ahead: int = 2) -> int:
+        """Sends WhatsApp reminders to citizens (and managers) whose ACTIVE or PENDING
+        pledges are due in exactly `days_ahead` days. Returns the number of pledges reminded."""
+        target_date = date.today() + timedelta(days=days_ahead)
+        notifications: list[tuple[str, str]] = []
+
+        async with self.session_maker() as session:
+            async with session.begin():
+                pledges = await self.repo.get_pledges_expiring_on(session, target_date)
+
+                deadline_str = target_date.strftime("%Y-%m-%d")
+                manager_cache: dict[str, object] = {}
+
+                for pledge in pledges:
+                    if not pledge.citizen or not pledge.need or not pledge.shelter:
+                        continue
+
+                    notifications.append((
+                        pledge.citizen.phone_number,
+                        msgs.pledge_reminder_citizen(
+                            pledge.need.title,
+                            pledge.shelter.name,
+                            pledge.quantity,
+                            deadline_str,
+                        ),
+                    ))
+
+                    if pledge.shelter.manager_id not in manager_cache:
+                        manager_cache[pledge.shelter.manager_id] = await self.user_repo.get_by_id(
+                            session, UUID(pledge.shelter.manager_id)
+                        )
+                    manager = manager_cache[pledge.shelter.manager_id]
+                    if manager:
+                        notifications.append((
+                            manager.phone_number,
+                            msgs.pledge_reminder_manager(
+                                pledge.citizen.full_name,
+                                pledge.need.title,
+                                pledge.shelter.name,
+                                pledge.quantity,
+                                deadline_str,
+                            ),
+                        ))
+
+        for phone, message in notifications:
+            await self.notification_service.send_whatsapp_message(phone, message)
+
+        return len(pledges)
 
     async def expire_overdue_pledges(self) -> int:
         """Marks overdue pledges as terminal:

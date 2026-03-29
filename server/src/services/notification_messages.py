@@ -64,6 +64,16 @@ def pledge_expired_manager(status: PledgeStatus, citizen_name: str, need_title: 
     return f"*SafeHaven*: {citizen_name}'s pending pledge of {quantity} for '{need_title}' at {shelter_name} was declined (deadline passed)."
 
 
+# ── Pledge deadline reminder ─────────────────────────────────────────────────
+
+def pledge_reminder_citizen(need_title: str, shelter_name: str, quantity: int, deadline: str) -> str:
+    return f"*SafeHaven*: Reminder — your pledge of {quantity} for '{need_title}' at {shelter_name} is due on {deadline}. Please fulfill it on time."
+
+
+def pledge_reminder_manager(citizen_name: str, need_title: str, shelter_name: str, quantity: int, deadline: str) -> str:
+    return f"*SafeHaven*: Reminder — {citizen_name} has a pledge of {quantity} for '{need_title}' at {shelter_name} due on {deadline}."
+
+
 # ── Citizen blocked ───────────────────────────────────────────────────────────
 
 def citizen_blocked_citizen(shelter_name: str) -> str:

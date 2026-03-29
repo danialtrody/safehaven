@@ -1,8 +1,17 @@
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from src.routers import auth_router, user_router, shelter_router, need_router, category_router, pledge_router
 from fastapi.middleware.cors import CORSMiddleware
+
+from src.domain_exception_handlers import register_domain_exception_handlers
+from src.routers import (
+    auth_router,
+    category_router,
+    need_router,
+    pledge_router,
+    shelter_router,
+    user_router,
+)
 from src.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(level=logging.INFO)
@@ -15,6 +24,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="SafeHaven API", lifespan=lifespan)
+
+register_domain_exception_handlers(app)
 
 origins = [
     "http://localhost:3000",
