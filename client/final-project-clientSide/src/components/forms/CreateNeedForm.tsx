@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -7,6 +7,12 @@ import {
   Box,
   Button,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Divider,
   MenuItem,
   Paper,
   Stack,
@@ -21,9 +27,7 @@ import type { CategoryResponse } from '../../types';
 import { toast } from 'sonner';
 
 export type CreateNeedFormProps = {
-  /** Shelter id from route params (or pass explicitly when reusing the form). */
   shelterId: string;
-  /** Called after a successful create (e.g. navigate away). */
   onSuccess?: () => void;
 };
 
@@ -40,9 +44,14 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [newCategoryName, setNewCategoryName] = useState('');
   const [addCategoryLoading, setAddCategoryLoading] = useState(false);
   const [addCategoryError, setAddCategoryError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingData, setPendingData] = useState<CreateNeedFormData | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const paperFocusedRef = useRef(false);
+  const closeDropdownRef = useRef(() => { setDropdownOpen(false); paperFocusedRef.current = false; });
+  closeDropdownRef.current = () => { setDropdownOpen(false); paperFocusedRef.current = false; };
 
   const {
     register,
@@ -83,15 +92,12 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         if (!cancelled) setCategoriesLoading(false);
       }
     })();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const selectedCategoryId = watch('category_id');
 
-  const handleAddCategory = async () => {
-    const name = newCategoryName.trim();
+  const handleAddCategory = async (name: string) => {
     if (name.length < 2 || name.length > 50) {
       setAddCategoryError('Category name must be between 2 and 50 characters.');
       return;
@@ -105,7 +111,8 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
         return [...prev, created].sort((a, b) => a.name.localeCompare(b.name));
       });
       setValue('category_id', created.id, { shouldValidate: true, shouldDirty: true });
-      setNewCategoryName('');
+      setDropdownOpen(false);
+      paperFocusedRef.current = false;
       toast.success(`Category "${created.name}" added`);
     } catch (e) {
       setAddCategoryError(
@@ -116,26 +123,91 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
     }
   };
 
-  const onSubmit = async (data: CreateNeedFormData) => {
+  // Stable ref so PaperComponent never remounts when handler changes
+  const handleAddCategoryRef = useRef(handleAddCategory);
+  handleAddCategoryRef.current = handleAddCategory;
+
+  const addCategoryLoadingRef = useRef(addCategoryLoading);
+  addCategoryLoadingRef.current = addCategoryLoading;
+
+  // Created once — stable reference so Autocomplete never remounts the Paper
+  const CategoryPaper = useMemo(() => {
+    return function CategoryPaperInner({ children, ...props }: React.ComponentProps<typeof Paper>) {
+      const [localInput, setLocalInput] = useState('');
+      const canCreate = localInput.trim().length >= 2;
+
+      const doCreate = () => {
+        if (!canCreate) return;
+        void handleAddCategoryRef.current(localInput.trim());
+        setLocalInput('');
+      };
+
+      return (
+        <Paper {...props}>
+          {children}
+          <Divider />
+          <Box
+            sx={{ p: 1 }}
+            // Signal BEFORE blur fires that focus is moving into the footer
+            onMouseDown={() => { paperFocusedRef.current = true; }}
+            onBlur={(e) => {
+              // If focus left the footer entirely → close dropdown
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                closeDropdownRef.current();
+              }
+            }}
+          >
+            <Stack direction="row" spacing={1} alignItems="center">
+              <TextField
+                size="small"
+                fullWidth
+                placeholder="New category name..."
+                value={localInput}
+                onChange={(e) => setLocalInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); doCreate(); }
+                }}
+                slotProps={{ htmlInput: { maxLength: 50 } }}
+              />
+              <Button
+                size="small"
+                variant="outlined"
+                disabled={!canCreate}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={doCreate}
+                sx={{ flexShrink: 0 }}
+              >
+                Create
+              </Button>
+            </Stack>
+          </Box>
+        </Paper>
+      );
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onSubmit = (data: CreateNeedFormData) => {
+    setPendingData(data);
+    setConfirmOpen(true);
+  };
+
+  const handleConfirm = async () => {
+    if (!pendingData) return;
+    setConfirmOpen(false);
     setSubmitError(null);
     setSubmitLoading(true);
     try {
       const created = await needApi.createNeed(shelterId, {
-        title: data.title,
-        description: data.description,
-        category_id: data.category_id,
-        quantity_needed: data.quantity_needed,
-        current_quantity: data.current_quantity,
-        priority: data.priority,
+        title: pendingData.title,
+        description: pendingData.description,
+        category_id: pendingData.category_id,
+        quantity_needed: pendingData.quantity_needed,
+        current_quantity: pendingData.current_quantity,
+        priority: pendingData.priority,
       });
-      reset({
-        title: '',
-        description: '',
-        category_id: '',
-        quantity_needed: 1,
-        current_quantity: 0,
-        priority: 'NORMAL',
-      });
+      reset({ title: '', description: '', category_id: '', quantity_needed: 1, current_quantity: 0, priority: 'NORMAL' });
+      setPendingData(null);
       toast.success(created.title);
       onSuccess?.();
     } catch (e) {
@@ -158,7 +230,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
             Create need
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Add a new need for this shelter (managers only).
+            Add a new need for your shelter.
           </Typography>
         </Box>
 
@@ -172,15 +244,16 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
             {categoriesError}
           </Alert>
         )}
-        {!categoriesLoading && categories.length === 0 && !categoriesError && (
-          <Alert severity="info" sx={{ mb: 2 }}>
-            No categories yet — type a name below and click <strong>Add category</strong>, or pick one after it appears in the list.
-          </Alert>
-        )}
 
         {submitError && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSubmitError(null)}>
             {submitError}
+          </Alert>
+        )}
+
+        {addCategoryError && (
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setAddCategoryError(null)}>
+            {addCategoryError}
           </Alert>
         )}
 
@@ -212,65 +285,48 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
                 isOptionEqualToValue={(a, b) => a.id === b.id}
                 value={categories.find((c) => c.id === field.value) ?? null}
                 onChange={(_, value) => field.onChange(value?.id ?? '')}
-                disabled={categoriesLoading}
+                disabled={categoriesLoading || addCategoryLoading}
+                open={dropdownOpen}
+                onOpen={() => setDropdownOpen(true)}
+                onClose={(_, reason) => {
+                  if (reason === 'blur' && paperFocusedRef.current) return;
+                  setDropdownOpen(false);
+                  paperFocusedRef.current = false;
+                }}
+                slots={{ paper: CategoryPaper }}
+                slotProps={{
+                  popper: { placement: 'bottom-start', modifiers: [{ name: 'flip', enabled: false }] },
+                  listbox: { style: { maxHeight: 180, overflowY: 'auto' } },
+                }}
                 renderInput={(params) => (
                   <TextField
                     {...params}
                     label="Category"
                     error={!!errors.category_id}
-                    helperText={
-                      errors.category_id?.message ??
-                      'Choose from the list or add a new category below.'
-                    }
+                    helperText={errors.category_id?.message}
+                    slotProps={{
+                      input: {
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {addCategoryLoading && <CircularProgress size={18} />}
+                            {params.InputProps.endAdornment}
+                          </>
+                        ),
+                      },
+                    }}
                   />
                 )}
               />
             )}
           />
 
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'flex-start' }}>
-            <TextField
-              label="New category name"
-              placeholder="e.g. Hygiene kits"
-              fullWidth
-              size="small"
-              value={newCategoryName}
-              onChange={(e) => {
-                setNewCategoryName(e.target.value);
-                setAddCategoryError(null);
-              }}
-              disabled={categoriesLoading || addCategoryLoading}
-              inputProps={{ maxLength: 50 }}
-              helperText="2–50 characters."
-            />
-            <Button
-              type="button"
-              variant="outlined"
-              size="medium"
-              sx={{ flexShrink: 0, mt: { xs: 0, sm: 0.5 } }}
-              disabled={
-                categoriesLoading ||
-                addCategoryLoading ||
-                newCategoryName.trim().length < 2
-              }
-              onClick={() => void handleAddCategory()}
-              startIcon={addCategoryLoading ? <CircularProgress size={18} color="inherit" /> : null}
-            >
-              {addCategoryLoading ? 'Adding…' : 'Add category'}
-            </Button>
-          </Stack>
-          {addCategoryError && (
-            <Alert severity="error" sx={{ mt: -1 }} onClose={() => setAddCategoryError(null)}>
-              {addCategoryError}
-            </Alert>
-          )}
-
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField
               label="Quantity needed"
               type="number"
               fullWidth
-              inputProps={{ min: 1, step: 1 }}
+              slotProps={{ htmlInput: { min: 1, step: 1 } }}
               {...register('quantity_needed')}
               error={!!errors.quantity_needed}
               helperText={errors.quantity_needed?.message}
@@ -279,7 +335,7 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
               label="Current quantity (on hand)"
               type="number"
               fullWidth
-              inputProps={{ min: 0, step: 1 }}
+              slotProps={{ htmlInput: { min: 0, step: 1 } }}
               {...register('current_quantity')}
               error={!!errors.current_quantity}
               helperText={errors.current_quantity?.message}
@@ -320,6 +376,40 @@ export default function CreateNeedForm({ shelterId, onSuccess }: CreateNeedFormP
           </Button>
         </Box>
       </Paper>
+
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Create need?</DialogTitle>
+        <DialogContent dividers>
+          <DialogContentText sx={{ mb: 1 }}>
+            Are you sure you want to create the following need?
+          </DialogContentText>
+          {pendingData && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              {([
+                ['Title', pendingData.title],
+                ['Category', categories.find((c) => c.id === pendingData.category_id)?.name ?? '—'],
+                ['Description', pendingData.description],
+                ['Quantity needed', pendingData.quantity_needed],
+                ['Current quantity', pendingData.current_quantity],
+                ['Priority', pendingData.priority],
+              ] as [string, string | number][]).map(([label, value]) => (
+                <Box key={label} sx={{ display: 'flex', gap: 1 }}>
+                  <Typography variant="body2" color="text.secondary" sx={{ minWidth: 130 }}>
+                    {label}:
+                  </Typography>
+                  <Typography variant="body2" fontWeight={600}>
+                    {value}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
+          <Button variant="contained" onClick={handleConfirm}>Yes, create</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

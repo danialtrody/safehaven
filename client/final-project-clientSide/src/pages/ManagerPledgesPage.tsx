@@ -1,23 +1,32 @@
-import { useState } from 'react';
-import { Box, Button, Typography, CircularProgress, Alert, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Box, Button, Typography, CircularProgress, Alert, FormControl, InputLabel, MenuItem, Select, Stack, type SelectChangeEvent } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useNavigate} from 'react-router-dom';
 import { useShelter } from '../hooks/useShelters';
 import { useShelterPledgesInfinite } from '../hooks/usePledges';
 import PledgesList from '../components/PledgesList';
-import type { PledgeStatus } from '../types';
+import { categoryApi } from '../api/category';
+import type { CategoryResponse, PledgeStatus } from '../types';
 import { useAuth } from '../context/AuthContext';
 
-const STATUSES: PledgeStatus[] = ['ACTIVE', 'PENDING', 'FULFILLED', 'CANCELLED', 'EXPIRED', 'DECLINED'];
+const STATUSES: PledgeStatus[] = ['ACTIVE', 'PENDING', 'FULFILLED', 'CANCELLED', 'DECLINED', 'EXPIRED'];
 
-export default function ManagePledgesPage() {
+export default function ManagePledgesPage({ showBack = true }: { showBack?: boolean }) {
   const {user} = useAuth()
   const id = user?.shelter_id
   const navigate = useNavigate();
-  const [statusFilter, setStatusFilter] = useState<PledgeStatus | undefined>(undefined);
+  const [statusDraft, setStatusDraft] = useState<PledgeStatus | ''>('');
+  const [categoryDraft, setCategoryDraft] = useState('');
+  const [appliedStatus, setAppliedStatus] = useState<PledgeStatus | undefined>(undefined);
+  const [appliedCategory, setAppliedCategory] = useState<string | undefined>(undefined);
+  const [categories, setCategories] = useState<CategoryResponse[]>([]);
+
+  useEffect(() => {
+    categoryApi.list().then((res) => setCategories(res.categories)).catch(() => {});
+  }, []);
 
   const { shelter, loading: shelterLoading, error: shelterError } = useShelter(id);
-  const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore, updatePledge } = useShelterPledgesInfinite(id, statusFilter);
+  const { pledges, loading: pledgesLoading, error: pledgesError, hasMore, loadMore, updatePledge } = useShelterPledgesInfinite(id, appliedStatus, appliedCategory);
 
 
   if (shelterLoading) {
@@ -41,9 +50,11 @@ export default function ManagePledgesPage() {
 
   return (
     <Box sx={{ maxWidth: 600, mx: 'auto', py: 2, px: 2 }}>
-      <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
-        Back
-      </Button>
+      {showBack && (
+        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
+          Back
+        </Button>
+      )}
 
       <Typography variant="h5" fontWeight={800} gutterBottom>
         All Pledges
@@ -52,18 +63,48 @@ export default function ManagePledgesPage() {
         {shelter.name}
       </Typography>
 
-      <ToggleButtonGroup
-        value={statusFilter ?? 'ALL'}
-        exclusive
-        size="small"
-        sx={{ flexWrap: 'wrap', mb: 2 }}
-        onChange={(_, val) => setStatusFilter(val === 'ALL' ? undefined : val as PledgeStatus)}
-      >
-        <ToggleButton value="ALL">All</ToggleButton>
-        {STATUSES.map((s) => (
-          <ToggleButton key={s} value={s}>{s}</ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} alignItems="center">
+        <FormControl size="small" sx={{ width: 140 }}>
+          <InputLabel id="manager-status-filter">Status</InputLabel>
+          <Select
+            labelId="manager-status-filter"
+            label="Status"
+            value={statusDraft}
+            onChange={(e: SelectChangeEvent) => setStatusDraft(e.target.value as PledgeStatus | '')}
+            MenuProps={{ PaperProps: { style: { maxHeight: 240 } } }}
+          >
+            <MenuItem value="">All</MenuItem>
+            {STATUSES.map((s) => (
+              <MenuItem key={s} value={s}>{s === 'FULFILLED' ? 'CONFIRMED' : s}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <FormControl size="small" sx={{ width: 150 }}>
+          <InputLabel id="manager-category-filter">Category</InputLabel>
+          <Select
+            labelId="manager-category-filter"
+            label="Category"
+            value={categoryDraft}
+            onChange={(e: SelectChangeEvent) => setCategoryDraft(e.target.value)}
+            MenuProps={{ PaperProps: { style: { maxHeight: 240 } } }}
+          >
+            <MenuItem value="">All</MenuItem>
+            {categories.map((c) => (
+              <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <Button
+          variant="contained"
+          size="small"
+          onClick={() => {
+            setAppliedStatus(statusDraft === '' ? undefined : statusDraft as PledgeStatus);
+            setAppliedCategory(categoryDraft === '' ? undefined : categoryDraft);
+          }}
+        >
+          Apply
+        </Button>
+      </Stack>
 
       <PledgesList
         pledges={pledges}

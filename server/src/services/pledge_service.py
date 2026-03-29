@@ -201,6 +201,7 @@ class PledgeService:
         page: int = 1,
         limit: int = 20,
         status: Optional[PledgeStatus] = None,
+        category_id: Optional[UUID] = None,
     ) -> MyShelterPledgesListResponseDTO:
         async with self.session_maker() as session:
             await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
@@ -210,6 +211,7 @@ class PledgeService:
                 shelter_id,
                 citizen_id,
                 status=status,
+                category_id=category_id,
                 page=page,
                 limit=limit,
             )
@@ -227,6 +229,7 @@ class PledgeService:
         page: int = 1,
         limit: int = 20,
         status: Optional[PledgeStatus] = None,
+        category_id: Optional[UUID] = None,
     ) -> MyShelterPledgesListResponseDTO:
         async with self.session_maker() as session:
             shelter = await get_shelter_or_raise(session, self.shelter_repo, shelter_id)
@@ -240,6 +243,7 @@ class PledgeService:
                 session,
                 shelter_id,
                 status=status,
+                category_id=category_id,
                 page=page,
                 limit=limit,
             )

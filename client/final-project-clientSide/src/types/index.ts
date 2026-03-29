@@ -87,6 +87,9 @@ export interface ShelterResponse {
 
 export interface SheltersListResponse {
   shelters: ShelterResponse[];
+  page: number;
+  limit: number;
+  total: number;
 }
 
 // ── Needs (POST /shelters/{shelter_id}/needs) ─────────────────
@@ -187,6 +190,7 @@ export interface PledgesParams {
   page?: number;
   limit?: number;
   status?: PledgeStatus;
+  category_id?: string;
 }
 
 export interface PledgeRequest {

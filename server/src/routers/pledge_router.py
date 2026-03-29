@@ -30,6 +30,7 @@ async def list_shelter_pledges_for_management(
     shelter_id: UUID,
     pagination: PaginationDep,
     pledge_status: Optional[PledgeStatus] = Query(default=None, alias="status"),
+    category_id: Optional[UUID] = Query(default=None),
     current_user: User = Depends(require_manager),
     service: PledgeService = Depends(get_pledge_service),
 ):
@@ -39,6 +40,7 @@ async def list_shelter_pledges_for_management(
         page=pagination.page,
         limit=pagination.limit,
         status=pledge_status,
+        category_id=category_id,
     )
 
 
@@ -67,6 +69,7 @@ async def get_my_pledges_for_shelter(
     shelter_id: UUID,
     pagination: PaginationDep,
     pledge_status: Optional[PledgeStatus] = Query(default=None, alias="status"),
+    category_id: Optional[UUID] = Query(default=None),
     current_user: User = Depends(require_citizen),
     service: PledgeService = Depends(get_pledge_service),
 ):
@@ -76,6 +79,7 @@ async def get_my_pledges_for_shelter(
         page=pagination.page,
         limit=pagination.limit,
         status=pledge_status,
+        category_id=category_id,
     )
 
 

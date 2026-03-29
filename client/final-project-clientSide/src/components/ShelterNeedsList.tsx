@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import {
   Alert,
@@ -18,7 +18,7 @@ import {
   type SelectChangeEvent,
 } from "@mui/material";
 import { Inventory2Outlined } from "@mui/icons-material";
-import { useNeeds } from "../hooks/useNeeds";
+import { useNeedsInfinite } from "../hooks/useNeeds";
 import type { NeedPriority } from "../types";
 import { useAuth } from "../context/AuthContext";
 import DeleteNeedButton from "./buttons/DeleteNeedButton";
@@ -60,11 +60,6 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
     user?.shelter_id != null &&
     String(user.shelter_id) === String(shelterId);
 
-  const page = useMemo(() => {
-    const n = parseInt(searchParams.get("page") ?? "1", 10);
-    return Number.isFinite(n) && n >= 1 ? n : 1;
-  }, [searchParams]);
-
   const priorityFilter = useMemo((): NeedPriority | "" => {
     const raw = searchParams.get("priority");
     return isNeedPriority(raw) ? raw : "";
@@ -75,11 +70,11 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
     [searchParams],
   );
 
-  const { needs, categories, loading, error, clearError, total, pageSize, refetch } = useNeeds(shelterId, {
-    page,
-    ...(priorityFilter ? { priority: priorityFilter } : {}),
-    ...(categoryFilter ? { category_id: categoryFilter } : {}),
-  });
+  const { needs, categories, loading, error, hasMore, loadMore, removeNeed } = useNeedsInfinite(
+    shelterId,
+    priorityFilter || undefined,
+    categoryFilter || undefined,
+  );
 
   const categoryNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -104,29 +99,26 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
     [searchParams, setSearchParams],
   );
 
+  // IntersectionObserver sentinel — triggers loadMore automatically
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!searchParams.get("limit")) return;
-    const next = new URLSearchParams(searchParams);
-    next.delete("limit");
-    setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams]);
-
-  const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
+    if (!loadMore || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) loadMore(); },
+      { threshold: 0.1 },
+    );
+    if (sentinelRef.current) observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [loadMore, hasMore]);
 
   const handlePriorityChange = (event: SelectChangeEvent<string>) => {
     const value = event.target.value;
-    updateQuery({
-      priority: value === "" ? null : value,
-      page: "1",
-    });
+    updateQuery({ priority: value === "" ? null : value });
   };
 
   const handleCategoryChange = (event: SelectChangeEvent<string>) => {
     const value = event.target.value;
-    updateQuery({
-      category_id: value === "" ? null : value,
-      page: "1",
-    });
+    updateQuery({ category_id: value === "" ? null : value });
   };
 
   return (
@@ -167,7 +159,7 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
             color="text.secondary"
             sx={{ mt: 0.5, textAlign: "center" }}
           >
-            Requested items and quantities for this shelter.
+            Requested items and quantities for your shelter.
           </Typography>
         </Box>
 
@@ -184,7 +176,7 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
               label="Priority"
               value={priorityFilter}
               onChange={handlePriorityChange}
-              disabled={loading}
+              disabled={loading && needs.length === 0}
             >
               <MenuItem value="">All priorities</MenuItem>
               {PRIORITIES.map((p) => (
@@ -214,12 +206,12 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
         </Stack>
 
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={clearError}>
+          <Alert severity="error" sx={{ mb: 2 }}>
             {error.message}
           </Alert>
         )}
 
-        {loading && (
+        {loading && needs.length === 0 && (
           <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
             <CircularProgress />
           </Box>
@@ -232,165 +224,140 @@ export default function ShelterNeedsList({ shelterId }: ShelterNeedsListProps) {
           </Alert>
         )}
 
-        {!loading && needs.length > 0 && (
+        {needs.length > 0 && (
           <Stack spacing={2}>
             {needs.map((need) => {
               const filled = need.current_quantity + need.quantity_pledged;
               const status =
                 need.current_quantity >= need.quantity_needed
-                  ? 'FULFILLED'
+                  ? "FULFILLED"
                   : filled >= need.quantity_needed
-                  ? 'IN PROGRESS'
-                  : 'OPEN';
+                  ? "IN PROGRESS"
+                  : "OPEN";
               const statusColor =
-                status === 'FULFILLED' ? 'success' : status === 'IN PROGRESS' ? 'warning' : 'default';
+                status === "FULFILLED"
+                  ? "success"
+                  : status === "IN PROGRESS"
+                  ? "warning"
+                  : "default";
 
               return (
-              <Card key={need.id} variant="outlined" sx={{ borderRadius: 2 }}>
-                <CardContent sx={{ "&:last-child": { pb: 2 } }}>
-                  <Stack
-                    direction="row"
-                    alignItems="flex-start"
-                    justifyContent="space-between"
-                    gap={1}
-                    sx={{ mb: 1 }}
-                  >
-                    <Typography
-                      variant="subtitle1"
-                      fontWeight={700}
-                      sx={{ flex: 1 }}
+                <Card key={need.id} variant="outlined" sx={{ borderRadius: 2 }}>
+                  <CardContent sx={{ "&:last-child": { pb: 2 } }}>
+                    <Stack
+                      direction="row"
+                      alignItems="flex-start"
+                      justifyContent="space-between"
+                      gap={1}
+                      sx={{ mb: 1 }}
                     >
-                      {need.title}
-                    </Typography>
-                    <Stack direction="row" gap={0.5} flexShrink={0}>
-                      <Chip
-                        label={need.priority}
-                        size="small"
-                        color={priorityChipColor(need.priority)}
-                        sx={{ fontWeight: 600 }}
-                      />
-                      <Chip
-                        label={status}
-                        size="small"
-                        color={statusColor as 'success' | 'warning' | 'default'}
-                        variant="outlined"
-                        sx={{ fontWeight: 600 }}
-                      />
-                    </Stack>
-                  </Stack>
-                  <Chip
-                    label={
-                      categoryNameById.get(need.category_id) ??
-                      "Unknown category"
-                    }
-                    size="small"
-                    variant="outlined"
-                    sx={{ mb: 1.5 }}
-                  />
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    sx={{ mb: 1.5, whiteSpace: "pre-wrap" }}
-                  >
-                    {need.description}
-                  </Typography>
-
-                  <Stack spacing={0.25} sx={{ mb: 1.5 }}>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Needed:</strong> {need.quantity_needed}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>Pledged:</strong> {need.quantity_pledged}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      <strong>On hand:</strong> {need.current_quantity}
-                    </Typography>
-                  </Stack>
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    flexWrap="wrap"
-                    sx={{ alignSelf: "flex-start" }}
-                  >
-                    <Button
-                      component={Link}
-                      to={`/shelters/${shelterId}/needs/${need.id}`}
-                      size="small"
-                    >
-                      View details
-                    </Button>
-                    {canManageNeeds && (
-                      <>
-                        <Button
-                          component={Link}
-                          to={`/shelters/${shelterId}/needs/${need.id}/edit`}
+                      <Typography
+                        variant="subtitle1"
+                        fontWeight={700}
+                        sx={{ flex: 1 }}
+                      >
+                        {need.title}
+                      </Typography>
+                      <Stack direction="row" gap={0.5} flexShrink={0}>
+                        <Chip
+                          label={need.priority}
                           size="small"
-                          variant="outlined"
-                        >
-                          Edit
-                        </Button>
-                        <DeleteNeedButton
-                          shelterId={shelterId}
-                          needId={need.id}
-                          needTitle={need.title}
-                          quantityPledged={need.quantity_pledged}
-                          onDeleted={refetch}
-                          label="Delete"
-                          size="small"
-                          variant="outlined"
+                          color={priorityChipColor(need.priority)}
+                          sx={{ fontWeight: 600 }}
                         />
-                      </>
-                    )}
-                  </Stack>
-                </CardContent>
-                {isCitizen && (
-                  <Button
-                    variant="outlined"
-                    size="small"
-                    fullWidth
-                    onClick={() =>
-                      navigate(`/shelters/${shelterId}/needs/${need.id}/pledges`)
-                    }
-                  >
-                    Add Pledge
-                  </Button>
-                )}
-              </Card>
+                        <Chip
+                          label={status}
+                          size="small"
+                          color={statusColor as "success" | "warning" | "default"}
+                          variant="outlined"
+                          sx={{ fontWeight: 600 }}
+                        />
+                      </Stack>
+                    </Stack>
+                    <Chip
+                      label={
+                        categoryNameById.get(need.category_id) ??
+                        "Unknown category"
+                      }
+                      size="small"
+                      variant="outlined"
+                      sx={{ mb: 1.5 }}
+                    />
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      sx={{ mb: 1.5, whiteSpace: "pre-wrap" }}
+                    >
+                      {need.description}
+                    </Typography>
+
+                    <Stack spacing={0.25} sx={{ mb: 1.5 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        <strong>Needed:</strong> {need.quantity_needed}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        <strong>Pledged:</strong> {need.quantity_pledged}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        <strong>On hand:</strong> {need.current_quantity}
+                      </Typography>
+                    </Stack>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      flexWrap="wrap"
+                      sx={{ alignSelf: "flex-start" }}
+                    >
+                      {canManageNeeds && (
+                        <>
+                          <Button
+                            component={Link}
+                            to={`/shelters/${shelterId}/needs/${need.id}/edit`}
+                            size="small"
+                            variant="outlined"
+                          >
+                            Edit
+                          </Button>
+                          <DeleteNeedButton
+                            shelterId={shelterId}
+                            needId={need.id}
+                            needTitle={need.title}
+                            quantityPledged={need.quantity_pledged}
+                            onDeleted={() => removeNeed(need.id)}
+                            label="Delete"
+                            size="small"
+                            variant="outlined"
+                          />
+                        </>
+                      )}
+                    </Stack>
+                  </CardContent>
+                  {isCitizen && (
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      fullWidth
+                      onClick={() =>
+                        navigate(
+                          `/shelters/${shelterId}/needs/${need.id}/pledges`,
+                        )
+                      }
+                    >
+                      Add Pledge
+                    </Button>
+                  )}
+                </Card>
               );
             })}
           </Stack>
         )}
 
-        {!loading && !error && total > 0 && (
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            alignItems="center"
-            justifyContent="space-between"
-            spacing={2}
-            sx={{ mt: 3 }}
-          >
-            <Typography variant="body2" color="text.secondary">
-              Page {page} of {totalPages} · {total} total
-            </Typography>
-            <Stack direction="row" spacing={1}>
-              <Button
-                variant="outlined"
-                size="small"
-                disabled={page <= 1}
-                onClick={() => updateQuery({ page: String(page - 1) })}
-              >
-                Previous
-              </Button>
-              <Button
-                variant="outlined"
-                size="small"
-                disabled={page >= totalPages}
-                onClick={() => updateQuery({ page: String(page + 1) })}
-              >
-                Next
-              </Button>
-            </Stack>
-          </Stack>
+        <div ref={sentinelRef} />
+
+        {loading && needs.length > 0 && (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>
+            <CircularProgress size={24} />
+          </Box>
         )}
       </Paper>
     </Box>

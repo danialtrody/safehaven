@@ -3,7 +3,6 @@ import {
   Typography,
   Container,
   Alert,
-  Button,
   CircularProgress,
   InputAdornment,
   TextField,
@@ -11,19 +10,19 @@ import {
   ToggleButtonGroup,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
-import RefreshIcon from '@mui/icons-material/Refresh';
+
 import HomeWorkIcon from '@mui/icons-material/HomeWork';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import MapIcon from '@mui/icons-material/Map';
 import { useState } from 'react';
-import { useShelters } from '../hooks/useShelters';
+import { useSheltersInfinite } from '../hooks/useShelters';
 import SheltersList from '../components/SheltersList';
 import SheltersMap from '../components/SheltersMap';
 
 type ViewMode = 'list' | 'map';
 
 export default function HomePage() {
-  const { shelters, loading, error, refetch } = useShelters();
+  const { shelters, loading, error, hasMore, loadMore } = useSheltersInfinite();
   const [search, setSearch] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('list');
 
@@ -82,7 +81,7 @@ export default function HomePage() {
       </Box>
 
       <Container maxWidth="lg" sx={{ py: 5 }}>
-        {loading && (
+        {loading && shelters.length === 0 && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
             <CircularProgress size={48} />
           </Box>
@@ -93,18 +92,10 @@ export default function HomePage() {
             <Alert severity="error" sx={{ mb: 2 }}>
               {error.message}
             </Alert>
-            <Button
-              variant="contained"
-              fullWidth
-              startIcon={<RefreshIcon />}
-              onClick={() => refetch()}
-            >
-              Try Again
-            </Button>
           </Box>
         )}
 
-        {!loading && !error && (
+        {!error && shelters.length > 0 && (
           <>
             <Box
               sx={{
@@ -140,7 +131,12 @@ export default function HomePage() {
             </Box>
 
             {viewMode === 'list' ? (
-              <SheltersList shelters={filtered} />
+              <SheltersList
+                shelters={filtered}
+                hasMore={hasMore}
+                onLoadMore={loadMore}
+                loading={loading}
+              />
             ) : (
               <SheltersMap shelters={filtered} />
             )}

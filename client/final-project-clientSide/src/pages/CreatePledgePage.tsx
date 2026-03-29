@@ -1,11 +1,10 @@
 import { Box, Paper, Typography, Button, CircularProgress, Alert, Chip, Divider, Stack } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import CheckCircleIcon from '@mui/icons-material/CheckCircle';
-import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useShelter } from '../hooks/useShelters';
 import { useNeeds } from '../hooks/useNeeds';
 import CreatePledgeForm from '../components/forms/CreatePledgeForm';
+import { toast } from 'sonner';
 
 export default function CreatePledgePage() {
   const navigate = useNavigate();
@@ -13,7 +12,6 @@ export default function CreatePledgePage() {
   const { shelter, loading, error } = useShelter(shelterId);
   const { needs } = useNeeds(shelterId);
   const need = needs.find((n) => n.id === needId);
-  const [pledgedNeedName, setPledgedNeedName] = useState<string | null>(null);
 
   if (loading) {
     return (
@@ -34,23 +32,6 @@ export default function CreatePledgePage() {
     );
   }
 
-  if (pledgedNeedName) {
-    return (
-      <Box sx={{ maxWidth: 600, mx: 'auto', py: 6, px: 2, textAlign: 'center' }}>
-        <CheckCircleIcon sx={{ fontSize: 72, color: 'success.main', mb: 2 }} />
-        <Typography variant="h5" fontWeight={800} gutterBottom>
-          Pledge Created!
-        </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-          Your pledge for <strong>{pledgedNeedName}</strong> at{' '}
-          <strong>{shelter.name}</strong> has been submitted.
-        </Typography>
-        <Button variant="contained" onClick={() => navigate(`/shelters/${shelterId}/needs`)}>
-          Back to Shelter Needs
-        </Button>
-      </Box>
-    );
-  }
   return (
     <Box sx={{ maxWidth: 600, mx: 'auto', py: 2, px: 2 }}>
       <Button startIcon={<ArrowBackIcon />} onClick={() => navigate(-1)} sx={{ mb: 1 }}>
@@ -95,7 +76,10 @@ export default function CreatePledgePage() {
         <CreatePledgeForm
           shelterId={shelter.id}
           needId={needId!}
-          onSuccess={(needName) => setPledgedNeedName(needName)}
+          onSuccess={() => {
+            toast.success(`Pledge submitted for ${need?.title ?? 'this need'} at ${shelter.name}`);
+            navigate(`/shelters/${shelterId}/needs`);
+          }}
         />
       </Paper>
     </Box>

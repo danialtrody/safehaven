@@ -12,6 +12,8 @@ interface DesktopNavProps {
 
 export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }: DesktopNavProps) {
   const isProfilePage = pathname === "/profile";
+  const isDashboardPage = pathname === "/dashboard";
+  const canSeeDashboard = user?.role === "MANAGER" || user?.role === "CITIZEN";
   return (
     <Box
       sx={{
@@ -57,7 +59,21 @@ export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }:
             </Box>
           </Box>
 
-          {!isProfilePage ? (
+          {canSeeDashboard && !isDashboardPage && (
+            <Button
+              component={Link}
+              to="/dashboard"
+              color="inherit"
+              variant="outlined"
+              size="small"
+              startIcon={isProfilePage ? <ArrowBackIcon /> : undefined}
+              sx={{ borderColor: "rgba(255,255,255,0.5)" }}
+            >
+              Dashboard
+            </Button>
+          )}
+
+          {!isProfilePage && (
             <Button
               component={Link}
               to="/profile"
@@ -67,18 +83,6 @@ export default function DesktopNav({ isLoggedIn, user, pathname, handleLogout }:
               sx={{ borderColor: "rgba(255,255,255,0.5)" }}
             >
               Update Profile
-            </Button>
-          ) : (
-            <Button
-              component={Link}
-              to="/dashboard"
-              color="inherit"
-              variant="outlined"
-              size="small"
-              startIcon={<ArrowBackIcon />}
-              sx={{ borderColor: "rgba(255,255,255,0.5)" }}
-            >
-              Dashboard
             </Button>
           )}
 

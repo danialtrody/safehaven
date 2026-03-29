@@ -31,6 +31,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         *,
         citizen_id: Optional[uuid.UUID],
         status: Optional[PledgeStatus],
+        category_id: Optional[uuid.UUID] = None,
         page: int,
         limit: int,
     ) -> tuple[list[Pledge], int]:
@@ -40,13 +41,18 @@ class PledgeRepository(BaseRepository[Pledge]):
         if status is not None:
             conds.append(Pledge.status == status)
 
-        count_stmt = select(func.count()).select_from(Pledge).where(*conds)
-        total_result = await session.execute(count_stmt)
-        total = int(total_result.scalar_one())
+        base_select = select(Pledge)
+        base_count = select(func.count()).select_from(Pledge)
+        if category_id is not None:
+            conds.append(Need.category_id == str(category_id))
+            base_select = base_select.join(Need, Pledge.need_id == Need.id)
+            base_count = base_count.join(Need, Pledge.need_id == Need.id)
+
+        total = int((await session.execute(base_count.where(*conds))).scalar_one())
 
         offset = (page - 1) * limit
         query = (
-            select(Pledge)
+            base_select
             .options(selectinload(Pledge.citizen), selectinload(Pledge.need))
             .where(*conds)
             .order_by(Pledge.created_at.desc())
@@ -62,6 +68,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         shelter_id: uuid.UUID,
         citizen_id: uuid.UUID,
         status: Optional[PledgeStatus] = None,
+        category_id: Optional[uuid.UUID] = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
@@ -70,6 +77,7 @@ class PledgeRepository(BaseRepository[Pledge]):
             shelter_id,
             citizen_id=citizen_id,
             status=status,
+            category_id=category_id,
             page=page,
             limit=limit,
         )
@@ -79,6 +87,7 @@ class PledgeRepository(BaseRepository[Pledge]):
         session: AsyncSession,
         shelter_id: uuid.UUID,
         status: Optional[PledgeStatus] = None,
+        category_id: Optional[uuid.UUID] = None,
         page: int = 1,
         limit: int = 20,
     ) -> tuple[list[Pledge], int]:
@@ -87,6 +96,7 @@ class PledgeRepository(BaseRepository[Pledge]):
             shelter_id,
             citizen_id=None,
             status=status,
+            category_id=category_id,
             page=page,
             limit=limit,
         )

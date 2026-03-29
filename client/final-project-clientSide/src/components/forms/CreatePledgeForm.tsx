@@ -15,7 +15,7 @@ import { pledgeApi } from '../../api/pledges';
 interface Props {
   shelterId: string;
   needId: string;
-  onSuccess: (needName: string) => void;
+  onSuccess: () => void;
 }
 
 export default function CreatePledgeForm({ shelterId, needId, onSuccess }: Props) {
@@ -35,7 +35,7 @@ export default function CreatePledgeForm({ shelterId, needId, onSuccess }: Props
     setSubmitError(null);
     try {
       await pledgeApi.create(shelterId, needId, data);
-      onSuccess(needId);
+      onSuccess();
     } catch (err: any) {
       setSubmitError(err?.message ?? 'Failed to create pledge.');
     } finally {

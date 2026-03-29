@@ -3,6 +3,70 @@ import type { NeedCategory, NeedResponse } from '../types';
 import { needApi } from '../api/need';
 import type { ListShelterNeedsParams } from '../api/need';
 
+const INFINITE_LIMIT = 5;
+
+export function useNeedsInfinite(
+  shelterId: string | undefined,
+  priority?: string,
+  categoryId?: string,
+) {
+  const [needs, setNeeds] = useState<NeedResponse[]>([]);
+  const [categories, setCategories] = useState<NeedCategory[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    setNeeds([]);
+    setPage(1);
+    setHasMore(true);
+    setError(null);
+  }, [shelterId, priority, categoryId]);
+
+  useEffect(() => {
+    if (!shelterId) return;
+
+    let cancelled = false;
+    setLoading(true);
+
+    needApi
+      .listShelterNeeds(shelterId, {
+        page,
+        limit: INFINITE_LIMIT,
+        ...(priority ? { priority: priority as ListShelterNeedsParams['priority'] } : {}),
+        ...(categoryId ? { category_id: categoryId } : {}),
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setNeeds((prev) => (page === 1 ? data.needs : [...prev, ...data.needs]));
+        setCategories(data.categories ?? []);
+        setHasMore(page * INFINITE_LIMIT < data.total);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err : new Error('Could not load needs'));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shelterId, page, priority, categoryId]);
+
+  const loadMore = () => {
+    if (!loading && hasMore) setPage((p) => p + 1);
+  };
+
+  const removeNeed = (needId: string) => {
+    setNeeds((prev) => prev.filter((n) => n.id !== needId));
+  };
+
+  return { needs, categories, loading, error, hasMore, loadMore, removeNeed };
+}
+
 export function useNeeds(shelterId: string | undefined, params?: ListShelterNeedsParams) {
   const [needs, setNeeds] = useState<NeedResponse[]>([]);
   const [categories, setCategories] = useState<NeedCategory[]>([]);
