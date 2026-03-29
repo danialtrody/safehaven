@@ -24,6 +24,7 @@ import PeopleIcon from '@mui/icons-material/People';
 import AccessibleIcon from '@mui/icons-material/Accessible';
 import PetsIcon from '@mui/icons-material/Pets';
 import BlockIcon from '@mui/icons-material/Block';
+import DirectionsIcon from '@mui/icons-material/Directions';
 
 // Fix default marker icons broken by Webpack/Vite
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
@@ -245,6 +246,7 @@ export default function SheltersMap({ shelters }: Props) {
                   <Button variant="outlined" color="primary" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => setSelectedShelter(shelter)}>
                     View Details
                   </Button>
+
                   {isCitizen && (
                     <Button variant="outlined" color="primary" size="small" fullWidth sx={{ fontSize: '0.75rem', py: 0.5 }} onClick={() => navigate(`/shelters/${shelter.id}/needs`)}>
                       View Needs
@@ -255,6 +257,18 @@ export default function SheltersMap({ shelters }: Props) {
                       My Pledges
                     </Button>
                   )}
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    fullWidth
+                    href={`https://waze.com/ul?ll=${shelter.latitude},${shelter.longitude}&navigate=yes`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    startIcon={<DirectionsIcon />}
+                    sx={{ fontSize: '0.75rem', py: 0.5}}
+                  >
+                    Navigate with Waze
+                  </Button>                  
                   </Box>
                 </Box>
               </Popup>
