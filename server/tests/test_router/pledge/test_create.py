@@ -1,0 +1,160 @@
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.app import app
+from src.dto.pledge_dto import PledgeResponseDTO, PledgesListResponseDTO
+from src.exceptions import (
+    CitizenBlockedAtShelterException,
+    NeedFullyPledgedException,
+    NeedNotFoundException,
+    PledgePendingAlreadyExistsException,
+    ShelterNotFoundException,
+)
+from src.models.pledge_model import PledgeStatus
+from src.models.user_model import User, UserRole
+from src.dependencies.roles import require_citizen
+from src.services.pledge_service import get_pledge_service
+
+
+# ------------------------------
+# Shared dummy data
+# ------------------------------
+_user_id = uuid.uuid4()
+_shelter_id = uuid.uuid4()
+_need_id = uuid.uuid4()
+_future_date = date.today() + timedelta(days=30)
+
+_pledge_payload = {"quantity": 5, "deadline": str(_future_date)}
+
+_pledge_response = PledgesListResponseDTO(
+    pledges=[
+        PledgeResponseDTO.model_validate({
+            "id": uuid.uuid4(), "citizen_id": _user_id, "need_id": _need_id,
+            "quantity": 5, "status": PledgeStatus.ACTIVE, "deadline": _future_date,
+            "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+            "need": {"title": "Blankets"},
+        })
+    ]
+)
+
+_mock_citizen = User(
+    id=str(_user_id), full_name="Citizen", phone_number="+1234567890",
+    password_hash="hash", role=UserRole.CITIZEN,
+)
+
+
+# ------------------------------
+# Fixtures
+# ------------------------------
+@pytest.fixture
+def client(mock_service):
+    app.dependency_overrides[get_pledge_service] = lambda: mock_service
+    app.dependency_overrides[require_citizen] = lambda: _mock_citizen
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client_no_auth(mock_service):
+    app.dependency_overrides[get_pledge_service] = lambda: mock_service
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+# ------------------------------
+# POST /shelters/{shelter_id}/needs/{need_id}/pledges
+# ------------------------------
+def test_create_pledge_success(client, mock_service):
+    mock_service.create_pledge.return_value = _pledge_response
+
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+
+    assert response.status_code == 201
+    data = response.json()
+    assert len(data["pledges"]) == 1
+    assert data["pledges"][0]["quantity"] == 5
+    assert data["pledges"][0]["status"] == "ACTIVE"
+    mock_service.create_pledge.assert_awaited_once()
+
+
+def test_create_pledge_with_overflow_returns_two_pledges(client, mock_service):
+    overflow_response = PledgesListResponseDTO(
+        pledges=[
+            PledgeResponseDTO.model_validate({
+                "id": uuid.uuid4(), "citizen_id": _user_id, "need_id": _need_id,
+                "quantity": 2, "status": PledgeStatus.ACTIVE, "deadline": _future_date,
+                "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                "need": {"title": "Blankets"},
+            }),
+            PledgeResponseDTO.model_validate({
+                "id": uuid.uuid4(), "citizen_id": _user_id, "need_id": _need_id,
+                "quantity": 3, "status": PledgeStatus.PENDING, "deadline": _future_date,
+                "citizen": {"full_name": "Citizen", "phone_number": "+1234567890"},
+                "need": {"title": "Blankets"},
+            }),
+        ]
+    )
+    mock_service.create_pledge.return_value = overflow_response
+
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+
+    assert response.status_code == 201
+    assert len(response.json()["pledges"]) == 2
+    assert response.json()["pledges"][0]["status"] == "ACTIVE"
+    assert response.json()["pledges"][1]["status"] == "PENDING"
+
+
+def test_create_pledge_shelter_not_found_returns_404(client, mock_service):
+    mock_service.create_pledge.side_effect = ShelterNotFoundException("Shelter not found.")
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+    assert response.status_code == 404
+
+
+def test_create_pledge_need_not_found_returns_404(client, mock_service):
+    mock_service.create_pledge.side_effect = NeedNotFoundException("Need not found.")
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+    assert response.status_code == 404
+
+
+def test_create_pledge_fully_pledged_returns_409(client, mock_service):
+    mock_service.create_pledge.side_effect = NeedFullyPledgedException()
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+    assert response.status_code == 409
+
+
+def test_create_pledge_pending_exists_returns_409(client, mock_service):
+    mock_service.create_pledge.side_effect = PledgePendingAlreadyExistsException()
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+    assert response.status_code == 409
+
+
+def test_create_pledge_citizen_blocked_returns_403(client, mock_service):
+    mock_service.create_pledge.side_effect = CitizenBlockedAtShelterException()
+    response = client.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+    assert response.status_code == 403
+
+
+def test_create_pledge_no_auth_returns_401(client_no_auth):
+    response = client_no_auth.post(
+        f"/shelters/{_shelter_id}/needs/{_need_id}/pledges", json=_pledge_payload,
+    )
+    assert response.status_code == 401

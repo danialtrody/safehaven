@@ -179,6 +179,24 @@ class PledgeRepository(BaseRepository[Pledge]):
         )
         return [(row[0], row[1]) for row in result.all()]
 
+    async def get_pledges_expiring_on(
+        self, session: AsyncSession, target_date: date
+    ) -> list[Pledge]:
+        """Returns all ACTIVE or PENDING pledges whose deadline equals target_date."""
+        result = await session.execute(
+            select(Pledge)
+            .options(
+                selectinload(Pledge.citizen),
+                selectinload(Pledge.need),
+                selectinload(Pledge.shelter),
+            )
+            .where(
+                Pledge.status.in_([PledgeStatus.ACTIVE, PledgeStatus.PENDING]),
+                Pledge.deadline == target_date,
+            )
+        )
+        return list(result.scalars().all())
+
     async def set_status(
         self, session: AsyncSession, pledge_id: uuid.UUID, new_status: PledgeStatus
     ) -> None:
