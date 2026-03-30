@@ -2,6 +2,7 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   FormControlLabel,
   MenuItem,
@@ -13,12 +14,26 @@ import {
 } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
+import LocationPickerMap from "../components/LocationPickerMap";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useParams } from "react-router-dom";
 import { shelterApi } from "../api/shelter";
 import { useShelter } from "../hooks/useShelters";
 import { shelterSchema, type ShelterFormData } from "../schemas/shelter.schema";
 import CircularLoading from "../components/loading/CircularLoading";
+import {
+  OPENING_TIME_OPTIONS,
+  formatOpeningHoursString,
+  minutesSinceMidnight,
+} from "../utils/openingHours";
+
+const TIME_SELECT_MENU_PROPS = {
+  MenuProps: {
+    PaperProps: {
+      sx: { maxHeight: 200 },
+    },
+  },
+};
 
 export default function EditShelterPage() {
   const navigate = useNavigate();
@@ -27,7 +42,10 @@ export default function EditShelterPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-
+  const [is247, setIs247] = useState(false);
+  const [openTime, setOpenTime] = useState("08:00");
+  const [closeTime, setCloseTime] = useState("20:00");
+  const [timeError, setTimeError] = useState<string | null>(null);
 
   const {
     register,
@@ -41,6 +59,17 @@ export default function EditShelterPage() {
 
   useEffect(() => {
     if (shelter) {
+      const oh = shelter.opening_hours ?? "";
+      if (oh === "24/7") {
+        setIs247(true);
+      } else {
+        const parts = oh.split(" - ");
+        if (parts.length === 2) {
+          setOpenTime(parts[0]);
+          setCloseTime(parts[1]);
+        }
+      }
+
       reset({
         name: shelter.name,
         address: { ...shelter.address },
@@ -51,16 +80,24 @@ export default function EditShelterPage() {
         is_wheelchair_accessible: shelter.is_wheelchair_accessible,
         contact_phone: shelter.contact_phone,
         pet_friendly: shelter.pet_friendly,
-        opening_hours: shelter.opening_hours,
+        opening_hours: oh,
       });
     }
   }, [shelter, reset]);
 
   const onSubmit = async (data: ShelterFormData) => {
     if (!shelter) return;
+
+    if (!is247 && minutesSinceMidnight(closeTime) <= minutesSinceMidnight(openTime)) {
+      setTimeError("Closing time must be after opening time");
+      return;
+    }
+    setTimeError(null);
+
     setSubmitting(true);
     setSubmitError(null);
     try {
+      const opening_hours = formatOpeningHoursString(is247, openTime, closeTime);
       const changedData: Partial<ShelterFormData> = Object.fromEntries(
         Object.keys(dirtyFields)
           .filter((key) => key !== "address")
@@ -69,6 +106,8 @@ export default function EditShelterPage() {
       if (dirtyFields.address) {
         changedData.address = data.address;
       }
+      changedData.opening_hours = opening_hours;
+
       await shelterApi.update(shelter.id, changedData);
       navigate(`/shelters/${shelter.id}`);
     } catch (err: any) {
@@ -80,9 +119,7 @@ export default function EditShelterPage() {
   };
 
   if (loading) {
-    return (
-     <CircularLoading/>
-    );
+    return <CircularLoading />;
   }
 
   if (error || !shelter) {
@@ -135,24 +172,33 @@ export default function EditShelterPage() {
               />
             </Stack>
 
-            <Stack direction="row" spacing={2}>
-              <TextField
-                label="Latitude"
-                type="number"
-                {...register("latitude")}
-                error={!!errors.latitude}
-                helperText={errors.latitude?.message}
-                fullWidth
-              />
-              <TextField
-                label="Longitude"
-                type="number"
-                {...register("longitude")}
-                error={!!errors.longitude}
-                helperText={errors.longitude?.message}
-                fullWidth
-              />
-            </Stack>
+            <Controller
+              name="latitude"
+              control={control}
+              render={({ field: latField }) => (
+                <Controller
+                  name="longitude"
+                  control={control}
+                  render={({ field: lngField }) => (
+                    <LocationPickerMap
+                      value={
+                        latField.value != null && lngField.value != null
+                          ? { lat: Number(latField.value), lng: Number(lngField.value) }
+                          : null
+                      }
+                      onChange={({ lat, lng }) => {
+                        latField.onChange(lat);
+                        lngField.onChange(lng);
+                      }}
+                      error={
+                        errors.latitude?.message ||
+                        errors.longitude?.message
+                      }
+                    />
+                  )}
+                />
+              )}
+            />
 
             <Stack direction="row" spacing={2}>
               <TextField
@@ -186,13 +232,53 @@ export default function EditShelterPage() {
               fullWidth
             />
 
-            <TextField
-              label="Opening Hours"
-              {...register("opening_hours")}
-              error={!!errors.opening_hours}
-              helperText={errors.opening_hours?.message}
-              fullWidth
-            />
+            <Box>
+              <Typography variant="body2" color="text.secondary" mb={0.5}>
+                Opening Hours
+              </Typography>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={is247}
+                    onChange={(e) => setIs247(e.target.checked)}
+                  />
+                }
+                label="All Day"
+              />
+              {!is247 && (
+                <Stack direction="row" spacing={2} mt={1}>
+                  <TextField
+                    select
+                    label="Opens at"
+                    value={openTime}
+                    onChange={(e) => setOpenTime(e.target.value)}
+                    fullWidth
+                    SelectProps={TIME_SELECT_MENU_PROPS}
+                  >
+                    {OPENING_TIME_OPTIONS.map((t) => (
+                      <MenuItem key={t} value={t}>{t}</MenuItem>
+                    ))}
+                  </TextField>
+                  <TextField
+                    select
+                    label="Closes at"
+                    value={closeTime}
+                    onChange={(e) => setCloseTime(e.target.value)}
+                    fullWidth
+                    SelectProps={TIME_SELECT_MENU_PROPS}
+                  >
+                    {OPENING_TIME_OPTIONS.map((t) => (
+                      <MenuItem key={t} value={t}>{t}</MenuItem>
+                    ))}
+                  </TextField>
+                </Stack>
+              )}
+              {timeError && (
+                <Typography variant="caption" color="error" mt={0.5}>
+                  {timeError}
+                </Typography>
+              )}
+            </Box>
 
             <Stack direction="row" spacing={4}>
               <Controller

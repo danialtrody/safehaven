@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const phoneNumber = z
   .string()
-  .regex(/^\+?[0-9]{9,15}$/, "Invalid phone number");
+  .regex(/^\+?[0-9]{9,15}$/, "Phone number must be at least 9 digits");
 
 export const shelterSchema = z.object({
   name: z.string().min(2, "Shelter name must be at least 2 characters").max(100, "Shelter name must be at most 100 characters"),

@@ -6,7 +6,8 @@ export const createNeedSchema = z.object({
   title: z
     .string()
     .min(2, 'Title must be at least 2 characters')
-    .max(100, 'Title must be at most 100 characters'),
+    .max(100, 'Title must be at most 100 characters')
+    .regex(/^[a-zA-Z\s]+$/, 'Title can only contain letters'),
   description: z
     .string()
     .min(2, 'Description must be at least 2 characters')

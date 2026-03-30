@@ -47,12 +47,6 @@ export default function CreatePledgePage() {
                 <Chip label={need.priority} size="small"
                   color={need.priority === 'CRITICAL' ? 'error' : need.priority === 'HIGH' ? 'warning' : need.priority === 'NORMAL' ? 'info' : 'default'}
                   sx={uniformStatusChipSx} />
-                <Chip
-                  label={need.current_quantity >= need.quantity_needed ? 'CONFIRMED' : (need.current_quantity + need.quantity_pledged) >= need.quantity_needed ? 'IN PROGRESS' : 'OPEN'}
-                  size="small" variant="outlined"
-                  color={need.current_quantity >= need.quantity_needed ? 'success' : (need.current_quantity + need.quantity_pledged) >= need.quantity_needed ? 'warning' : 'default'}
-                  sx={uniformStatusChipSx}
-                />
               </Box>
             </Box>
             {need.description && (

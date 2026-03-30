@@ -102,7 +102,7 @@ export default function HomeHeroSection({ search, onSearchChange }: Props) {
             inputRef={inputRef}
             fullWidth
             size="small"
-            placeholder="Search by name, city, or facilities…"
+            placeholder="Search by name or city..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             slotProps={{

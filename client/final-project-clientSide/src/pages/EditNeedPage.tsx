@@ -21,7 +21,7 @@ export default function EditNeedPage() {
       <EditNeedForm
         shelterId={id}
         needId={needId}
-        onSuccess={() => navigate(`/shelters/${id}/needs/${needId}`)}
+        onSuccess={() => navigate(`/shelters/${id}/needs`)}
         onDeleted={() => navigate(`/shelters/${id}/needs`)}
       />
     </Box>
